@@ -149,7 +149,7 @@ async function api(p,o){
   if(path==='/news')return news(q);
   if(m=path.match(/^\/news\/item\/(.+)$/))return newsItem(decodeURIComponent(m[1]));
   if(path==='/sources')return(await newsData()).sources;
-  if(path==='/poll'&&isGet(o))return memo.poll||(B&&B.poll)||artData().then(d=>d.poll,()=>worker('/poll'));
+  if(path==='/poll'&&isGet(o))return worker('/poll');
   if(path==='/poll/vote'){const d=await worker(p,o);memo.poll=d;return d}
   if(path==='/articles'&&isGet(o))return(B&&B.articles)||artData().then(d=>d.list,()=>worker('/articles'));
   if((m=path.match(/^\/articles\/(\d+)$/))&&isGet(o))return aFile(m[1]).then(d=>d.article,()=>worker('/articles/'+m[1]));
