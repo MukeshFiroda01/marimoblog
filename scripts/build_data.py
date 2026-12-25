@@ -133,7 +133,7 @@ def calm(o):
     if isinstance(o, dict): return {k: calm(v) for k, v in o.items() if k not in ("popularity", "averageScore", "checked")}
     if isinstance(o, list): return [calm(v) for v in o]
     return o
-core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": {k: v["comments"] for k, v in art_files.items()}}
+core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": art_files}  # whole article + comments, so edits made in Studio are noticed
 fp = hashlib.sha256(json.dumps(calm(core), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json"))
 updated = int(time.time()) if changed else S.get("updated", int(time.time()))
