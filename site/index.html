@@ -58,7 +58,7 @@ h2 a{color:var(--accent);letter-spacing:0}
 .pair em{color:var(--accent);font-style:normal;font-size:12px}
 .poll div{position:relative;padding:10px 12px;border-radius:8px;background:var(--alt);margin-top:8px;font-size:14px;overflow:hidden;display:flex;justify-content:space-between}
 .poll div:before{content:"";position:absolute;inset:0;width:var(--p);background:var(--soft)}
-.poll span{position:relative}
+.poll span{position:relative}.poll-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-top:14px}.poll-nominee{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--alt);cursor:pointer;text-align:left;color:var(--fg);padding:0;transition:transform .18s,border-color .18s}.poll-nominee:hover{transform:translateY(-2px);border-color:var(--accent)}.poll-nominee img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--soft)}.poll-nominee .poll-label{display:block;padding:9px;font-weight:650;font-size:13px}.poll-nominee .poll-votes{display:block;padding:0 9px 9px;color:var(--dim);font-size:11px}.poll-nominee[aria-pressed="true"]{outline:2px solid var(--accent)}.poll>.poll-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;padding:0;background:none;margin-top:14px}.poll>.poll-options:before{display:none}
 footer{margin:48px 0 24px;color:var(--faint);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
 a.card{display:block}.pair a{display:block}.anime li a:hover,.sch a:hover,.pair a:hover{text-decoration:underline}
 .read{max-width:680px}.read p{margin:14px 0;font-size:16px;line-height:1.7}
@@ -121,8 +121,32 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 .sk-p i,.sk-p b,.sk-p span{background:var(--card);animation:pulse 1.3s ease-in-out infinite}.sk-p b,.sk-p span{display:block;height:12px;margin-top:8px;border-radius:6px;color:transparent}.sk-p span{width:55%}
 .pst{margin-top:8px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Marimo Social: local follows + News-backed alerts; external messaging remains permission-gated. */
+.social-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:14px;margin-top:18px}
+.social-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.social-panel h2{margin:0 0 12px}
+.social-form{display:grid;grid-template-columns:1fr 125px auto;gap:8px;margin:12px 0}
+.social-form input,.social-form select{min-width:0;width:100%;background:var(--alt);border:1px solid var(--line);border-radius:8px;color:var(--fg);font:inherit;padding:9px 10px}
+.social-btn{border:1px solid var(--line);background:var(--soft);color:var(--accent);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+.social-btn.secondary{background:var(--alt);color:var(--fg)}
+.social-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.social-row:first-child{border-top:0}
+.social-avatar{width:38px;height:38px;flex:none;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.social-row .meta{font-size:12px}
+.social-row .grow{flex:1;min-width:0}
+.social-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.social-platform{background:var(--alt);border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}
+.social-platform b{display:block}.social-platform small{color:var(--dim)}
+.social-alert{border-left:2px solid var(--amber);padding:10px 12px;background:var(--alt);border-radius:0 8px 8px 0;margin:9px 0}
+.social-alert .meta{font-size:12px}
+.social-muted{color:var(--dim);font-size:13px;line-height:1.6}
+.social-status{font-size:11px;border-radius:99px;padding:3px 8px;background:var(--alt);color:var(--dim);white-space:nowrap}
+.social-status.ready{color:var(--amber)}
+@media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/community">Community</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -148,8 +172,8 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 <h2>If you liked… you might like</h2>
 <div class="card"><div class="pair"><div><i class="sk"></i></div><em>→</em><div><i class="sk"></i></div></div><p class="meta" style="margin-top:10px">&nbsp;</p></div>
 
-<h2>Weekly poll</h2>
-<div class="card poll"><b>Best premiere this season?</b><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div></div>
+<h2>Community poll</h2>
+<div class="card poll"><b>Community poll</b><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div><div class="sk" style="--p:0%"><span>&nbsp;</span><span></span></div></div>
 
 </div>
 <div id="view" hidden><div class="sk-page" role="status" aria-label="Loading"><div class="hero sk" style="height:96px"></div></div></div>
@@ -229,29 +253,18 @@ function pair(m){
   $('.pair').innerHTML=`<a href="#/anime/${m.id}"><i>${im(m.coverImage.large)}</i>${esc(t(m))}</a><em>→</em><a href="#/anime/${r.id}"><i>${im(r.coverImage.large)}</i>${esc(t(r))}</a>`;
   $('.pair').parentElement.querySelector('p').textContent='Recommended by AniList readers who liked '+t(m)+'.';
 }
-const VK=()=>'nx:voted:'+new Date().toISOString().slice(0,10),voted=()=>{try{return localStorage.getItem(VK())}catch(e){return null}};
-function poll(rows,box=$('.poll')){
-  const tot=rows.reduce((s,r)=>s+r.votes,0)||1;
-  box.querySelectorAll('div:not([data-o])').forEach(d=>d.remove());
-  rows.forEach(r=>{
-    const p=Math.round(r.votes/tot*100);let d=[...box.querySelectorAll('div[data-o]')].find(x=>x.dataset.o===r.option);
-    if(!d){
-      d=document.createElement('div');d.dataset.o=r.option;d.tabIndex=0;d.setAttribute('role','button');d.innerHTML='<span></span><span></span>';
-      const vote=async()=>{
-        if(box.dataset.busy)return;let n=box.querySelector('.pst');
-        if(!n){n=document.createElement('p');n.className='meta pst';n.setAttribute('role','status');box.append(n)}
-        if(voted()){n.textContent='You already voted today. Thanks!';return}
-        box.dataset.busy=1;
-        try{poll(await api('/poll/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({option:r.option})}),box);
-          box.querySelectorAll('div[data-o]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.o===r.option));try{localStorage.setItem(VK(),r.option)}catch(e){}n.textContent='Thanks, vote recorded.'}
-        catch(e){n.textContent=/429/.test(e.message)?'Slow down: a few votes a minute, please.':'Could not record your vote. Please try again.'}
-        finally{delete box.dataset.busy}
-      };
-      d.onclick=vote;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();vote()}};box.insertBefore(d,box.querySelector('.pst'));
-    }
-    d.firstChild.textContent=r.option;d.lastChild.textContent=p+'%';d.style.setProperty('--p',p+'%');
-  });
-  const pv=voted();if(pv)box.querySelectorAll('div[data-o]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.o===pv));
+const VK=id=>'nx:voted:'+id,voted=id=>{try{return localStorage.getItem(VK(id))}catch(e){return null}};
+function poll(data,box=$('.poll')){
+  if(!data||!Array.isArray(data.options)||!data.options.length){box.hidden=true;return}
+  box.hidden=false;[...box.children].filter(x=>x.classList.contains('sk')).forEach(x=>x.remove());const options=data.options,total=options.reduce((s,r)=>s+(Number(r.votes)||0),0)||1;
+  const title=box.querySelector('b');if(title)title.textContent=data.title||'Community poll';
+  let grid=box.querySelector('.poll-options');if(!grid){grid=document.createElement('div');grid.className='poll-options';box.append(grid)}grid.innerHTML='';
+  options.forEach(r=>{const pct=Math.round((Number(r.votes)||0)/total*100),button=document.createElement('button');button.className='poll-nominee';button.type='button';button.dataset.option=String(r.id);button.innerHTML=`<img src="${esc(r.image_url||'')}" alt="${esc(r.label||r.option)}" loading="lazy"><span class="poll-label">${esc(r.label||r.option)}</span><span class="poll-votes">${pct}% · ${Number(r.votes)||0} votes</span>`;
+    const note=()=>{let n=box.querySelector('.pst');if(!n){n=document.createElement('p');n.className='meta pst';n.setAttribute('role','status');box.append(n)}return n};
+    button.onclick=async()=>{if(box.dataset.busy)return;const prior=voted(data.id);if(prior){note().textContent='You already voted in this poll. Thanks!';return}box.dataset.busy='1';try{const result=await api('/poll/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({poll_id:data.id,option_id:r.id})});try{localStorage.setItem(VK(data.id),String(r.id))}catch(e){}poll(result,box);note().textContent='Thanks, your vote has been recorded.'}catch(e){note().textContent=/409/.test(e.message)?'Voting for this poll has closed.':/429/.test(e.message)?'Slow down: a few votes a minute, please.':'Could not record your vote. Please try again.'}finally{delete box.dataset.busy}};
+    if(voted(data.id)===String(r.id))button.setAttribute('aria-pressed','true');grid.append(button)});
+  const starts=new Date(data.starts_at*1000),ends=new Date(data.ends_at*1000),meta=box.querySelector('.poll-meta')||document.createElement('p');meta.className='meta poll-meta';meta.textContent=`${data.category||'Community'} · Voting closes ${ends.toLocaleString()}`;if(!meta.parentNode)box.append(meta);
+  if(data.status!=='active'||Date.now()/1000>=data.ends_at){box.querySelectorAll('.poll-nominee').forEach(b=>b.disabled=true)}
 }
 async function loadHome(){
   const[A,T,S,P]=await Promise.allSettled([api('/articles'),api('/trending'),api('/season'),api('/poll')]);
@@ -261,9 +274,9 @@ async function loadHome(){
     $('#fall').innerHTML=S.value.media.map(m=>poster(m,label(m))).join('');
     const lb=S.value.season+' '+S.value.year;
     $$('h2').find(h=>h.textContent.startsWith('Airing')).firstChild.textContent='Airing this season · '+lb+' ';
-    $('.poll b').textContent='Best premiere of '+lb+'?';
+    if(!ok(P)||!P.value) $('.poll b').textContent='Community poll';
   }else $('#fall').innerHTML='<p class="meta">The season list is unavailable right now.</p>';
-  if(ok(P)&&P.value.length){hideSec('.poll',false);poll(P.value)}else hideSec('.poll',true);
+  if(ok(P)&&P.value&&P.value.options?.length){hideSec('.poll',false);poll(P.value)}else hideSec('.poll',true);
   const arts=ok(A)?A.value:[],h=$('.hero');h.removeAttribute('aria-busy');
   if(arts[0]){
     h.href='#/article/'+arts[0].id;
@@ -387,16 +400,62 @@ async function pgSeason(){
 }
 async function pgCommunity(){
   wait();
-  try{const[P,A,T]=await Promise.all([api('/poll'),api('/articles'),api('/trending')]);
+  try{const[P,A,T,H,C]=await Promise.all([api('/poll'),api('/articles'),api('/trending'),api('/polls/history').catch(()=>[]),api('/community/integrations').catch(()=>[])]);
     const L=await Promise.all(A.slice(0,10).map(a=>api('/articles/'+a.id+'/comments').then(c=>c.map(x=>({...x,a})),()=>[])));
     const all=L.flat().sort((x,y)=>String(y.created).localeCompare(String(x.created))).slice(0,8),md=A.slice(0,10).map((a,i)=>[a,L[i].length]).sort((x,y)=>y[1]-x[1]).slice(0,4);
-    V.innerHTML=hd(['Community'],'Join the discussion','Vote in the weekly poll, read the latest comments and see which articles people are talking about.')
-      +sec('Weekly poll',0,'<div class="card poll" id="cp"><b>Best premiere this season?</b></div>')
+    V.innerHTML=hd(['Community'],'Join the discussion','Vote in the latest community poll, read the latest comments and see which articles people are talking about.')
+      +sec('Community poll',0,'<div class="card poll" id="cp"><b>Community poll</b></div>')
+      +sec('Anime communities',0,`<div class="cards">${C.map(c=>{const platform=String(c.platform||'').toLowerCase(),embed=c.embed_url||'',host=(()=>{try{return new URL(embed).hostname.toLowerCase()}catch{return ''}})(),allowed={youtube:['youtube.com','www.youtube.com','www.youtube-nocookie.com'],reddit:['reddit.com','www.reddit.com','embed.reddit.com'],telegram:['t.me','telegram.me'],discord:['discord.com']},safe=!!embed&&(allowed[platform]||[]).includes(host),frame=safe?`<iframe src="${esc(embed)}" title="${esc(c.title)}" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:230px;border:0;border-radius:10px;background:#111"></iframe>`:'';return `<div class="card"><span class="tag">${esc(platform.toUpperCase())}</span><h3 style="margin:9px 0 5px">${esc(c.title)}</h3><p class="meta">${esc(c.description||'Join the community.')}</p>${frame}<a class="btn" href="${esc(c.join_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px">Join / Open community ↗</a></div>`}).join('')||'<p class="meta">Community links will appear here soon.</p>'}</div>`)
+      +sec('Previous polls',0,`<div class="cards">${H.slice(0,6).map(p=>`<div class="card"><b>${esc(p.title)}</b><p class="meta">${esc(p.category)}${p.starts_at>0?' · '+new Date(p.starts_at*1000).toLocaleDateString():''}</p><div class="poll-options">${(p.options||[]).map(o=>`<div>${o.image_url?`<img src="${esc(o.image_url)}" alt="${esc(o.label)}" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px">`:''}<b style="display:block;font-size:12px;margin-top:5px">${esc(o.label)}</b><span class="meta">${o.votes||0} votes</span></div>`).join('')}</div></div>`).join('')||'<p class="meta">Previous poll results will appear here after the first poll closes.</p>'}</div>`)
       +sec('Latest discussions',0,`<div class="cards">${all.map(c=>`<a class="card" href="#/article/${c.a.id}"><span class="tag">${esc(c.name)}</span><p style="margin:8px 0 4px">${esc(c.text)}</p><p class="meta">on ${esc(c.a.title)} · ${when(c.created)}</p></a>`).join('')||'<p class="meta">No comments yet.</p>'}</div>`)
       +sec('Most discussed',0,`<div class="cards">${md.map(([a,n])=>card(a,n)).join('')}</div>`)
       +sec('Weekly ranking',['View all','#/trending'],`<div class="card">${T.slice(0,8).map((m,i)=>`<a class="rk" href="#/anime/${m.id}"><em>${i+1}</em><span style="flex:1">${esc(t(m))}</span><span class="meta">${star(m)}</span></a>`).join('')}</div>`);
     poll(P,$('#cp'));
   }catch(e){oops('Could not load the community page.')}
+}
+
+/* Marimo Social v1. Following is stored on this device. News alerts match the existing News feed;
+   third-party DMs are deliberately not simulated until each platform grants API access. */
+const SOCIAL_KEY='marimoblog.social.following.v1';
+const SOCIAL_SUGGESTIONS=[
+  {name:'Aniplex',type:'Company',detail:'Anime production and distribution'},
+  {name:'MAPPA',type:'Studio',detail:'Animation studio'},
+  {name:'ufotable',type:'Studio',detail:'Animation studio'},
+  {name:'Crunchyroll',type:'Company',detail:'Anime streaming and distribution'},
+  {name:'OpenAI',type:'Company',detail:'Artificial intelligence'},
+  {name:'Google DeepMind',type:'Company',detail:'AI research'}
+];
+const SOCIAL_PLATFORMS=[
+  {name:'X',url:'https://x.com',detail:'Posts and public updates'},
+  {name:'Instagram',url:'https://www.instagram.com',detail:'Posts, reels and creator updates'},
+  {name:'Discord',url:'https://discord.com/app',detail:'Servers and conversations'},
+  {name:'YouTube',url:'https://www.youtube.com',detail:'Videos and live chats'},
+  {name:'Reddit',url:'https://www.reddit.com',detail:'Communities and discussions'},
+  {name:'Telegram',url:'https://web.telegram.org',detail:'Channels and chats'}
+];
+function socialGet(){try{const x=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'[]');return Array.isArray(x)?x.filter(v=>v&&typeof v.name==='string').slice(0,100):[]}catch{return []}}
+function socialSave(list){try{localStorage.setItem(SOCIAL_KEY,JSON.stringify(list.slice(0,100)))}catch{}}
+function socialAdd(name,type){name=String(name||'').trim().slice(0,70);type=String(type||'Topic').trim().slice(0,24);if(name.length<2)return false;const L=socialGet();if(L.some(x=>x.name.toLowerCase()===name.toLowerCase()))return false;L.unshift({name,type,created:Date.now()});socialSave(L);return true}
+function socialNewsMatch(items,following){const nz=s=>' '+String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';const terms=following.map(x=>{const raw=String(x.name||'').toLowerCase().trim(),w=nz(raw);return{raw,w:w.trim()?w:''}}).filter(t=>t.raw);return items.filter(n=>{const text=[n.title,n.excerpt,n.sourceName].join(' '),flat=nz(text),low=text.toLowerCase();return terms.some(t=>t.w?flat.includes(t.w):low.includes(t.raw))}).slice(0,20)}
+async function pgSocial(){
+  const follows=socialGet();let items=[];try{const d=await api('/news?per=48&page=1');items=Array.isArray(d.items)?d.items:[]}catch{}
+  const matched=socialNewsMatch(items,follows);
+  const suggested=SOCIAL_SUGGESTIONS.filter(x=>!follows.some(f=>f.name.toLowerCase()===x.name.toLowerCase()));
+  V.innerHTML=hd(['MARIMO SOCIAL'],'One place to follow what matters','Track companies, studios, people and topics. Important matches from the existing News feed appear here. Your follow list is saved in this browser.')+
+  `<div class="social-layout"><section class="social-panel"><h2>Following <span class="tag">${follows.length}</span></h2>
+  <form class="social-form" id="socialFollowForm"><input id="socialFollowName" maxlength="70" required placeholder="Company, person or topic"><select id="socialFollowType"><option>Company</option><option>Studio</option><option>Person</option><option>Topic</option><option>Anime</option></select><button class="social-btn" type="submit">＋ Follow</button></form>
+  <div id="socialFollowList">${follows.length?follows.map((x,i)=>`<div class="social-row"><div class="social-avatar">${esc(x.name.slice(0,1).toUpperCase())}</div><div class="grow"><b>${esc(x.name)}</b><div class="meta">${esc(x.type||'Topic')}</div></div><button class="social-btn secondary" data-unfollow="${i}" type="button">Unfollow</button></div>`).join(''):'<p class="social-muted">You are not following anyone yet. Add a company, creator, person or topic to start building your own update feed.</p>'}</div>
+  ${suggested.length?`<h2 style="margin-top:24px">Suggested to follow</h2>${suggested.map(x=>`<div class="social-row"><div class="social-avatar">${esc(x.name.slice(0,1))}</div><div class="grow"><b>${esc(x.name)}</b><div class="meta">${esc(x.type)} · ${esc(x.detail)}</div></div><button class="social-btn" data-follow="${esc(x.name)}" data-type="${esc(x.type)}" type="button">Follow</button></div>`).join('')}`:''}</section>
+  <section class="social-panel"><h2>Important updates <span class="tag">News matches</span></h2>
+  <p class="social-muted">Matches are taken from MarimoBlog's existing News feed. This first version checks updates when you open this page; it does not claim background or instant monitoring.</p>
+  <div style="margin-top:12px">${matched.length?matched.map(n=>`<article class="social-alert"><span class="tag">${esc(n.sourceName||'News')}</span><b style="display:block;margin:5px 0"><a href="#/news/${esc(n.id)}">${esc(n.title)}</a></b><p class="meta">${esc(n.excerpt||'Open the story to read the available summary.')} · ${ago(n.published)}</p></article>`).join(''):'<p class="social-muted" style="margin-top:14px">No current News items match your followed list. Follow a few organisations or topics; matching headlines will appear here when they enter the News feed.</p>'}</div>
+  <h2 style="margin-top:24px">Connected platforms</h2><p class="social-muted">Open the original platform from here. Account linking and message synchronisation require approved API access and a secure sign-in flow; no account is marked connected in this build.</p>
+  <div class="social-platforms" style="margin-top:12px">${SOCIAL_PLATFORMS.map(x=>`<div class="social-platform"><b>${esc(x.name)}</b><small>${esc(x.detail)}</small><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px"><span class="social-status">Not connected</span><a class="social-btn secondary" href="${x.url}" target="_blank" rel="noopener noreferrer">Open ↗</a></div></div>`).join('')}</div>
+  </section></div>
+  <section class="social-panel" style="margin-top:14px"><h2>Unified inbox</h2><p class="social-muted">The inbox interface is planned, but direct messages are not enabled yet. Each platform has different API permissions: some allow business messaging or bot-mediated conversations, while others restrict private DMs. MarimoBlog will only show and send messages after the account owner authorises a supported connection. It will never ask for platform passwords or impersonate users.</p><div class="social-platforms" style="margin-top:12px"><div class="social-platform"><b>Private conversations</b><small>Waiting for authorised account connections</small></div><div class="social-platform"><b>Message identity</b><small>Replies must be sent as the authorised account or clearly labelled integration bot</small></div></div></section>`;
+  $('#socialFollowForm').onsubmit=e=>{e.preventDefault();const name=$('#socialFollowName').value,type=$('#socialFollowType').value;if(!socialAdd(name,type)){alert('Already followed, or enter a name with at least 2 characters.');return}pgSocial()};
+  $$('[data-follow]').forEach(b=>b.onclick=()=>{socialAdd(b.dataset.follow,b.dataset.type);pgSocial()});
+  $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
 function route(){
@@ -406,7 +465,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>pgNews(a),listen:pgListen}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
@@ -468,6 +527,11 @@ async function newsInto(sel,qs,per=9,mode=0,pg=1){
       if(tap)box.querySelector('.nl').scrollIntoView()
     }catch(e){if(mode===2)hide();else box.innerHTML='<p class="meta">News is not available right now.</p>'}};
   await go(1)}
+function pgNewsList(){
+  V.innerHTML=hd(['News'],'News from around the web','Anime news, blogs, podcasts and videos from the original sources. Every story links back to where it came from.')
+    +sec('Latest',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')+sec('Sources and podcasts',0,'<div id="ns"></div>');
+  newsPage();
+}
 function newsPage(){
   let k='',s='';const kinds=[['','All'],['news','News'],['blog','Blogs'],['podcast','Podcasts'],['video','Videos']];
   const go=()=>newsInto('#nw','type='+k+'&source='+s,12);
