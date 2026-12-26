@@ -478,7 +478,9 @@ function trackPageView(routeName,argument){
   const key=(routeName||'home')+':'+(argument||'');
   if(key===lastTrackedPage)return;
   lastTrackedPage=key;
-  const known=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);\n  const route=known.has(routeName)?routeName:'articles',id=(route==='article'||route==='anime')?Number(argument):null;
+  const known=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);
+  const route=known.has(routeName||'home')?(routeName||'home'):'articles';
+  const id=(route==='article'||route==='anime')?Number(argument):null;
   if(route==='article'&&(!Number.isInteger(id)||id<1))return;
   const apiUrl=(window.NX_API||'').replace(/\/$/,'');
   if(!apiUrl)return;
