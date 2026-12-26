@@ -87,6 +87,16 @@ def _article_html(article, canonical, base_url):
 </article>
 <section class="panel"><b>Join the discussion</b><p>Read comments or add your perspective on MarimoBlog.</p><a href="{escape(discussion, quote=True)}">Open article discussion →</a></section>
 <footer class="foot"><a href="../../about.html">About</a><a href="../../editorial-policy.html">Editorial policy</a><a href="../../privacy.html">Privacy</a><a href="../../terms.html">Terms</a><a href="../../disclosures.html">Disclosures</a></footer>
+<script src="../../config.js"></script>
+<script>
+(function(){
+ const api=(window.NX_API||'').replace(/\\/$/,'');
+ if(!api)return;
+ let referrer='';
+ try{const u=new URL(document.referrer);if(u.host!==location.host)referrer=u.hostname}catch(e){}
+ fetch(api+'/api/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route:'article',content_id:{int(article['id'])},referrer_host:referrer}),keepalive:true,credentials:'omit'}).catch(()=>{});
+})();
+</script>
 </main></body></html>"""
 
 
