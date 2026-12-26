@@ -4,8 +4,10 @@ embeds the first-screen data into site/index.html so the home page needs no extr
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from render_publication import render_publication
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://mukeshfiroda01.github.io/marimoblog").rstrip("/")
 os.chdir(os.path.join(ROOT, "backend")); sys.path.insert(0, os.getcwd())
 import main  # the original backend, used only for its feed + AniList code
 
@@ -147,6 +149,8 @@ if art_files:
     keep = {os.path.basename(k) for k in art_files}
     for f in os.listdir(os.path.join(OUT, "a")):
         if f.endswith(".json") and f not in keep: os.remove(os.path.join(OUT, "a", f))
+publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL)
+print("publication pages: %d | sitemap URLs: %d" % (publication["article_pages"], publication["sitemap_urls"]))
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
