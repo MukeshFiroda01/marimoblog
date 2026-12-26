@@ -214,3 +214,10 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Created draft Studio PR #54, [Run Studio CI for stacked duplicate-discovery PRs](https://github.com/MukeshFiroda01/marimoblog-studio/pull/54), adding the known stacked base branch to the default workflow's PR trigger filter. PR #54 is open, draft, mergeable, and its own CI was queued at the time of this update.
 - PR #54 was not merged. PR #26 therefore remains without verified current-head CI until the CI-trigger change is approved/merged and PR #26 is re-run.
 - Public PR #5's dependency mismatch remains unresolved: pageview sender PR #5 targets PR #3 but needs Worker route/schema from PR #4. No production analytics endpoint or `page_views` migration is deployed.
+
+
+## 12. Additional India-focused editorial item — 2026-12-27
+
+- Added `05-crunchyroll-manga-india.md`, covering the December 7 catalogue expansion of 60+ manga titles in India, with the Ultimate Fan membership caveat sourced from Crunchyroll's October launch announcement.
+- Added its source-checked brief to `docs/research/NEWS_QUEUE_2026-12-27.md` and updated `docs/LAUNCH_EDITORIAL_PLAN.md`.
+- Current editorial draft count is now five: one analysis, three news reports and one seasonal guide. All five are unpublished; catalogue and pricing terms need a final pre-publication recheck.
