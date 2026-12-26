@@ -4,8 +4,11 @@ window.NX_articleImages = function(body) {
     const match = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"([^"]*)")?\)$/.exec(block.trim());
     if (!match) return null;
     let url;
-    try { url = new URL(match[2]); } catch (error) { return null; }
+    const localAsset = match[2].startsWith("assets/");
+    if (localAsset && match[2].split("/").includes("..")) return null;
+    try { url = new URL(match[2], document.baseURI); } catch (error) { return null; }
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    if (localAsset && (url.origin !== location.origin || !url.pathname.includes("/assets/"))) return null;
     const mode = /^(cover|gallery):\s*/i.exec(match[1]);
     return {
       mode: mode ? mode[1].toLowerCase() : "figure",
