@@ -1,7 +1,7 @@
 ---
 title: "How Foreshadowing Rewards Attentive Viewers"
 kind: "Analysis"
-status: "Editorial draft — not approved or published"
+status: draft
 spoiler_level: "Spoiler-light discussion of Odd Taxi and Attack on Titan; no major reveal is explained"
 reading_time_target: "7–9 minutes"
 visual_assets:
