@@ -204,3 +204,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Updated `docs/LAUNCH_EDITORIAL_PLAN.md` to reflect the four current article drafts and their actual publication status.
 - All four remain unpublished drafts. No Studio production draft was created, no D1 row was written, and nothing was scheduled or published.
 - Each draft still needs human editorial review. Time-sensitive dates and territory availability must be rechecked before approval; third-party franchise imagery remains excluded unless rights are explicitly established.
+
+
+## 11. Final CI / stacked-PR follow-up — 2026-12-27
+
+- Public PR #6 head `bf8438faa99e162427bc24ff0a34e274154521fd` completed GitHub Actions run `52008650482` successfully. All 10 substantive site checks passed, including article JavaScript, publication readiness, static article rendering/sitemap, official media embeds and account-free library.
+- Public PR #1 CI repair remains green at commit `219e3d35f2c251a57a35cb8bd0e2eac7637fefcb`.
+- Studio PR #26 targets `feature/reviewable-duplicate-candidates`, but the default-branch `ci.yml` only triggers pull-request checks for `main`. A workflow change on PR #26's head alone cannot guarantee a run because GitHub reads the default-branch workflow trigger.
+- Created draft Studio PR #54, [Run Studio CI for stacked duplicate-discovery PRs](https://github.com/MukeshFiroda01/marimoblog-studio/pull/54), adding the known stacked base branch to the default workflow's PR trigger filter. PR #54 is open, draft, mergeable, and its own CI was queued at the time of this update.
+- PR #54 was not merged. PR #26 therefore remains without verified current-head CI until the CI-trigger change is approved/merged and PR #26 is re-run.
+- Public PR #5's dependency mismatch remains unresolved: pageview sender PR #5 targets PR #3 but needs Worker route/schema from PR #4. No production analytics endpoint or `page_views` migration is deployed.
