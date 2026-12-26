@@ -39,7 +39,7 @@ function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.l
 async function studioBridge(req,env,R){
   if(!env.STUDIO_BRIDGE_SECRET)return R({error:'bridge unavailable'},503);
   const timestamp=req.headers.get('X-Studio-Timestamp')||'',nonce=req.headers.get('X-Studio-Nonce')||'',signature=req.headers.get('X-Studio-Signature')||'';
-  if(!/^\\d{10}$/.test(timestamp)||!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(signature))return R({error:'unauthorized'},401);
+  if(!/^[0-9]{10}$/.test(timestamp)||!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(signature))return R({error:'unauthorized'},401);
   const issued=Number(timestamp),current=now();
   if(!Number.isSafeInteger(issued)||Math.abs(current-issued)>300)return R({error:'unauthorized'},401);
   const raw=await req.text();if(raw.length>65000)return R({error:'too big'},413);
