@@ -303,3 +303,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Production `marimoblog-api` binds to public production D1; staging `marimoblog-api-staging` binds to public staging D1.
 - Expected secret binding names were confirmed without reading values. No bindings, secrets or Worker settings were changed.
 - Detailed IDs, origin allowlists and compatibility dates are recorded in integration audit section 15.
+
+
+## 22. Additional major franchise draft — 2026-12-27
+
+- Added `07-gundam-rg-xarx-zero-april-2027.md` covering the official April 2027 Fuji TV debut announcement, second PV, additional cast, new mobile suits and shared anime/game RG Project universe.
+- Cross-checked against official Japanese and English Gundam announcements plus MANTANWEB, Crunchyroll News and Anime Corner.
+- The draft distinguishes Japan's Fuji TV broadcast from the official North America announcement and does not claim an India streaming deal or worldwide simulcast.
+- Added an original abstract orbital SVG cover; checked frontmatter, image reference, alt text, rights metadata and absence of scripts/external image references.
+- Updated the news research queue and 30-piece launch tracker. Current researched/written draft count is seven: one analysis, five news reports and one seasonal guide. All remain unpublished.
