@@ -1,7 +1,7 @@
 window.NX_articleImages = function(body) {
   const blocks = String(body || "").trim().split(/\n\s*\n/);
   const parsed = blocks.map(function(block) {
-    const match = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"([^"]*)")?\)$/.exec(block.trim());
+    const match = /^!\[([^\]]*)\]\(((?:https:\/\/|assets\/)[^\s)]+)(?:\s+"([^"]*)")?\)$/.exec(block.trim());
     if (!match) return null;
     let url;
     const localAsset = match[2].startsWith("assets/");
