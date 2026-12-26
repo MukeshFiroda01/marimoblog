@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Power systems: rules, costs and counters</title>
+<desc id="desc">An original abstract editorial illustration of a contained energy core surrounded by three balancing rings.</desc>
+<defs>
+ <radialGradient id="bg"><stop offset="0" stop-color="#243d39"/><stop offset="1" stop-color="#11171a"/></radialGradient>
+ <radialGradient id="core"><stop offset="0" stop-color="#f4d99a"/><stop offset=".28" stop-color="#d6a65f"/><stop offset=".62" stop-color="#6fa892"/><stop offset="1" stop-color="#263e3a"/></radialGradient>
+ <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1d39b"/><stop offset="1" stop-color="#6fa892"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<g opacity=".12" stroke="#dce8df" stroke-width="1"><path d="M0 150H1600M0 300H1600M0 450H1600M0 600H1600M0 750H1600"/><path d="M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900M1200 0V900M1400 0V900"/></g>
+<circle cx="1120" cy="450" r="245" fill="#6fa892" opacity=".13" filter="url(#glow)"/>
+<g transform="translate(1120 450)" fill="none" stroke="url(#line)">
+ <ellipse rx="300" ry="115" stroke-width="3" transform="rotate(-30)"/>
+ <ellipse rx="300" ry="115" stroke-width="3" transform="rotate(30)"/>
+ <circle r="220" stroke-width="2" stroke-dasharray="8 18" opacity=".7"/>
+ <circle r="160" stroke-width="2" opacity=".85"/>
+ <circle r="96" fill="url(#core)" stroke="#f1d39b" stroke-width="3"/>
+ <circle r="42" fill="#f4e5bd" opacity=".85"/>
+</g>
+<g fill="#f2efe9" font-family="Arial, sans-serif">
+ <text x="110" y="250" font-size="24" letter-spacing="8" fill="#d1a25e">STORY SYSTEMS / FIELD NOTE 01</text>
+ <text x="105" y="390" font-size="78" font-weight="700" letter-spacing="-2">POWER NEEDS</text>
+ <text x="105" y="485" font-size="78" font-weight="700" letter-spacing="-2">LIMITS.</text>
+ <text x="110" y="555" font-size="27" fill="#b9c5c0">Why rules, costs and counters create better conflict.</text>
+ <path d="M110 620H650" stroke="#6fa892" stroke-width="4"/>
+ <text x="110" y="675" font-size="20" letter-spacing="4" fill="#d1a25e">MARIMOBLOG · ORIGINAL EDITORIAL ART</text>
+</g>
+</svg>
