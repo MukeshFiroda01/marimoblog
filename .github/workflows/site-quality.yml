@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/article-search-and-sorting]
 permissions:
   contents: read
 jobs:
@@ -22,3 +22,5 @@ jobs:
         run: python3 tests/site-syntax.test.py
       - name: Check Python/JavaScript title matching
         run: python3 tests/matching.test.py
+      - name: Check publication readiness pages and SEO files
+        run: python3 tests/publication-readiness.test.py
