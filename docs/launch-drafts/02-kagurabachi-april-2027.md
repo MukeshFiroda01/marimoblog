@@ -6,7 +6,13 @@ status: draft
 updated: 2026-12-27
 seo_title: "Kagurabachi Anime Release Date: April 3, 2027"
 seo_description: "Kagurabachi's official anime site confirms an April 3, 2027 Japanese premiere, a first trailer and Junichi Suwabe as Genichi Sojo. Here's what is confirmed—and what isn't."
+visual_assets:
+  - path: "site/assets/editorial/kagurabachi-date-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
+
+![cover: An abstract vermilion blade stroke over a charcoal field, with the Japanese premiere date April 3, 2027.](assets/editorial/kagurabachi-date-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
 
 # Kagurabachi Finally Has a Date: April 3, 2027 — and an Adaptation to Live Up To
 
