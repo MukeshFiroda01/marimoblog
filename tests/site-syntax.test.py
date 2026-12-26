@@ -5,12 +5,12 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.IGNORECASE)
+scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.IGNORECASE)
 checked = 0
 for attrs, source in scripts:
-    if re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE):
+    if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
         continue
-    if re.search(r'type\\s*=\\s*["\\']application/ld\\+json["\\']', attrs, re.IGNORECASE):
+    if "application/ld+json" in attrs.lower():
         continue
     if not source.strip():
         continue
