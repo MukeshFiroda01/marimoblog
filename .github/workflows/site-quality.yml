@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feature/article-search-and-sorting]
+    branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation]
 permissions:
   contents: read
 jobs:
