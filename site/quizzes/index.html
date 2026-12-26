@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Play quick anime storytelling and production quizzes, then vote in the MarimoBlog community debate.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#14161a">
+<title>Quizzes & Games — MarimoBlog</title>
+<link rel="stylesheet" href="../legal.css">
+<style>
+:root{--accent:#6fa892;--soft:rgba(111,168,146,.14);--line:rgba(242,239,233,.12);--card:#1e2126;--alt:#1b1e23;--dim:#a2aab4}
+.quiz-wrap{max-width:900px}
+.intro{color:var(--dim);max-width:680px}
+.quiz-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,24px);margin:18px 0}
+.quiz-card h2{margin:0 0 8px}
+.quiz-meta{font-size:12px;color:var(--dim);margin-bottom:18px}
+.question{font-size:19px;line-height:1.4;font-weight:700;margin:18px 0}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice,.action{font:inherit;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--alt);color:inherit;text-align:left;cursor:pointer}
+.choice:hover:not(:disabled),.action:hover{border-color:var(--accent)}
+.choice:disabled{cursor:default;opacity:.8}
+.choice.correct{border-color:#6fa892;background:rgba(111,168,146,.16)}
+.choice.wrong{border-color:#d18a76;background:rgba(209,138,118,.12)}
+.feedback{margin-top:14px;padding:12px;border-radius:9px;background:var(--alt);color:#d7dce1;line-height:1.6}
+.feedback[hidden]{display:none}
+.action{background:var(--accent);color:#102019;border:0;font-weight:700;text-align:center;margin-top:16px}
+.action[hidden]{display:none}
+.progress{height:5px;background:var(--alt);border-radius:99px;overflow:hidden;margin:12px 0}
+.progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.poll-options{display:grid;gap:8px;margin-top:14px}
+.poll-option{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--alt);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.poll-option:disabled{cursor:default;opacity:.8}
+.poll-option strong{font-size:13px;color:var(--accent);white-space:nowrap}
+.status{color:var(--dim);font-size:13px;margin-top:10px}
+@media(max-width:560px){.choices{grid-template-columns:1fr}.question{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.progress span{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap quiz-wrap">
+<a class="brand" href="../index.html">marimo<span>blog</span></a>
+<nav class="nav" aria-label="Primary navigation">
+<a href="../index.html">Home</a><a href="../index.html#/articles">Articles</a><a href="../index.html#/news">News</a><a href="../index.html#/anime">Anime</a><a href="./">Quizzes</a><a href="../media/">Media Hub</a><a href="../library/">My Library</a>
+</nav>
+<header>
+<div class="eyebrow">Play · Think · Discover</div>
+<h1>Quizzes & games</h1>
+<p class="intro">A little test of how stories work. No account, no leaderboard pressure, no spoiler-heavy screenshots—just questions, explanations and a community debate.</p>
+</header>
+<section class="quiz-card" id="story-quiz" aria-labelledby="story-title">
+<div class="eyebrow">Quiz 01 · Story Sense</div>
+<h2 id="story-title">Can you read the story beneath the story?</h2>
+<p class="quiz-meta">5 questions · Character motivation and plot logic · About 3 minutes</p>
+<div class="progress" aria-hidden="true"><span></span></div>
+<div class="quiz-content" aria-live="polite"></div>
+</section>
+<section class="quiz-card" id="craft-quiz" aria-labelledby="craft-title">
+<div class="eyebrow">Quiz 02 · Behind the Screen</div>
+<h2 id="craft-title">Do you know who makes an anime episode?</h2>
+<p class="quiz-meta">5 questions · Production roles and process · About 3 minutes</p>
+<div class="progress" aria-hidden="true"><span></span></div>
+<div class="quiz-content" aria-live="polite"></div>
+</section>
+<section class="quiz-card" id="community-poll" aria-labelledby="poll-title">
+<div class="eyebrow">Community debate</div>
+<h2 id="poll-title">What makes an anime story unforgettable?</h2>
+<p class="intro">Cast your vote and compare the current community results. The vote is associated with this browser, not a verified personal identity.</p>
+<div id="poll-options" class="poll-options" aria-live="polite"><p class="status">Loading the community poll…</p></div>
+<p id="poll-status" class="status" role="status"></p>
+</section>
+<footer class="foot"><a href="../about.html">About</a><a href="../editorial-policy.html">Editorial policy</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="../disclosures.html">Disclosures</a><a href="../contact.html">Contact</a></footer>
+</main>
+<script src="../config.js"></script>
+<script>
+(function(){
+"use strict";
+const quizzes=[
+ {id:"story-quiz",questions:[
+  {q:"A hero refuses an easy victory because it would endanger an enemy's family. What does this choice reveal most clearly?",a:["The hero has no clear goal","The hero's values constrain their choices","The enemy is secretly stronger","The plot has reached its ending"],correct:1,why:"A character's values matter when they create a real cost. The choice reveals a principle and makes the next decision harder."},
+  {q:"A story shows a cracked watch in an early episode, then returns to it when a character must choose between duty and family. What is the watch doing?",a:["Serving as a visual callback with setup and payoff","Replacing the need for character development","Creating a plot hole","Proving the ending was random"],correct:0,why:"A planted detail becomes meaningful when a later event changes how the audience understands it. That's setup and payoff."},
+  {q:"A rival changes sides after seeing the consequences of their own plan. Which version makes the turn feel earned?",a:["They suddenly become kind with no explanation","A trusted character says they must change","The story shows doubt, consequence and a difficult choice","The rival disappears for several episodes"],correct:2,why:"A convincing turn connects pressure to a choice. The audience should be able to trace the change, even if it is surprising."},
+  {q:"A mystery gives viewers the same clues the detective has, but hides one clue in plain sight. What makes the reveal satisfying?",a:["The answer depends on information never shown","Earlier clues can be reinterpreted fairly","The detective explains everything after the fact","The culprit is chosen at random"],correct:1,why:"A fair reveal lets viewers look back and see how the answer was supported. Surprise works best when it feels inevitable in hindsight."},
+  {q:"A training arc ends with the hero using a new skill but still losing for a believable reason. What can that accomplish?",a:["It makes the training meaningless","It preserves tension while showing specific growth","It proves the antagonist is unbeatable forever","It removes the need for future consequences"],correct:1,why:"Progress does not have to equal instant victory. Showing a new capability alongside a remaining limitation keeps growth and stakes intact."}
+ ]},
+ {id:"craft-quiz",questions:[
+  {q:"Who usually turns a written scene into a sequence of planned shots and compositions before animation?",a:["Storyboard artist","Voice actor","Color designer","Sound mixer"],correct:0,why:"Storyboards map the visual sequence—shots, framing, staging and timing—so the team can plan how a scene will play."},
+  {q:"What is the main purpose of key animation drawings?",a:["To record audience ratings","To define important poses and major movement beats","To choose streaming release dates","To write the soundtrack"],correct:1,why:"Key animators establish the major poses and motion beats. In-between animation helps connect those poses into movement."},
+  {q:"Which role most directly handles the final compositing of animated layers and visual effects into shots?",a:["Series composer","Compositing / photography staff","Casting director","Production accountant"],correct:1,why:"Compositing combines layers, effects, lighting treatments and other visual elements into the final shot."},
+  {q:"Why can an episode's credits list many animation studios or subcontractors?",a:["Every studio made the entire series","Production work can be distributed across specialist teams","Credits are generated randomly","Only the opening sequence needs animation"],correct:1,why:"Schedules and workloads often lead productions to distribute work among partner studios and specialist teams. Credits help reveal that production network."},
+  {q:"What does an animation director commonly do on an episode?",a:["Oversees drawing consistency and corrects animation designs","Negotiates every streaming subscription","Writes all dialogue translations","Chooses the manga's original publisher"],correct:0,why:"Animation directors supervise consistency of drawings and character models, often correcting or refining key animation across an episode."}
+ ]}
+];
+function startQuiz(def){
+ const root=document.getElementById(def.id),content=root.querySelector(".quiz-content"),bar=root.querySelector(".progress span");
+ let index=0,score=0,locked=false;
+ function render(){
+  locked=false;bar.style.width=(index/def.questions.length*100)+"%";
+  if(index>=def.questions.length){
+   bar.style.width="100%";content.innerHTML="";
+   const h=document.createElement("p");h.className="question";h.textContent="You scored "+score+" / "+def.questions.length;
+   const p=document.createElement("p");p.className="feedback";p.textContent=score===5?"Perfect run. You were paying attention to the craft.":score>=3?"Solid instincts. Revisit the explanations to sharpen your story radar.":"Good first pass. The explanations are the useful part—try again and see what clicks.";
+   const b=document.createElement("button");b.className="action";b.type="button";b.textContent="Try again";b.addEventListener("click",()=>{index=0;score=0;render()});
+   content.append(h,p,b);return;
+  }
+  const item=def.questions[index];content.innerHTML="";
+  const count=document.createElement("p");count.className="quiz-meta";count.textContent="Question "+(index+1)+" of "+def.questions.length;
+  const q=document.createElement("p");q.className="question";q.textContent=item.q;
+  const choices=document.createElement("div");choices.className="choices";
+  const feedback=document.createElement("p");feedback.className="feedback";feedback.hidden=true;feedback.setAttribute("role","status");
+  item.a.forEach((answer,i)=>{
+   const button=document.createElement("button");button.type="button";button.className="choice";button.textContent=String.fromCharCode(65+i)+". "+answer;
+   button.addEventListener("click",()=>{
+    if(locked)return;locked=true;
+    [...choices.children].forEach((choice,j)=>{choice.disabled=true;if(j===item.correct)choice.classList.add("correct");else if(j===i)choice.classList.add("wrong")});
+    if(i===item.correct)score++;
+    feedback.hidden=false;feedback.textContent=(i===item.correct?"Correct. ":"Not quite. ")+item.why;
+    next.hidden=false;next.textContent=index===def.questions.length-1?"See result":"Next question";
+   });choices.append(button);
+  });
+  const next=document.createElement("button");next.type="button";next.className="action";next.hidden=true;
+  next.addEventListener("click",()=>{index++;render()});
+  content.append(count,q,choices,feedback,next);
+ }
+ render();
+}
+quizzes.forEach(startQuiz);
+const api=window.NX_API;
+const box=document.getElementById("poll-options"),status=document.getElementById("poll-status");
+const storageKey="marimoblog:community-poll-vote";
+function showPoll(rows,locked){
+ box.innerHTML="";
+ const total=rows.reduce((sum,row)=>sum+(Number(row.votes)||0),0)||1;
+ rows.forEach(row=>{
+  const button=document.createElement("button");button.type="button";button.className="poll-option";button.disabled=locked;
+  const label=document.createElement("span");label.textContent=row.option;
+  const value=document.createElement("strong");value.textContent=Math.round((Number(row.votes)||0)/total*100)+"% · "+(Number(row.votes)||0);
+  button.append(label,value);
+  button.addEventListener("click",async()=>{
+   button.disabled=true;status.textContent="Recording your vote…";
+   try{
+    const response=await fetch(api+"/api/poll/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({option:row.option})});
+    if(!response.ok)throw new Error(String(response.status));
+    const updated=await response.json();localStorage.setItem(storageKey,row.option);showPoll(updated,true);status.textContent="Vote recorded for this browser. Thanks for taking part.";
+   }catch(error){button.disabled=false;status.textContent=error.message==="429"?"Please wait before voting again.":"The poll is temporarily unavailable. Please try again later."}
+  });
+  box.append(button);
+ });
+}
+async function loadPoll(){
+ if(!api){box.textContent="The poll is unavailable until the public API is connected.";return}
+ try{
+  const response=await fetch(api+"/api/poll",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Poll unavailable");
+  const rows=await response.json();
+  if(!Array.isArray(rows)||!rows.length)throw new Error("No active poll");
+  const voted=localStorage.getItem(storageKey);
+  showPoll(rows,!!voted);
+  if(voted)status.textContent="This browser has already submitted a vote. Results are shown above.";
+ }catch(error){box.textContent="The community poll is temporarily unavailable.";status.textContent="The quizzes above work without an account or server."}
+}
+loadPoll();
+})();
+</script>
+</body>
+</html>
