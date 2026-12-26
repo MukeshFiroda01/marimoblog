@@ -10,6 +10,8 @@ on:
     paths:
       - 'worker/**'
       - 'tests/worker.test.mjs'
+      - 'tests/site-admin.test.mjs'
+      - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
 jobs:
   worker-tests:
