@@ -42,7 +42,7 @@ class PublicationRendererTests(unittest.TestCase):
 
             sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://example.test/marimoblog/articles/17/", sitemap)
-            self.assertIn("https://example.test/marimoblog/privacy.html", sitemap)
+            self.assertIn("https://example.test/marimoblog/privacy.html", sitemap)\n            self.assertIn("https://example.test/marimoblog/media/", sitemap)\n            self.assertIn("https://example.test/marimoblog/library/", sitemap)
 
     def test_removes_stale_generated_article_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
