@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Kagurabachi April 2027 premiere editorial cover</title>
+<desc id="desc">An abstract vermilion blade-like brush stroke cuts across a charcoal field, with April 3, 2027 set in warm ivory type.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111315"/><stop offset="1" stop-color="#29201f"/></linearGradient>
+  <linearGradient id="slash" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f161b"/><stop offset=".55" stop-color="#e34436"/><stop offset="1" stop-color="#ffb15a"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#d43a2f" stop-opacity=".42"/><stop offset="1" stop-color="#d43a2f" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<circle cx="850" cy="290" r="340" fill="url(#glow)"/>
+<path d="M570 740 1120 -40 1010 -20 450 740Z" fill="#07090a" opacity=".7"/>
+<path d="M470 730 1110 -40 1050 -25 405 730Z" fill="url(#slash)"/>
+<path d="M510 700 1090 -10" stroke="#ffd0a0" stroke-width="3" opacity=".8"/>
+<path d="M80 520 310 390 250 520 80 600Z" fill="#a82a28" opacity=".35"/>
+<path d="M860 0 1200 0 1200 120 1000 160Z" fill="#f3e7d3" opacity=".04"/>
+<g fill="#f5efe4" font-family="Arial, Helvetica, sans-serif">
+  <text x="86" y="116" font-size="20" letter-spacing="7" opacity=".72">MARIMOBLOG / ANIME NEWS</text>
+  <text x="86" y="440" font-size="19" letter-spacing="5" opacity=".72">JAPAN PREMIERE</text>
+  <text x="80" y="530" font-size="76" font-weight="700" letter-spacing="-2">APRIL 03</text>
+  <text x="86" y="586" font-size="32" letter-spacing="8" opacity=".88">2027</text>
+</g>
+<path d="M85 148H310" stroke="#e34b3c" stroke-width="4"/>
+</svg>
