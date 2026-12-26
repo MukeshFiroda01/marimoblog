@@ -321,8 +321,8 @@ async function pgArticles(){
       +sec('From around the web',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')
       +sec('Sources and podcasts',0,'<div id="ns"></div>');
     const draw=(pg=1)=>{
-      $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" href="javascript:void(0)" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
-      $$('#tb a').forEach(e=>e.onclick=()=>{k=e.dataset.k;draw(1)});
+      $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" role="button" tabindex="0" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
+      $('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
       let L=A.map((a,i)=>[a,N[i]]).filter(([a])=>(k==='All'||a.kind===k)&&(`${a.title} ${a.excerpt||''} ${a.kind}`).toLowerCase().includes(q));
       if(sort==='discussed')L.sort((x,y)=>y[1]-x[1]||String(y[0].created||'').localeCompare(String(x[0].created||'')));
       if(sort==='az')L.sort((x,y)=>String(x[0].title).localeCompare(String(y[0].title)));
