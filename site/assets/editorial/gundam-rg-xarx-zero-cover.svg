@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">RG XARX-ZERO original orbital science-fiction cover</title>
+<desc id="desc">An abstract orbital ring and geometric planetary forms over a deep space background, created as an original editorial illustration.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101a2a"/><stop offset="1" stop-color="#242c45"/></linearGradient>
+  <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2b95c"/><stop offset=".45" stop-color="#f5e4b0"/><stop offset="1" stop-color="#6da9e7"/></linearGradient>
+  <radialGradient id="planet"><stop stop-color="#5e84b4"/><stop offset="1" stop-color="#1b304c"/></radialGradient>
+  <radialGradient id="glow"><stop stop-color="#7ca8dc" stop-opacity=".4"/><stop offset="1" stop-color="#7ca8dc" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<circle cx="835" cy="315" r="340" fill="url(#glow)"/>
+<circle cx="850" cy="315" r="165" fill="url(#planet)" stroke="#7799c2" stroke-width="3"/>
+<ellipse cx="850" cy="315" rx="330" ry="125" fill="none" stroke="url(#ring)" stroke-width="12" transform="rotate(-24 850 315)"/>
+<ellipse cx="850" cy="315" rx="260" ry="205" fill="none" stroke="#77a6d5" stroke-width="3" opacity=".7" transform="rotate(42 850 315)"/>
+<path d="M560 340 680 260 765 320 870 180 975 270 1090 205" fill="none" stroke="#f2e6c7" stroke-width="4" opacity=".8"/>
+<g fill="#e8c47a"><circle cx="560" cy="340" r="8"/><circle cx="680" cy="260" r="6"/><circle cx="975" cy="270" r="7"/><circle cx="1090" cy="205" r="5"/></g>
+<g fill="#f0eee7" font-family="Arial, Helvetica, sans-serif">
+  <text x="80" y="112" font-size="20" letter-spacing="7" opacity=".7">MARIMOBLOG / ANIME NEWS</text>
+  <text x="78" y="300" font-size="64" font-weight="700" letter-spacing="-2">RG XARX-ZERO</text>
+  <text x="84" y="360" font-size="23" letter-spacing="5" opacity=".85">APRIL 2027 · JAPAN TV DEBUT</text>
+  <text x="84" y="520" font-size="18" letter-spacing="4" opacity=".65">A SHARED ANIME / GAME UNIVERSE</text>
+</g>
+<path d="M84 145H390" stroke="#e6b967" stroke-width="4"/>
+</svg>
