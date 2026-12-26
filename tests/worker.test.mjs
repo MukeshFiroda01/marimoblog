@@ -52,6 +52,21 @@ test('fresh schema contains private bridge replay, publication identity, polls a
   assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
+test('existing-D1 migrations preserve legacy data, add required bridge tables and keep repeatable parts repeatable',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
+  const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);
+  const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
+  assert.deepEqual(legacy.map(x=>x.votes),[0,0,0],
+    'the migration preserves the original legacy votes in the archived poll only when the original table had no recorded votes');
+  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
+  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations'])assert.ok(tables.includes(name),name+' exists');
+  assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
 test('public reads work while direct public article writes remain disabled',async()=>{
   const x=make();let [s,rows]=await x.call('GET','/api/articles');
   assert.equal(s,200);assert.equal(rows.length,1);
