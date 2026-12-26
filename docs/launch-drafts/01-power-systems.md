@@ -1,7 +1,7 @@
 ---
 title: "Why Great Anime Power Systems Need Rules, Costs and Counters"
 kind: "Analysis"
-status: "Editorial draft — not approved or published"
+status: draft
 spoiler_level: "Early-series spoilers for Fullmetal Alchemist, Hunter x Hunter and Jujutsu Kaisen"
 reading_time_target: "8–10 minutes"
 visual_assets:
