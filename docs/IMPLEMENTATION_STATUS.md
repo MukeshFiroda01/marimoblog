@@ -271,3 +271,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Full PR #26 workflow run `52011328397` then passed at head `7c0ebdbf01ce3257c7de389a2081990c24dc1c12`: syntax/build, all 181 tests, and bundle freshness.
 - These latest source/bundle changes remain branch-only. Studio staging still runs the earlier PR #26 build; no new staging deployment or migration was performed.
 - PR #54 is a proactive default-branch trigger improvement, not a prerequisite for the current PR #26 CI: PR #23's own workflow includes the stacked base branch and PR #26 now has a green current-head run.
+
+
+## 18. Additional researched launch article — 2026-12-27
+
+- Added `06-railgun-f-season-4.md` covering the official title reveal for `A Certain Scientific Railgun F`, returning director/studio and four principal cast members.
+- Verified against the official Toaru Project video and independent Japanese/English reporting. The draft explicitly avoids inventing a premiere date, international streaming platform, India availability, meaning of “F”, or a confirmed full manga-arc adaptation.
+- Added an original abstract electric-city SVG cover and validated its element balance, absence of scripts/external image references, draft path, alt text and in-house rights metadata.
+- Added the story to `docs/research/NEWS_QUEUE_2026-12-27.md` and updated the 30-piece launch tracker.
+- Current researched/written draft count is six: one analysis, four news reports and one seasonal guide. All six remain unpublished and require human editorial review.
