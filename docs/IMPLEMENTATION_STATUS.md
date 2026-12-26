@@ -193,3 +193,14 @@ Staging `editorial_controls` are all OFF: `master_enabled=0`, `research_enabled=
 - Editorial review, rights review and publication approval for all article drafts.
 
 No Worker deployment, D1 migration, secret change, PR merge, production data write, research activation or article publication occurred in this refresh.
+
+
+## 10. Editorial batch completed — 2026-12-27
+
+- Added `02-kagurabachi-april-2027.md`: a sourced report distinguishing the confirmed Japanese premiere date from international streaming territory.
+- Added `03-lona-spring-2027.md`: a sourced WIT Studio / HIDIVE report with the India territory caveat stated cautiously.
+- Added `04-winter-2027-india-guide.md`: a region-aware seasonal guide based on Crunchyroll's title-level availability fields; broad territory wording is kept separate from explicit India/Indian Subcontinent listings.
+- Improved `01-power-systems.md` with sourced case studies from Fullmetal Alchemist, Hunter x Hunter and Jujutsu Kaisen. It now contains early-series spoilers and is no longer marked spoiler-free.
+- Updated `docs/LAUNCH_EDITORIAL_PLAN.md` to reflect the four current article drafts and their actual publication status.
+- All four remain unpublished drafts. No Studio production draft was created, no D1 row was written, and nothing was scheduled or published.
+- Each draft still needs human editorial review. Time-sensitive dates and territory availability must be rechecked before approval; third-party franchise imagery remains excluded unless rights are explicitly established.
