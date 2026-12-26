@@ -333,3 +333,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Updated the launch tracker: eight researched/written drafts = two analyses, five news reports and one seasonal guide; 22 of 30 launch pieces remain. All eight remain unpublished and require human review.
 - Latest site-quality push run `52013763837` passed. Its editorial validator explicitly reported: **8 drafts, 10 original SVG assets**. The new image-security test and all other site-quality steps passed.
 - PR #6 remains open, draft and mergeable. No merge, publishing, deployment, migration, secret change or production write occurred.
+
+
+## 25. Ninth launch draft — foreshadowing and narrative payoff — 2026-12-27
+
+- Added `docs/launch-drafts/09-foreshadowing.md`, an evergreen craft analysis explaining setup, echo, reframe and consequence.
+- The *Odd Taxi* case is checked against the Japan Media Arts Festival award entry and an IMAGICA GROUP creative dialogue with director Baku Kinoshita. The *Attack on Titan* case is checked against interviews with editor Shintaro Kawakubo and creator Hajime Isayama.
+- Added two original SVG assets: `foreshadowing-cover.svg` and `foreshadowing-payoff-map.svg`.
+- The launch tracker now has nine researched/written drafts: three analyses, five news reports and one seasonal guide; 21 pieces remain from the 30-piece launch target. All remain unpublished.
+- Latest site-quality run `52013976731` passed. Editorial validation reported **9 drafts, 12 original SVG assets**; the image-security, article-renderer, Media Hub/library, pageview and remaining site checks also passed.
+- PR #6 remains draft/open/mergeable; no production publish, merge, migration, deployment, secret change or production write occurred.
