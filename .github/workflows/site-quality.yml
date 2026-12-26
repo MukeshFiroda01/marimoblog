@@ -24,3 +24,5 @@ jobs:
         run: python3 tests/matching.test.py
       - name: Check publication readiness pages and SEO files
         run: python3 tests/publication-readiness.test.py
+      - name: Test static article rendering and sitemap generation
+        run: python3 tests/render-publication.test.py
