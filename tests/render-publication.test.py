@@ -46,6 +46,7 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn("https://example.test/marimoblog/privacy.html", sitemap)
             self.assertIn("https://example.test/marimoblog/media/", sitemap)
             self.assertIn("https://example.test/marimoblog/library/", sitemap)
+            self.assertIn("https://example.test/marimoblog/quizzes/", sitemap)
 
     def test_renders_cover_section_images_and_grouped_gallery_safely(self):
         with tempfile.TemporaryDirectory() as tmp:
