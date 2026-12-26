@@ -188,7 +188,7 @@ export default{async fetch(req,env,ctx){
       const referrer=String(d.referrer_host||'').trim().toLowerCase();
       if(!allowed.has(route))return R({detail:'invalid route'},400);
       if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
-      if((route==='article'||route==='anime')&&contentId===null)return R({detail:'content id required'},400);
+      if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
       if(referrer.length>120||(referrer&&!/^[a-z0-9.-]+$/.test(referrer)))return R({detail:'invalid referrer host'},400);
       if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
       const ip=req.headers.get('CF-Connecting-IP')||'?';
