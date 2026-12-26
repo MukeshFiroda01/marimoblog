@@ -2,8 +2,8 @@
 title: "Why Great Anime Power Systems Need Rules, Costs and Counters"
 kind: "Analysis"
 status: "Editorial draft — not approved or published"
-spoiler_level: "None"
-reading_time_target: "6–8 minutes"
+spoiler_level: "Early-series spoilers for Fullmetal Alchemist, Hunter x Hunter and Jujutsu Kaisen"
+reading_time_target: "8–10 minutes"
 visual_assets:
   - path: "site/assets/editorial/power-systems-cover.svg"
     role: "cover"
@@ -75,6 +75,32 @@ Good counters preserve agency on both sides:
 
 A hard counter can be useful for a dramatic reveal, but if every important opponent is immune to the hero's signature ability, the system begins to feel arbitrary. A counter should usually create a new tactical question, not erase the story's established rules.
 
+## Three series show how constraints create different kinds of tension
+
+The same design principle can produce very different stories. These examples contain early-series spoilers, but they show why rules, costs and counters should not be treated as one interchangeable mechanic.
+
+### Fullmetal Alchemist: a rule that changes the whole world
+
+In *Fullmetal Alchemist*, alchemy is framed around equivalent exchange: matter cannot simply be created from nothing, and obtaining something requires a corresponding price. The Elric brothers' failed attempt at human transmutation makes the cost personal and lasting: Edward loses limbs, while Alphonse loses his body and remains as a soul bound to armour. VIZ's official series description records those consequences, while the official *Brotherhood* release description states the equivalent-exchange principle and identifies human transmutation as a taboo.
+
+What works here is that the cost is not a temporary stamina bar. It changes the protagonists' bodies, their goals and the direction of the entire story. The rule also gives the world a shared logic: alchemy is powerful, but it is not omnipotent. The series later complicates the simple slogan, which is important—an effective rule can be challenged by the story without being casually discarded.
+
+### Hunter x Hunter: a restriction that becomes a weapon and a weakness
+
+Kurapika's Nen covenant is a particularly clear example of a power whose strength comes from a narrow condition. VIZ's official synopsis for *Hunter x Hunter*, Volume 11 says that Kurapika strengthens his ability by setting limits: Chain Jail is for members of the Phantom Troupe, and using it on anyone else carries the price of his life.
+
+The condition does three jobs at once. It explains why the ability can be unusually powerful; it tells the audience what Kurapika is risking; and it gives the ability a built-in counter. Against a target outside the Phantom Troupe, the technique is not simply a universal answer. The limitation is part of the character's strategy and part of the danger.
+
+This is more interesting than attaching an arbitrary energy cost to an otherwise unrestricted attack. The cost is connected to Kurapika's purpose, so the mechanic also tells us something about him.
+
+### Jujutsu Kaisen: a timed limit can make power feel earned
+
+In *Jujutsu Kaisen*, Kento Nanami's overtime condition gives a different shape to the same idea. In episode 11, “Narrow-minded,” Nanami releases the limiter on his cursed energy during his fight with Mahito; Crunchyroll's official episode description highlights that limiter release.
+
+The condition is not a dramatic injury or a finite stock of magic. It is a self-imposed restriction tied to time: Nanami holds back during ordinary working hours and can increase his output when overtime begins. That creates a readable tactical change. The audience can understand why the shift matters, and the opponent can react to it.
+
+The lesson is that a meaningful cost does not have to be physical damage. It can be a limit on when, where or how often a character is allowed to use their best option.
+
 ## The three supports work as one system
 
 Rules, costs and counters are strongest when they reinforce one another. A rule creates a boundary; a cost makes crossing that boundary consequential; a counter lets another character exploit or test it.
@@ -121,4 +147,13 @@ The best power system is not necessarily the most complicated one. It is the one
 
 ---
 
-**Editorial notes:** This is an original, spoiler-free analysis using an invented example. It does not make claims about any specific anime or creator. Both illustrations are original MarimoBlog SVG artwork. Human editorial review and final image accessibility review are still required before approval.
+**Editorial notes:** This is an original analysis using an invented example plus three sourced series examples. Early-series spoilers are present for *Fullmetal Alchemist*, *Hunter x Hunter* and *Jujutsu Kaisen*. Both illustrations are original MarimoBlog SVG artwork. Human editorial review and final image accessibility review are still required before approval.
+
+## Source notes for the series examples
+
+1. [VIZ — Fullmetal Alchemist official series page](https://www.viz.com/fullmetal-alchemist) (Elric brothers' failed transmutation and its lasting consequences).
+2. [Crunchyroll Store — Fullmetal Alchemist: Brotherhood Blu-ray Set 2](https://www.crunchyroll.com/store/products/fullmetal-alchemist-brotherhood-blu-ray-box-set-ii/816546021436) (equivalent exchange and the human-transmutation taboo).
+3. [VIZ — Hunter x Hunter, Volume 11](https://www.viz.com/manga-books/manga/hunter-x-hunter-volume-11-0/product/969/digital) (Kurapika's Nen covenant, target restriction and life-or-death condition).
+4. [Crunchyroll — Jujutsu Kaisen, Episode 11: “Narrow-minded”](https://www.crunchyroll.com/watch/GX9UQD9P4/narrow-minded) (Nanami releases the limiter on his cursed energy).
+
+The official summaries support the cited plot facts; the comparison and interpretation are MarimoBlog's editorial analysis.
