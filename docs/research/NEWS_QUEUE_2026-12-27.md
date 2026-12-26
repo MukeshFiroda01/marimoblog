@@ -188,3 +188,39 @@ Secondary lead: https://www.telegraphindia.com/entertainment/crunchyroll-partner
 - Clearly distinguish the teaser's “Prison Break” wording from a formally confirmed arc adaptation.
 
 **Status:** Primary video and independent Japanese/English reporting checked; no date or territory confirmation found in the inspected sources.
+
+
+---
+
+## Priority A — Gundam RG XARX-ZERO confirms April 2027 Fuji TV debut and reveals new cast
+
+**Proposed headline:** *Gundam RG XARX-ZERO Sets April 2027 TV Debut and Reveals New Cast*
+
+**Format:** Major franchise / cross-media project news.  
+**Why it is worth covering:** A new Gundam television project has a concrete Japan broadcast network and month, a second PV, new cast and mobile-suit reveals, and a connected action game. The cross-media angle makes it more useful than a simple trailer recap.
+
+### Confirmed facts
+
+- Official Japanese Gundam site, Dec. 26, 2026: RG XARX-ZERO will air on Fuji TV's nationwide network from April 2027; second PV, new characters, mecha and cast were revealed.
+- The additional cast includes Yuichi Nakamura as Axel Chakil, Ayane Sakura as Lily Frendly and Yui Ishikawa as Thea Relativ; Takeo Otsuka was previously announced as Ray Azumi.
+- The official English RG Project announcement from Sept. 14, 2026 lists April 2027 for Japan and North America. The December Japan announcement specifies Fuji TV; neither inspected announcement names an international streaming service or India territory.
+- The project shares a universe with the action game `GUNDAM ROGUE ORBIT`, officially planned for PS5, Xbox Series X|S and Steam on March 5, 2027.
+- MANTANWEB reports this is the first Gundam TV anime on Fuji TV since `Turn A Gundam` (1999–2000).
+
+### Sources
+
+1. Primary — Gundam Official Japanese announcement, Dec. 26, 2026: https://gundam-official.com/titles/rg-project/xarx-zero/news/detail/?id=m08x9oj9obfs7z0n9sm4dsyt
+2. Primary — Gundam Official English April 2027 Japan/North America announcement: https://en.gundam-official.com/titles/rg-project/xarx-zero/news/detail/?id=r3gircojylscg505jiqn4z91
+3. Primary — Gundam Official Gunchan Year-End Special 2026 announcement: https://en.gundam-official.com/news/cu2z7fu0yf2l3coxcinuib7z
+4. Independent — MANTANWEB, Dec. 26, 2026: https://en.mantan-web.jp/e_article/20261225dog00m200065000a.html
+5. Independent — Crunchyroll News, Dec. 26, 2026: https://www.crunchyroll.com/news/latest/2026/12/26/mobile-suit-gundam-rg-xarx-zero-anime-trailer-cast-mobile-suit-details
+6. Independent — Anime Corner, Dec. 26, 2026: https://animecorner.me/gundam-rg-xarx-zero-second-trailer-new-cast/
+
+### Editorial checks before publish
+
+- Keep the Japan broadcast and North America launch statements distinct; do not imply a global simulcast.
+- Do not claim India availability, exact premiere day/time, or a named streaming service.
+- Recheck official sources for the final cast, story synopsis and local distributors.
+- Use original abstract art only; no official Gundam logos, mobile-suit renders or screenshots without rights.
+
+**Status:** Official Japanese/English announcements and independent Japanese/English coverage checked; India streaming details remain unconfirmed.
