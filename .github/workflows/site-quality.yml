@@ -32,3 +32,5 @@ jobs:
         run: python3 tests/media-library.test.py
       - name: Test SPA and static pageview tracking contract
         run: python3 tests/pageview-tracking.test.py
+      - name: Validate editorial draft images and original SVG assets
+        run: python3 tests/editorial-assets.test.py
