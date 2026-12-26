@@ -310,16 +310,30 @@ const oops=s=>{V.innerHTML=`<div role="alert" style="margin-top:26px"><p class="
 
 async function pgArticles(){
   wait();
-  try{const A=await api('/articles'),N=await Promise.all(A.slice(0,12).map(cnt));let k='All';
+  try{
+    const A=await api('/articles'),N=await Promise.all(A.map(cnt));
+    let k='All',q='',sort='newest';
     const kinds=['All',...new Set(A.map(a=>a.kind))];
     V.innerHTML=(A[0]?hd([A[0].kind],A[0].title,deck(A[0].excerpt),'#/article/'+A[0].id):hd(['Articles'],'Articles','Nothing published yet.'))
-      +sec('Browse by type',0,'<div class="tabs" id="tb"></div>')+sec('Latest articles',0,'<div class="cards" id="al"></div><div id="alp"></div>')+sec('Most discussed',0,'<div class="cards" id="md"></div>')+sec('From around the web',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')+sec('Sources and podcasts',0,'<div id="ns"></div>');
-    const draw=(pg=1)=>{$('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}">${esc(x)}</a>`).join('');
-      $$('#tb a').forEach(e=>e.onclick=()=>{k=e.dataset.k;draw()});
-      const L=A.map((a,i)=>[a,N[i]]).filter(([a])=>k==='All'||a.kind===k);
-      $('#al').innerHTML=L.slice((pg-1)*12,pg*12).map(([a,n])=>card(a,n)).join('')||'<p class="meta">Nothing here yet.</p>';
-      pager($('#alp'),pg,Math.ceil(L.length/12),n=>{draw(n);$('#al').scrollIntoView()})};draw();
-    $('#md').innerHTML=A.slice(0,12).map((a,i)=>[a,N[i]]).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([a,n])=>card(a,n)).join('');
+      +sec('Browse by type',0,'<div class="tabs" id="tb"></div>')
+      +sec('Latest articles',0,'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><input id="articleSearch" type="search" aria-label="Search articles" placeholder="Search titles, summaries or categories" style="flex:1;min-width:220px;max-width:440px"><select id="articleSort" aria-label="Sort articles" style="max-width:190px"><option value="newest">Newest first</option><option value="discussed">Most discussed</option><option value="az">Title A–Z</option></select><span class="meta" id="articleResultCount" aria-live="polite"></span></div><div class="cards" id="al"></div><div id="alp"></div>')
+      +sec('Most discussed',0,'<div class="cards" id="md"></div>')
+      +sec('From around the web',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')
+      +sec('Sources and podcasts',0,'<div id="ns"></div>');
+    const draw=(pg=1)=>{
+      $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" href="javascript:void(0)" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
+      $$('#tb a').forEach(e=>e.onclick=()=>{k=e.dataset.k;draw(1)});
+      let L=A.map((a,i)=>[a,N[i]]).filter(([a])=>(k==='All'||a.kind===k)&&(`${a.title} ${a.excerpt||''} ${a.kind}`).toLowerCase().includes(q));
+      if(sort==='discussed')L.sort((x,y)=>y[1]-x[1]||String(y[0].created||'').localeCompare(String(x[0].created||'')));
+      if(sort==='az')L.sort((x,y)=>String(x[0].title).localeCompare(String(y[0].title)));
+      $('#articleResultCount').textContent=L.length+' article'+(L.length===1?'':'s');
+      $('#al').innerHTML=L.slice((pg-1)*12,pg*12).map(([a,n])=>card(a,n)).join('')||'<p class="meta">No articles match. Clear your search or choose another category.</p>';
+      pager($('#alp'),pg,Math.ceil(L.length/12),n=>{draw(n);$('#al').scrollIntoView()});
+    };
+    $('#articleSearch').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw(1)});
+    $('#articleSort').addEventListener('change',e=>{sort=e.target.value;draw(1)});
+    draw();
+    $('#md').innerHTML=A.map((a,i)=>[a,N[i]]).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([a,n])=>card(a,n)).join('');
     newsPage();
   }catch(e){oops('Could not load articles.')}
 }
