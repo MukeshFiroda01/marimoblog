@@ -89,6 +89,18 @@ These are product areas, not merely article categories:
 - A long article may have zero, one or a small number of section images; relevance matters more than quota.
 - Keep comparison images in a single labelled gallery/grid with captions and alt text. Do not scatter gallery images through prose.
 
+### Authoring syntax for the current publishing editor
+
+The article body supports standalone Markdown image blocks. Keep each image on its own block, separated from prose by a blank line:
+
+- Lead cover: `![cover: Descriptive alt text](https://.../cover.webp "Caption · Credit: Creator · License/permission: basis")`
+- Section image: `![Descriptive alt text](https://.../section.webp "Caption · Credit: Creator · License/permission: basis")`
+- Grouped gallery: use two or more consecutive blocks beginning with `gallery:` in the alt text. They render together as one responsive gallery rather than splitting the reading flow.
+- Ordinary text paragraphs remain separate. Do not put an image inside a paragraph or add images as filler.
+- Only HTTPS image URLs without embedded credentials are rendered as images. Other markup remains escaped text.
+- The first `cover:` image becomes the lead image; additional cover markers are not promoted to the lead.
+- Put attribution and the permission/license basis in the caption, and keep the full source/rights record in the editorial review notes. A caption alone does not establish that reuse is permitted.
+
 ### Performance, accessibility and rights
 - Informative images need meaningful alt text; decorative images use empty alt text.
 - Captions identify what is shown; credits/licensing are available to readers.
