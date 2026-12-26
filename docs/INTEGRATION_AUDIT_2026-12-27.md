@@ -245,3 +245,17 @@ No merge, migration, secret change, deployment, control activation, article publ
 - Studio staging still runs the earlier durable-discovery build. Its existing schema/idle state and controls-off state remain as recorded in section 11.
 - PR #54 is a proactive default-branch CI trigger improvement, not a prerequisite for PR #26's current validation. PR #23's own workflow already includes `feature/reviewable-duplicate-candidates` in its PR filter, and PR #26 has now received successful current-head CI through that base-branch workflow. PR #54 remains an open draft and has no application/runtime changes.
 - PR #53's description was corrected: it depends on public PR #4 plus the browser sender now integrated in public PR #6; PR #5 should not be merged separately if PR #6 is accepted. The mirrored pageview endpoint, aggregation action and migration in Studio PR #53 match public PR #4 exactly at the inspected heads.
+
+
+## 14. Complete 11-account Cloudflare inventory
+
+The final two authenticated connections were inspected read-only, completing the 11-account inventory:
+
+| Connected profile | Workers | D1 | Pages | Zones | KV namespaces | Queues |
+|---|---:|---:|---:|---:|---:|---:|
+| Profile 7 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Profile 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Both accounts returned one standard Cloudflare account. Their R2 bucket endpoints returned error 10042 (“Please enable R2 through the Cloudflare Dashboard”), so R2 inventory remains unavailable; this does not establish that no buckets exist.
+
+Combined with the first nine profiles previously inventoried, all 11 connections are authenticated and the known Workers/D1/Pages/zones/KV/Queues inventory is complete at the API level. Existing MarimoBlog resources remain concentrated in the Primary and Second account profiles; the other nine profiles have no listed Workers, D1 databases, Pages projects or zones.
