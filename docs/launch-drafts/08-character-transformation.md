@@ -1,7 +1,7 @@
 ---
 title: "The Anatomy of a Convincing Character Transformation"
 kind: "Analysis"
-status: "Editorial draft — not approved or published"
+status: draft
 spoiler_level: "Spoilers through Vinland Saga Season 2, all three seasons of Mob Psycho 100, and Violet Evergarden"
 reading_time_target: "8–10 minutes"
 visual_assets:
