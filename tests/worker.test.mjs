@@ -61,7 +61,7 @@ test('public reads work while direct public article writes remain disabled',asyn
 });
 
 test('signed bridge rejects unsigned, tampered, replayed, stale and wrong-secret requests',async()=>{
-  const x=make(),raw=JSON.stringify({action:'overview'}),h=signed(raw,'nonce-security-check-0001');
+  const x=make(),raw=JSON.stringify({action:'overview'}),h=signed(raw,'abcdefghijklmnopqrstuv');
   let [s,j]=await x.call('POST','/api/studio/bridge',undefined,h,raw);assert.equal(s,200);assert.deepEqual(j,{articles:1,comments:0});
   [s]=await x.call('POST','/api/studio/bridge',{action:'overview'});assert.equal(s,401);
   [s]=await x.call('POST','/api/studio/bridge',undefined,h,JSON.stringify({action:'delete_article',id:1}));assert.equal(s,401);
@@ -75,7 +75,7 @@ test('Studio publication is idempotent across retries even when the first respon
   const x=make(),draft='d4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
   let [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'First attempt',body:'Original body.'});assert.equal(s,201);const id=j.id;
   [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Retry attempt',body:'Updated body.'});assert.equal(s,200);assert.equal(j.id,id);
-  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,2);
   assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
   const [,article]=await x.call('GET','/api/articles/'+id);assert.equal(article.title,'Retry attempt');assert.equal(article.body,'Updated body.');
 });
