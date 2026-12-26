@@ -143,3 +143,53 @@ At each substantial work batch, update this file with:
 - status changes supported by new evidence.
 
 Never upgrade a status based solely on a PR title, roadmap entry, commit existence or prior assistant summary.
+
+
+## 9. Read-only refresh — 2026-12-27
+
+This section supersedes older inventory notes above where they differ. Full evidence and limitations are in [the integration audit](INTEGRATION_AUDIT_2026-12-27.md).
+
+### Cloudflare: all 11 connections inspected
+
+- All 11 connected Cloudflare profiles were queried. Exactly two accounts contain MarimoBlog resources; the other nine returned zero Workers, zero D1 databases and zero Pages projects.
+- Public account: `marimoblog-api`, `marimoblog-api-staging`, D1 `marimoblog`, D1 `marimoblog-staging`.
+- Studio account: `marimoblog-studio-api`, `marimoblog-studio-api-staging`, D1 `marimoblog-private`, D1 `marimoblog-studio-staging`.
+- Aggregate observed inventory: 6 Workers, 4 D1 databases, 0 Pages projects. The GitHub Pages workflow is the configured public hosting path.
+- Zone inventory remains unverified because the attempted zones endpoint returned HTTP 404. R2 remains unverified because the earlier API attempt returned Cloudflare error 10042.
+
+### Production and staging D1 evidence
+
+All SQL was read-only and reported zero rows written.
+
+| Database | Articles | Comments | Other relevant state |
+|---|---:|---:|---|
+| Public production `marimoblog` | 1 | 0 | Only article is “Welcome to marimoblog”; no `page_views` table |
+| Public staging `marimoblog-staging` | 1 | 0 | No `page_views` table |
+| Studio production `marimoblog-private` | — | — | Base Studio schema only; zero drafts; research ledger/provenance/duplicate tables absent |
+| Studio staging `marimoblog-studio-staging` | — | — | Research/provenance/claim/duplicate schema present; four seeded sources inactive; no research items |
+
+Staging `editorial_controls` are all OFF: `master_enabled=0`, `research_enabled=0`, `publishing_enabled=0`. This must remain the posture until explicit review and release approval.
+
+### GitHub CI follow-up
+
+- Public PR #1's earlier failure was a workflow-scope defect: its branch invoked publication-readiness and static-renderer tests that did not exist in its tree.
+- Fixed the PR #1 workflow in commit `219e3d35f2c251a57a35cb8bd0e2eac7637fefcb` by keeping only checks available in that branch. The new `verify` run completed successfully.
+- Public PR #2, #3, #4, #5 and #6 had successful inspected runs on their then-current heads; Studio PR #23 and #53 had successful inspected runs.
+- Studio PR #26's exact inspected head did not return a matching pull-request workflow run, so current-head CI remains unverified.
+- Public PR #5 still has a dependency mismatch: its code posts to `/api/analytics/pageview` from PR #4, but PR #5's base is PR #3. Its green isolated CI is not proof of combined integration.
+
+### New research artifacts
+
+- [Source-checked news queue](research/NEWS_QUEUE_2026-12-27.md): Kagurabachi April 2027 date, LONA / HIDIVE regional caveat, Winter 2027 lineup guide and a held India connected-car lead.
+- [GitHub + Cloudflare integration audit](INTEGRATION_AUDIT_2026-12-27.md): detailed account inventory, D1 facts, PR dependency analysis and next safe work queue.
+
+### Still not done
+
+- Real browser reproduction of article listing/detail navigation.
+- End-to-end test against a Pages preview with current static export and current staging Worker.
+- PR #5 combined integration with both PR #3 and PR #4.
+- Full independent current-head CI verification for Studio PR #26.
+- Title-by-title India availability audit for the Winter 2027 seasonal guide.
+- Editorial review, rights review and publication approval for all article drafts.
+
+No Worker deployment, D1 migration, secret change, PR merge, production data write, research activation or article publication occurred in this refresh.
