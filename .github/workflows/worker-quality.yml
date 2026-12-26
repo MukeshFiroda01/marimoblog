@@ -22,4 +22,4 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression and bridge tests
-        run: node --no-warnings tests/worker.test.mjs
+        run: node --test tests/worker.test.mjs
