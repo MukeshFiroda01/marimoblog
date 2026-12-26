@@ -172,3 +172,57 @@ A comparison of the deployed `main` source with the production D1 and latest Pag
 - The richer article renderer, generated crawlable article pages, cover/section image treatment and Media Hub are still on open PR branches, not the deployed main source.
 
 **Diagnosis:** The existing main-branch article route and API path are present in source, and the latest Pages deployment completed successfully. The strongest verified user-facing deficiency is that production contains only one 118-character placeholder article; the improved editorial/article experience is not yet deployed. This is not proof that every browser request succeeds: a real browser reproduction, live network/console inspection and deep-link test remain outstanding. Do not label this a confirmed JavaScript bug or claim it has been fixed.
+
+
+## 11. Cross-PR integration graph and browser analytics reconciliation — 2026-12-27
+
+### Public repository dependency graph
+
+The current PR bases are not a single linear chain:
+
+- PR #1 (article search/sorting) targets `main`.
+- PR #3 (publication/SEO renderer) targets PR #1's branch.
+- PR #2 (signed Studio publishing bridge) targets `main`.
+- PR #4 (pageview API + D1 migration) targets PR #2's branch.
+- PR #5 (browser pageview sender) targets PR #3's branch but requires the API from PR #4.
+- PR #6 (Media Hub, local library, article images) also targets PR #3's branch.
+
+PR #5 and PR #6 were siblings and both changed `site/index.html`, `scripts/render_publication.py`, `site/privacy.html` and publication tests. A direct sequence of merging both sibling PRs risks conflicts or losing one branch's changes. A branch comparison confirmed PR #6 did not contain PR #5's SPA/static pageview sender before reconciliation.
+
+### Reconciliation performed on PR #6 branch
+
+To avoid leaving the Media Hub branch without analytics tracking, the PR #5 browser sender was integrated into PR #6's own source:
+
+- Added SPA route tracking for the ten API-supported categories. Guides and Reviews remain distinct reader routes but are aggregated under the API's `articles` category.
+- Added generated static article pageview tracking.
+- Kept the request payload restricted to route, optional numeric content ID and external referrer hostname; credentials are omitted.
+- Added the matching audience-analytics disclosure to the privacy notice.
+- Added `tests/pageview-tracking.test.py` and wired it into the PR #6 site-quality workflow.
+- Source-level checks confirmed all ten categories, router invocation, deduplication, Guides/Reviews routing, static article tracking and privacy disclosure.
+- The updated PR #6 head is `35e8abd7505edeb77c17d298f782e37df5ba78d5`; CI run `52010738892` was queued at the time of this audit.
+
+PR #5 remains an open sibling draft. Treat PR #6 as the intended site-side browser-tracking candidate after its new CI completes; do not merge both branches independently. PR #4 remains required for the endpoint and matching D1 schema.
+
+### Studio repository: actual branch overlap and staging state
+
+- PRs #13–#21 are each based on `main`, but later proposals repeat/extend many of the same migration, Worker, browser bundle and test files. They are overlapping historical proposals, not nine independent merge steps.
+- PR #23 is the consolidated editorial-intelligence/duplicate-candidate candidate based on `main`; its CI run `51997191542` completed successfully, including syntax/bundle checks, browser-bundle freshness and regression tests.
+- PRs #25, #26 and #53 are stacked on PR #23's branch. PR #25 CI `51983278473` passed. PR #53 CI `51998045043` passed. PR #26 has no current-head CI run because its base is a feature branch; PR #54 changes the default CI trigger and its own CI `52008743194` passed, but PR #54 remains unmerged.
+- Studio staging D1 currently has the research, claims, provenance, duplicate-candidate and durable scan-state tables. It contains one editorial-control row with all three flags OFF (`0:0:0`), four source rows with zero active, zero research items, zero clusters, zero duplicate candidates, and an idle scan state at generation 0 with zero processed items.
+- Studio staging Worker settings/deployment metadata identify the latest staging deployment as “Deploy durable duplicate discovery to Studio staging” (100% traffic).
+- Studio production D1 still contains only the base Studio schema (no research-ledger tables). Its Worker settings identify the deployed version as PR #10 alert-transition hardening. No research automation is active in production.
+
+### Public analytics deployment state
+
+Read-only D1 schema inspection on both public production and staging confirms that neither database currently has a `page_views` table. PR #4's migration remains unapplied. This is expected and correct until the API Worker and migration are reviewed together; the browser sender alone must not be deployed as a functioning analytics feature.
+
+### Safe integration order (proposal, not execution)
+
+1. Review/merge PR #1, then PR #3, after confirming current-head CI and mergeability.
+2. Review/merge PR #2, then apply PR #4's migration to staging only after explicit approval; deploy the matching staging Worker and verify the API against staging.
+3. Integrate PR #6 after PR #3; it now contains the Media Hub and browser pageview sender. Keep PR #5 as a redundant sibling unless its unique changes are found.
+4. Validate the complete site + Worker + D1 combination in staging before any production migration or deployment.
+5. For Studio, review PR #23 as the consolidated candidate, then its dependent PRs #25/#26/#53 in order; PR #54 must be merged or an equivalent default-branch CI trigger repair must exist before PR #26 can receive normal CI.
+6. Keep Studio research controls OFF and sources inactive until the owner explicitly authorizes a controlled research-ingestion trial.
+
+No merge, migration, secret change, deployment, control activation, article publication or scheduling was performed in this work.
