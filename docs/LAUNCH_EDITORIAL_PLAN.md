@@ -149,7 +149,7 @@ The following source-backed drafts have been added under `docs/launch-drafts/`:
 
 | Draft | Format | Research status | Publication status |
 |---|---|---|---|
-| `01-power-systems.md` | Analysis | Existing draft; needs further example-by-example evidence and editorial refinement | Unpublished |
+| `01-power-systems.md` | Analysis | Now includes sourced case studies from Fullmetal Alchemist, Hunter x Hunter and Jujutsu Kaisen; still needs editorial refinement and final spoiler/accessibility review | Unpublished |
 | `02-kagurabachi-april-2027.md` | News | Official project announcement, production-partner release, platform territory statement and independent reporting checked | Unpublished; recheck India streaming details near launch |
 | `03-lona-spring-2027.md` | News | HIDIVE/AMC announcement, WIT teaser and independent reporting checked | Unpublished; India availability not announced in the inspected deal |
 | `04-winter-2027-india-guide.md` | Seasonal guide | Official title-by-title territory list checked; independent seasonal summaries used as cross-checks | Unpublished; recheck title-level Indian catalogue before publication |
