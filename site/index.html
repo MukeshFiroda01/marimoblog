@@ -153,7 +153,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 .article-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:20px 0 26px;background:#24282e}.article-figure{margin:28px auto;max-width:900px}.article-figure img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;border-radius:12px;background:#20242a}.article-figure figcaption{font-size:12px;color:var(--dim);margin-top:8px;text-align:center}.article-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:28px 0}.article-gallery .article-figure{margin:0;min-width:0}.article-gallery img{width:100%;height:100%;aspect-ratio:4/3;object-fit:cover}.read .article-body{font-size:17px;line-height:1.8}.read .article-body p{margin:0 0 1.25em}</style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/trending">Discover</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="media/">Media Hub</a><a href="quizzes/">Quizzes</a><a href="library/">My Library</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/trending">Discover</a><a href="#/articles">Articles</a><a href="#/guides">Guides</a><a href="#/reviews">Reviews</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="media/">Media Hub</a><a href="quizzes/">Quizzes</a><a href="library/">My Library</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -315,12 +315,12 @@ const cnt=a=>a.comments!=null?Promise.resolve(a.comments):api('/articles/'+a.id+
 const wait=()=>{V.innerHTML='<div class="sk-page" role="status" aria-label="Loading"><div class="hero sk" style="height:96px"></div><div class="cards" style="margin-top:14px"><div class="card skc sk"></div><div class="card skc sk"></div></div></div>'};
 const oops=s=>{V.innerHTML=`<div role="alert" style="margin-top:26px"><p class="meta">${s}</p><button type="button" class="nm" onclick="route()">Try again</button></div>`};
 
-async function pgArticles(){
+async function pgArticles(initialKind='All'){
   wait();
   try{
     const A=await api('/articles'),N=await Promise.all(A.map(cnt));
-    let k='All',q='',sort='newest';
-    const kinds=['All',...new Set(A.map(a=>a.kind))];
+    let k=initialKind||'All',q='',sort='newest';
+    const kinds=['All',...new Set(A.map(a=>a.kind))];if(k!=='All'&&!kinds.includes(k))kinds.push(k);
     V.innerHTML=(A[0]?hd([A[0].kind],A[0].title,deck(A[0].excerpt),'#/article/'+A[0].id):hd(['Articles'],'Articles','Nothing published yet.'))
       +sec('Browse by type',0,'<div class="tabs" id="tb"></div>')
       +sec('Latest articles',0,'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><input id="articleSearch" type="search" aria-label="Search articles" placeholder="Search titles, summaries or categories" style="flex:1;min-width:220px;max-width:440px"><select id="articleSort" aria-label="Sort articles" style="max-width:190px"><option value="newest">Newest first</option><option value="discussed">Most discussed</option><option value="az">Title A–Z</option></select><span class="meta" id="articleResultCount" aria-live="polite"></span></div><div class="cards" id="al"></div><div id="alp"></div>')
@@ -486,7 +486,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial}[h]||pgArticles)();
+  ({articles:pgArticles,guides:()=>pgArticles('Guide'),reviews:()=>pgArticles('Review'),article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
