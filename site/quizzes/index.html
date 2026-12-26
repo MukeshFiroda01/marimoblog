@@ -65,7 +65,7 @@
 <section class="quiz-card" id="community-poll" aria-labelledby="poll-title">
 <div class="eyebrow">Community debate</div>
 <h2 id="poll-title">Which anime should we spotlight next?</h2>
-<p class="intro">Choose the series you'd like us to feature next. Results reflect submitted votes; the browser reminder is not identity verification.</p>
+<p class="intro" id="poll-intro">Choose the series you'd like us to feature next. Results reflect submitted votes; the browser reminder is not identity verification.</p>
 <div id="poll-options" class="poll-options" aria-live="polite"><p class="status">Loading the community poll…</p></div>
 <p id="poll-status" class="status" role="status"></p>
 </section>
@@ -127,38 +127,49 @@ function startQuiz(def){
 quizzes.forEach(startQuiz);
 const api=window.NX_API;
 const box=document.getElementById("poll-options"),status=document.getElementById("poll-status");
-const storageKey="marimoblog:community-poll-vote";
-function getVote(){try{return localStorage.getItem(storageKey)}catch(error){return null}}
-function setVote(value){try{localStorage.setItem(storageKey,value);return true}catch(error){return false}}
-function showPoll(rows,locked){
+const storageKey="marimoblog:community-poll-vote:";
+function getVote(pollId){try{return localStorage.getItem(storageKey+pollId)}catch(error){return null}}
+function setVote(pollId,value){try{localStorage.setItem(storageKey+pollId,value);return true}catch(error){return false}}
+function showPoll(poll,locked){
  box.innerHTML="";
- const total=rows.reduce((sum,row)=>sum+(Number(row.votes)||0),0)||1;
+ const title=document.getElementById("poll-title");
+ title.textContent=poll.title||"Community poll";
+ const intro=document.getElementById("poll-intro");
+ const closes=poll.ends_at?new Date(Number(poll.ends_at)*1000).toLocaleString():"";
+ intro.textContent=(poll.category||"Community poll")+(closes?" · Voting closes "+closes:"");
+ const rows=Array.isArray(poll.options)?poll.options:[];
+ const total=rows.reduce((sum,row)=>sum+(Number(row.votes)||0),0);
  rows.forEach(row=>{
   const button=document.createElement("button");button.type="button";button.className="poll-option";button.disabled=locked;
-  const label=document.createElement("span");label.textContent=row.option;
-  const value=document.createElement("strong");value.textContent=Math.round((Number(row.votes)||0)/total*100)+"% · "+(Number(row.votes)||0);
+  const label=document.createElement("span");label.textContent=row.label;
+  const votes=Number(row.votes)||0;
+  const value=document.createElement("strong");value.textContent=(total?Math.round(votes/total*100):0)+"% · "+votes;
   button.append(label,value);
   button.addEventListener("click",async()=>{
    button.disabled=true;status.textContent="Recording your vote…";
    try{
-    const response=await fetch(api+"/api/poll/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({option:row.option})});
+    const response=await fetch(api+"/api/poll/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({poll_id:poll.id,option_id:row.id})});
     if(!response.ok)throw new Error(String(response.status));
-    const updated=await response.json();const saved=setVote(row.option);showPoll(updated,true);status.textContent=saved?"Vote recorded for this browser. Thanks for taking part.":"Vote recorded for this visit. Browser storage is unavailable, so the reminder may not persist after reload."
+    const updated=await response.json();const saved=setVote(poll.id,row.id);showPoll(updated,true);status.textContent=saved?"Vote recorded for this browser. Thanks for taking part.":"Vote recorded for this visit. Browser storage is unavailable, so the reminder may not persist after reload."
    }catch(error){button.disabled=false;status.textContent=error.message==="429"?"Please wait before voting again.":"The poll is temporarily unavailable. Please try again later."}
   });
   box.append(button);
  });
+ if(!rows.length)box.textContent="No voting options are available for this poll.";
 }
 async function loadPoll(){
  if(!api){box.textContent="The poll is unavailable until the public API is connected.";return}
  try{
   const response=await fetch(api+"/api/poll",{headers:{Accept:"application/json"}});
   if(!response.ok)throw new Error("Poll unavailable");
-  const rows=await response.json();
-  if(!Array.isArray(rows)||!rows.length)throw new Error("No active poll");
-  const voted=getVote();
-  showPoll(rows,!!voted);
-  if(voted)status.textContent="This browser has already submitted a vote. Results are shown above.";
+  const poll=await response.json();
+  if(!poll||!Number.isInteger(Number(poll.id))||!Array.isArray(poll.options)||!poll.options.length){
+   box.textContent="There is no active community poll right now.";
+   return;
+  }
+  const voted=getVote(poll.id);
+  showPoll(poll,!!voted);
+  if(voted)status.textContent="This browser has already submitted a vote in this poll. Results are shown above.";
  }catch(error){box.textContent="The community poll is temporarily unavailable.";status.textContent="The quizzes above work without an account or server."}
 }
 loadPoll();
