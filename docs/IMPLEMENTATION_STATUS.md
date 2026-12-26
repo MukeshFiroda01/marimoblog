@@ -280,3 +280,10 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Added an original abstract electric-city SVG cover and validated its element balance, absence of scripts/external image references, draft path, alt text and in-house rights metadata.
 - Added the story to `docs/research/NEWS_QUEUE_2026-12-27.md` and updated the 30-piece launch tracker.
 - Current researched/written draft count is six: one analysis, four news reports and one seasonal guide. All six remain unpublished and require human editorial review.
+
+
+## 19. Latest public-site verification — 2026-12-27
+
+- The latest public PR #6 head before this status update is `d1ff80ae6c32d3911d6565a9a42520622737b6a6`.
+- Full site-quality workflow run `52011667870` passed: inline JavaScript, article-image renderer, title matching, publication/SEO checks, static article rendering/sitemap, Media Hub/local library and SPA/static pageview contract.
+- The latest editorial batch also passed the same site-quality workflow; no public deployment or publication occurred.
