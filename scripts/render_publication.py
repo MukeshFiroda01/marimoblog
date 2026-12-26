@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import urlsplit
 
 STATIC_PAGES = (
     "about.html",
@@ -36,8 +37,30 @@ def _date(value):
 
 
 def _paragraphs(body):
+    """Render plain paragraphs and standalone HTTPS Markdown images without disrupting prose."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
-    return "".join(f"<p>{escape(part.strip())}</p>" for part in chunks if part.strip())
+    rendered = []
+    image_pattern = re.compile(r'^!\[([^\]]*)\]\((https://[^\s)]+)(?:\s+"([^"]*)")?\)$')
+    for chunk in chunks:
+        part = chunk.strip()
+        if not part:
+            continue
+        match = image_pattern.fullmatch(part)
+        if match:
+            alt, src, caption = match.groups()
+            parsed = urlsplit(src)
+            if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password:
+                figure = (
+                    f'<figure class="article-figure"><img src="{escape(src, quote=True)}" '
+                    f'alt="{escape(alt, quote=True)}" loading="lazy" decoding="async" '
+                    f'referrerpolicy="no-referrer">'
+                )
+                if caption:
+                    figure += f'<figcaption>{escape(caption)}</figcaption>'
+                rendered.append(figure + "</figure>")
+                continue
+        rendered.append(f"<p>{escape(part)}</p>")
+    return "".join(rendered)
 
 
 def _json_ld(value):
@@ -79,7 +102,7 @@ def _article_html(article, canonical, base_url):
 <meta property="og:url" content="{escape(canonical, quote=True)}">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{_json_ld(schema)}</script>
-<link rel="stylesheet" href="../../legal.css">
+<link rel="stylesheet" href="../../legal.css">\n<style>.article-body{max-width:760px;margin:28px auto;font-size:18px;line-height:1.8}.article-body p{margin:0 0 1.25em}.article-figure{margin:2rem auto;max-width:900px}.article-figure img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:12px}.article-figure figcaption{font-size:13px;color:#777;margin-top:8px;text-align:center}</style>
 </head><body><main class="wrap">
 <a class="brand" href="../../index.html#/">marimo<span>blog</span></a>
 <nav class="nav"><a href="../../index.html#/">Home</a><a href="../../index.html#/articles">Articles</a><a href="../../index.html#/news">News</a><a href="../../media/">Media Hub</a><a href="../../library/">My Library</a><a href="../../index.html#/community">Community</a></nav>
