@@ -30,11 +30,82 @@ async function adminCheck(req,env){ // 0 = ok, 403 = wrong key, 429 = too many w
 }
 const poll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
+const sha256hex=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hmacHex(secret,message){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(message)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
+async function studioBridge(req,env,R){
+  if(!env.STUDIO_BRIDGE_SECRET)return R({error:'bridge unavailable'},503);
+  const timestamp=req.headers.get('X-Studio-Timestamp')||'',nonce=req.headers.get('X-Studio-Nonce')||'',signature=req.headers.get('X-Studio-Signature')||'';
+  if(!/^\\d{10}$/.test(timestamp)||!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(signature))return R({error:'unauthorized'},401);
+  const issued=Number(timestamp),current=now();
+  if(!Number.isSafeInteger(issued)||Math.abs(current-issued)>300)return R({error:'unauthorized'},401);
+  const raw=await req.text();if(raw.length>65000)return R({error:'too big'},413);
+  const digest=await sha256hex(raw),expected=await hmacHex(env.STUDIO_BRIDGE_SECRET,`${timestamp}.${nonce}.POST./api/studio/bridge.${digest}`);
+  if(!constantTimeEqual(signature,expected))return R({error:'unauthorized'},401);
+  try{
+    await env.DB.prepare('DELETE FROM studio_bridge_nonces WHERE created_at<?').bind(current-600).run();
+    await env.DB.prepare('INSERT INTO studio_bridge_nonces(nonce,created_at) VALUES(?,?)').bind(nonce,current).run();
+  }catch{return R({error:'unauthorized'},401);}
+  let p;try{p=JSON.parse(raw)}catch{return R({error:'bad request'},400);}
+  if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.action!=='string')return R({error:'bad request'},400);
+  if(p.action==='upsert_article'){
+    const draftId=String(p.draft_id||'');
+    if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(draftId))return R({error:'valid draft_id required'},400);
+    const title=String(p.title||'').trim().slice(0,200),articleBody=String(p.body||'').trim(),kind=String(p.kind||'News').trim().slice(0,30)||'News';
+    const animeId=intOrNull(p.anime_id);
+    if(!title||!articleBody)return R({error:'title and body are required'},400);
+    if(articleBody.length>LIM.article)return R({error:'article body too large'},413);
+    if(animeId!==animeId)return R({error:'invalid anime_id'},400);
+    const existing=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+    const requestedId=p.id==null||p.id===''?null:intOrNull(p.id);
+    if(requestedId!==null&&requestedId!==requestedId)return R({error:'invalid article id'},400);
+    if(existing&&requestedId&&Number(existing.id)!==requestedId)return R({error:'draft is already mapped to a different public article'},409);
+    if(existing){
+      await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=? WHERE id=?').bind(kind,title,articleBody,animeId,existing.id).run();
+      return R({id:Number(existing.id)});
+    }
+    if(requestedId){
+      const target=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(requestedId).first();
+      if(target&&target.studio_draft_id&&target.studio_draft_id!==draftId)return R({error:'public article is already linked to another Studio draft'},409);
+      if(target){
+        await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=? WHERE id=?').bind(kind,title,articleBody,animeId,draftId,requestedId).run();
+        return R({id:requestedId});
+      }
+    }
+    const saved=await env.DB.prepare(`INSERT INTO articles(kind,title,body,anime_id,studio_draft_id) VALUES(?,?,?,?,?)
+      ON CONFLICT(studio_draft_id) DO UPDATE SET kind=excluded.kind,title=excluded.title,body=excluded.body,anime_id=excluded.anime_id
+      RETURNING id`).bind(kind,title,articleBody,animeId,draftId).first();
+    if(!saved)return R({error:'could not save article'},500);
+    return R({id:Number(saved.id)});
+  }
+  if(p.action==='list_articles')return R((await env.DB.prepare('SELECT id,kind,title,anime_id,created,substr(body,1,160) excerpt,(SELECT count(*) FROM comments WHERE article_id=articles.id) comments FROM articles ORDER BY id DESC LIMIT 200').all()).results);
+  if(p.action==='get_article'){
+    const id=intOrNull(p.id);if(id!==id)return R({error:'valid article id required'},400);
+    const article=await env.DB.prepare('SELECT * FROM articles WHERE id=?').bind(id).first();return article?R(article):R({error:'not found'},404);
+  }
+  if(p.action==='delete_article'){
+    const id=intOrNull(p.id);if(id!==id)return R({error:'valid article id required'},400);
+    await env.DB.batch([env.DB.prepare('DELETE FROM comments WHERE article_id=?').bind(id),env.DB.prepare('DELETE FROM articles WHERE id=?').bind(id)]);
+    return R({ok:true});
+  }
+  if(p.action==='list_comments')return R((await env.DB.prepare('SELECT id,article_id,name,text,created FROM comments ORDER BY id DESC LIMIT 500').all()).results);
+  if(p.action==='list_poll')return R(await poll(env));
+  if(p.action==='overview'){
+    const articles=await env.DB.prepare('SELECT count(*) n FROM articles').first(),comments=await env.DB.prepare('SELECT count(*) n FROM comments').first();
+    return R({articles:Number(articles?.n||0),comments:Number(comments?.n||0)});
+  }
+  return R({error:'unsupported bridge action'},501);
+}
+
 export default{async fetch(req,env,ctx){
   const u=new URL(req.url),p=u.pathname,M=req.method,h=cors(req,env);let m;
   const R=(d,s,cc)=>new Response(JSON.stringify(d),{status:s||200,headers:{'Content-Type':'application/json','Cache-Control':cc||'no-store',...h}});
   if(M==='OPTIONS')return new Response(null,{status:204,headers:h});
   try{
+    if(p==='/api/studio/bridge'&&M==='POST')return await studioBridge(req,env,R);
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
       let q;try{q=JSON.parse(b)}catch(e){return R({detail:'bad request'},400)}
