@@ -128,6 +128,8 @@ quizzes.forEach(startQuiz);
 const api=window.NX_API;
 const box=document.getElementById("poll-options"),status=document.getElementById("poll-status");
 const storageKey="marimoblog:community-poll-vote";
+function getVote(){try{return localStorage.getItem(storageKey)}catch(error){return null}}
+function setVote(value){try{localStorage.setItem(storageKey,value);return true}catch(error){return false}}
 function showPoll(rows,locked){
  box.innerHTML="";
  const total=rows.reduce((sum,row)=>sum+(Number(row.votes)||0),0)||1;
@@ -141,7 +143,7 @@ function showPoll(rows,locked){
    try{
     const response=await fetch(api+"/api/poll/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({option:row.option})});
     if(!response.ok)throw new Error(String(response.status));
-    const updated=await response.json();localStorage.setItem(storageKey,row.option);showPoll(updated,true);status.textContent="Vote recorded for this browser. Thanks for taking part.";
+    const updated=await response.json();const saved=setVote(row.option);showPoll(updated,true);status.textContent=saved?"Vote recorded for this browser. Thanks for taking part.":"Vote recorded for this visit. Browser storage is unavailable, so the reminder may not persist after reload."
    }catch(error){button.disabled=false;status.textContent=error.message==="429"?"Please wait before voting again.":"The poll is temporarily unavailable. Please try again later."}
   });
   box.append(button);
@@ -154,7 +156,7 @@ async function loadPoll(){
   if(!response.ok)throw new Error("Poll unavailable");
   const rows=await response.json();
   if(!Array.isArray(rows)||!rows.length)throw new Error("No active poll");
-  const voted=localStorage.getItem(storageKey);
+  const voted=getVote();
   showPoll(rows,!!voted);
   if(voted)status.textContent="This browser has already submitted a vote. Results are shown above.";
  }catch(error){box.textContent="The community poll is temporarily unavailable.";status.textContent="The quizzes above work without an account or server."}
