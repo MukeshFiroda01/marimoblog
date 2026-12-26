@@ -120,7 +120,10 @@ def _article_html(article, canonical, base_url):
     kind = str(article.get("kind") or "Article").strip()
     body = str(article.get("body") or "")
     created = _date(article.get("created"))
-    description = re.sub(r"\s+", " ", body).strip()[:190]
+    description_source = re.sub(r"!\[[^\]]*\]\((?:https://|assets/)[^\s)]+(?:\s+\"[^\"]*\")?\)", " ", body)
+    description_source = re.sub(r"(?m)^#{1,6}\s*", "", description_source)
+    description_source = re.sub(r"[*_>]", "", description_source)
+    description = re.sub(r"\s+", " ", description_source).strip()[:190]
     if not description:
         description = f"{kind} from MarimoBlog."
     schema = {
