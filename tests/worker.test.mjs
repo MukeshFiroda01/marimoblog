@@ -186,7 +186,9 @@ test('pageview endpoint validates route data and stores only a monthly network h
   assert.equal(s,400);
   [s]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'bad host'});
   assert.equal(s,400);
-  [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});\n  assert.equal(s,202,'anime browse route may omit a specific anime ID');\n  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});
+  assert.equal(s,202,'anime browse route may omit a specific anime ID');
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
 });
 
 test('pageview endpoint rate-limits repeated requests from one network',async()=>{
