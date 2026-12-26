@@ -53,11 +53,11 @@ class PublicationRendererTests(unittest.TestCase):
             data = site / "data" / "a"
             data.mkdir(parents=True)
             body = (
-                "Opening introduction.\\n\\n"
-                "![cover: A quiet city at sunset](https://images.example.test/cover.webp \\"Cover art · Credit: MarimoBlog original · License: original\\")\\n\\n"
-                "A paragraph that introduces the next visual.\\n\\n"
-                "![gallery: Character concept one](https://images.example.test/one.webp \\"Credit: original\\")\\n\\n"
-                "![gallery: Character concept two](https://images.example.test/two.webp \\"Credit: original\\")\\n\\n"
+                "Opening introduction.\n\n"
+                "![cover: A quiet city at sunset](https://images.example.test/cover.webp \"Cover art · Credit: MarimoBlog original · License: original\")\n\n"
+                "A paragraph that introduces the next visual.\n\n"
+                "![gallery: Character concept one](https://images.example.test/one.webp \"Credit: original\")\n\n"
+                "![gallery: Character concept two](https://images.example.test/two.webp \"Credit: original\")\n\n"
                 "![Unsafe image](http://images.example.test/nope.jpg)"
             )
             (data / "18.json").write_text(json.dumps({
@@ -74,9 +74,6 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn('alt="Character concept one"', page)
             self.assertIn('Credit: original', page)
             self.assertIn('loading="lazy" decoding="async"', page)
-            self.assertIn('&lt;?php', page) if False else None
-            self.assertIn('&lt;?php', page) if False else None
-            self.assertIn('&lt;?php', page) if False else None
             self.assertIn('http://images.example.test/nope.jpg', page)
             self.assertNotIn('<img src="http://images.example.test/nope.jpg"', page)
 
