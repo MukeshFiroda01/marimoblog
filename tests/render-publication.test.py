@@ -55,7 +55,7 @@ class PublicationRendererTests(unittest.TestCase):
             data.mkdir(parents=True)
             body = (
                 "Opening introduction.\n\n"
-                "![cover: A quiet city at sunset](https://images.example.test/cover.webp \"Cover art · Credit: MarimoBlog original · License: original\")\n\n"
+                "![cover: A quiet city at sunset](assets/editorial/cover.svg \"Cover art · Credit: MarimoBlog original · License: original\")\n\n"
                 "A paragraph that introduces the next visual.\n\n"
                 "![gallery: Character concept one](https://images.example.test/one.webp \"Credit: original\")\n\n"
                 "![gallery: Character concept two](https://images.example.test/two.webp \"Credit: original\")\n\n"
@@ -69,6 +69,7 @@ class PublicationRendererTests(unittest.TestCase):
             render_publication(site, [{"id": 18}], "https://example.test")
             page = (site / "articles" / "18" / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="article-cover"', page)
+            self.assertIn('src="https://example.test/marimoblog/assets/editorial/cover.svg"', page)
             self.assertIn('fetchpriority="high"', page)
             self.assertIn('class="article-gallery"', page)
             self.assertEqual(page.count('<figure class="article-figure">'), 2)
