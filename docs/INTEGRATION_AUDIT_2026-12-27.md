@@ -296,7 +296,7 @@ The branch graph was rechecked directly using GitHub commit comparisons:
 
 1. Integrate PR #1, then PR #3 after reviewing its four-commit base divergence and validating the resulting combined site.
 2. Integrate PR #2, then PR #4. Apply the additive analytics migration to staging only after explicit approval, deploy the matching staging Worker and validate it against staging D1.
-3. Integrate PR #6 after PR #3. PR #5 remains superseded by the sender already included in PR #6.
+3. Integrate PR #6 after PR #3. Its community poll UI requires PR #2's scheduled-poll API/schema; its pageview sender requires PR #4. PR #5 remains superseded by the sender already included in PR #6.
 4. Integrate PR #7 with PR #4 if its query-plan regression is accepted.
 5. Test the complete site + Worker + D1 combination in staging. Only after separate approval should production migration/deployment be considered.
 6. For Studio, retain the consolidated PR #23 → #25/#26/#53 review order; PR #54 is not a current blocker for PR #26 CI.
