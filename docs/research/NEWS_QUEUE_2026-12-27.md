@@ -1,0 +1,119 @@
+# Anime / entertainment news research queue — 2026-12-27
+
+**Purpose:** A fact-checked editorial queue for MarimoBlog. These are research briefs, not published articles.  
+**Research standard:** Prefer official rights-holder, publisher, studio, platform or event sources; corroborate with independent reporting; distinguish confirmed facts from inference; recheck regional availability and dates immediately before publication.
+
+## Priority A — Kagurabachi receives an exact premiere date
+
+**Proposed headline:** *Kagurabachi Anime Sets April 3 Premiere: What Jump Festa Actually Confirmed*
+
+**Format:** Short news report + cast/production explainer.  
+**Why it is worth covering:** The April 2027 window became a precise Japanese premiere date. The announcement also brought the first trailer/key visual and a notable cast addition, so the update has more substance than a date-only post.
+
+### Confirmed facts
+
+- The official anime website's event report, dated December 25, 2026, says the series premieres in Japan on Saturday, April 3, 2027.
+- The report says the date was announced during the Jump Festa 2027 Super Stage; it also documents the first trailer and key visual.
+- Junichi Suwabe was announced as Genichi Sojo; the official report lists the principal cast on the stage.
+- Crunchyroll's June 26, 2026 announcement said it would stream the series worldwide excluding Japan, China and Korea. This is a platform/territory statement, not a guarantee that every local catalogue will remain unchanged through launch.
+
+### Sources
+
+1. Primary — official Kagurabachi anime site, Dec. 25, 2026: https://anime.kagurabachi.jp/en/news/12-19-2027/
+2. Primary — CyberAgent / production-partner release, Dec. 19, 2026: https://www.prnewswire.com/news-releases/the-anime-kagurabachi--premieres-in-japan-on-april-3-2027-302972239.html
+3. Primary — Crunchyroll streaming territory announcement, June 26, 2026: https://www.crunchyroll.com/news/latest/2026/6/26/kagurabachi-anime-april-2027-stream-crunchyroll
+4. Independent corroboration — Crunchyroll News, Dec. 19, 2026: https://www.crunchyroll.com/news/latest/2026/12/19/kagurabachi-anime-april-3-2027-premiere-new-trailer-visual-cast
+5. Official trailer — CyberAgent ANIME Global: https://www.youtube.com/watch?v=WKxTx5WL7nA
+
+### Editorial checks before publish
+
+- State clearly that April 3 is the Japanese premiere date; do not imply a global release date.
+- Verify India streaming availability again near April 2027. The June platform statement excludes Japan, China and Korea, but catalogues and rights can change.
+- Confirm final staff/cast against the official site; do not infer production schedule, episode count or cour length.
+- Use official trailer embed only after an explicit reader click; do not reuse copyrighted key art without permission. Prefer an original MarimoBlog visual with attribution and source links.
+
+**Status:** Facts verified from official project and platform sources; India launch availability remains a future recheck.
+
+---
+
+## Priority A — LONA's streaming deal has a meaningful regional caveat
+
+**Proposed headline:** *WIT Studio's LONA Is Coming in Spring 2027 — But HIDIVE's Announced Markets Don't Include India*
+
+**Format:** News + India-facing availability explainer.  
+**Why it is worth covering:** LONA is a new original sci-fi project from WIT Studio with a distinct premise about researchers examining the memories of the dead. The distribution announcement is useful to Indian readers because the named HIDIVE markets do not include India.
+
+### Confirmed facts
+
+- AMC Global Media / HIDIVE announced on December 4, 2026 that LONA would join HIDIVE's Spring 2027 exclusive simulcast lineup.
+- The announcement identifies Akiko Nogi as creator/screenwriter, Takashi Katagiri as director, Posuka Demizu for original character design, and WIT Studio for animation production.
+- The official release says HIDIVE is available by subscription in the United States, Canada, United Kingdom, Ireland, Australia and New Zealand.
+- Anime News Network's December 5 report gives the same named streaming territories. India is not among those named territories; this supports “not announced for India in this deal,” not a permanent claim that the series can never become available there.
+- WIT Studio's official teaser was published in June 2026; HIDIVE published a fresh English teaser on December 23, 2026.
+
+### Sources
+
+1. Primary — AMC Global Media / HIDIVE announcement, Dec. 4, 2026: https://www.amcglobalmedia.com/2026/12/04/original-near-future-anime-lona-from-acclaimed-wit-studio-lands-at-hidive-for-spring-2027-season/
+2. Independent corroboration — Anime News Network, Dec. 5, 2026: https://www.animenewsnetwork.com/news/2026-12-05/hidive-to-stream-wit-studio-original-tv-anime-lona-the-dangers-in-my-heart-season-3-anime-in-spring-/.244483
+3. Independent corroboration — Animation World Network, Dec. 14, 2026: https://www.awn.com/news/wit-studios-original-sci-fi-anime-lona-heads-hidive-spring-2027
+4. Official studio teaser — WIT STUDIO: https://www.youtube.com/watch?v=zuhk83AZq2o
+5. Official distributor teaser — HIDIVE, Dec. 23, 2026: https://www.youtube.com/watch?v=884Zi8DqEN8
+
+### Editorial checks before publish
+
+- Do not describe HIDIVE as available in India based on this announcement.
+- Recheck HIDIVE's current supported-country list and local licensing closer to Spring 2027.
+- Explain the premise without presenting marketing copy as independent critical assessment.
+- Avoid implying that “exclusive” applies globally unless the distribution terms explicitly say so; the announcement names a specific group of territories.
+
+**Status:** Core facts and listed territories corroborated; India availability remains unannounced in the inspected deal.
+
+---
+
+## Priority B — Winter 2027 lineup: make a useful watch guide, not a title dump
+
+**Proposed headline:** *Winter 2027 Anime: The New Series, Returning Seasons and Region Checks Worth Making*
+
+**Format:** Structured seasonal guide with filters by new/returning, genre, premiere date and India availability.  
+**Why it is worth covering:** The official Crunchyroll lineup was announced December 15 and updated December 17, 2026. A raw list is easy to copy; a useful guide should help readers distinguish new adaptations, returning seasons and territory-specific rights.
+
+### Confirmed facts
+
+- Crunchyroll published its Winter 2027 lineup on December 15, 2026 and updated the page on December 17.
+- The announcement highlights new adaptations including *The Guy She Was Interested In Wasn't a Guy at All*, *Spirit Circle* and *Sekiro: No Defeat*, plus returning titles such as *MASHLE* Season 3 and *Shangri-La Frontier* Season 3.
+- Crunchyroll's page lists availability territories per title; for example, the search-indexed entry for *Are You a Jirai Girl, Chihara-san?* includes the Indian subcontinent. Do not generalise that one title's rights to the whole season.
+- Secondary outlets report different aggregate title counts (40+ versus 50+). Avoid a headline count until the official list is counted and deduplicated.
+
+### Sources
+
+1. Primary — Crunchyroll official Winter 2027 lineup, Dec. 15, updated Dec. 17: https://www.crunchyroll.com/news/seasonal-lineup/2026/12/15/winter-2027-anime-crunchyroll
+2. Independent corroboration — Anime Corner, Dec. 15, 2026: https://animecorner.me/crunchyroll-announces-winter-2027-anime-lineup-featuring-over-50-new-and-returning-titles/
+3. Independent corroboration — Anime UK News, Dec. 16, 2026: https://animeuknews.net/2026/12/crunchyroll-announces-winter-2027-anime-season/
+
+### Editorial checks before publish
+
+- Build a title-by-title table from the official lineup; retain the official territory string for each title.
+- Verify Indian availability in the Crunchyroll India catalogue close to each premiere. A title listed for the Indian subcontinent is not evidence that every listed show is available there.
+- Add other services only from their own official announcements, not from fan-maintained season lists.
+- Include premiere dates, studio, source links and “last checked” timestamps. Mark unconfirmed dates as TBA.
+
+**Status:** Strong official source and independent corroboration found; title-by-title India rights audit still required.
+
+---
+
+## Hold — Crunchyroll / Visteon connected-car app in India
+
+**Potential angle:** *Anime Moves Into the Car: What Crunchyroll's Visteon Partnership Means for Indian Viewers*
+
+A December 4 press-release copy reports that Crunchyroll became available through Visteon's AllGo App Store in connected vehicles in India, with account linking by QR code and playback intended while parked. However, this research pass did not locate the original Crunchyroll or Visteon announcement on their own sites. Do not publish as a confirmed news item until the original corporate announcement and the supported vehicle/model list are found.
+
+Secondary lead: https://www.telegraphindia.com/entertainment/crunchyroll-partners-with-visteon-to-bring-anime-to-connected-cars-in-india/cid/2192751
+
+## Production rules
+
+- This queue is editorial research, not permission to publish.
+- Read the original linked sources, not just search snippets, before drafting.
+- Use direct quotations sparingly and attribute them. Write original summaries and analysis.
+- Confirm dates, cast, staff, platform, territory and rights immediately before publication.
+- Do not use third-party anime screenshots, posters, key visuals or fan art without permission. Use original diagrams/visuals or explicitly permitted official embeds.
+- Add a correction note if a date, platform, territory or cast detail changes.
