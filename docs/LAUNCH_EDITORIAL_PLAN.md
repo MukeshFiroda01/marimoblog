@@ -155,6 +155,7 @@ The following source-backed drafts have been added under `docs/launch-drafts/`:
 | `04-winter-2027-india-guide.md` | Seasonal guide | Official title-by-title territory list checked; independent seasonal summaries used as cross-checks | Unpublished; recheck title-level Indian catalogue before publication |
 | `05-crunchyroll-manga-india.md` | India-focused platform news | Crunchyroll's Dec. 1 catalogue and Oct. 7 India membership announcements checked; independent Indian reporting corroborates | Unpublished; recheck current catalogue and membership terms |
 | `06-railgun-f-season-4.md` | Major franchise news | Official Toaru Project video plus MANTANWEB, Crunchyroll News and Anime Corner checked | Unpublished; recheck release date and regional streaming before publication |
+| `07-gundam-rg-xarx-zero-april-2027.md` | Major franchise / cross-media news | Official Gundam Japan/English announcements plus MANTANWEB, Crunchyroll News and Anime Corner checked | Unpublished; recheck exact schedule and regional streaming before publication |
 
 The supporting source and fact-check queue is `docs/research/NEWS_QUEUE_2026-12-27.md`. The seasonal guide distinguishes titles whose official availability field explicitly names India/Indian Subcontinent from broad “worldwide excluding …” territory statements. It does not treat every Winter 2027 title as India-confirmed.
 
