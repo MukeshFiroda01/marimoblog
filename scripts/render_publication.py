@@ -90,7 +90,7 @@ def _article_html(article, canonical, base_url):
 <script src="../../config.js"></script>
 <script>
 (function(){
- const api=(window.NX_API||'').replace(/\\/$/,'');
+ const api=(window.NX_API||'').replace(/\/$/,'');
  if(!api)return;
  let referrer='';
  try{const u=new URL(document.referrer);if(u.host!==location.host)referrer=u.hostname}catch(e){}
