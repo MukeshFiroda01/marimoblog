@@ -287,3 +287,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - The latest public PR #6 head before this status update is `d1ff80ae6c32d3911d6565a9a42520622737b6a6`.
 - Full site-quality workflow run `52011667870` passed: inline JavaScript, article-image renderer, title matching, publication/SEO checks, static article rendering/sitemap, Media Hub/local library and SPA/static pageview contract.
 - The latest editorial batch also passed the same site-quality workflow; no public deployment or publication occurred.
+
+
+## 20. Cloudflare inventory completed across all 11 connections — 2026-12-27
+
+- Inspected the final two Cloudflare accounts read-only: both have zero Workers, D1 databases, Pages projects, zones, KV namespaces and Queues.
+- Their R2 endpoints return Cloudflare error 10042 because R2 is not enabled through the Dashboard; bucket inventory remains unavailable, not assumed empty.
+- Combined with the first nine profiles, the known Workers/D1/Pages/zones/KV/Queues inventory now covers all 11 authenticated connections.
+- MarimoBlog's listed resources remain concentrated in the Primary and Second account profiles; no additional free infrastructure was discovered in profiles 3–11.
+- Detailed inventory: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 14.
