@@ -102,17 +102,19 @@ def _article_html(article, canonical, base_url):
 <meta property="og:url" content="{escape(canonical, quote=True)}">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{_json_ld(schema)}</script>
-<link rel="stylesheet" href="../../legal.css">\n<style>.article-body{max-width:760px;margin:28px auto;font-size:18px;line-height:1.8}.article-body p{margin:0 0 1.25em}.article-figure{margin:2rem auto;max-width:900px}.article-figure img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:12px}.article-figure figcaption{font-size:13px;color:#777;margin-top:8px;text-align:center}</style>
+<link rel="stylesheet" href="../../legal.css">
 </head><body><main class="wrap">
 <a class="brand" href="../../index.html#/">marimo<span>blog</span></a>
 <nav class="nav"><a href="../../index.html#/">Home</a><a href="../../index.html#/articles">Articles</a><a href="../../index.html#/news">News</a><a href="../../media/">Media Hub</a><a href="../../library/">My Library</a><a href="../../index.html#/community">Community</a></nav>
 <article><div class="eyebrow">{escape(kind)}</div><h1>{escape(title)}</h1>
-<p class="muted">MarimoBlog Editorial · {time_html}</p>\n<button type="button" data-save-article data-title="{escape(title, quote=True)}" data-url="{escape(canonical, quote=True)}">Save to My Library</button>
+<p class="muted">MarimoBlog Editorial · {time_html}</p>
+<button type="button" data-save-article data-title="{escape(title, quote=True)}" data-url="{escape(canonical, quote=True)}">Save to My Library</button>
 <div class="article-body">{_paragraphs(body)}</div>
 </article>
 <section class="panel"><b>Join the discussion</b><p>Read comments or add your perspective on MarimoBlog.</p><a href="{escape(discussion, quote=True)}">Open article discussion →</a></section>
 <footer class="foot"><a href="../../about.html">About</a><a href="../../editorial-policy.html">Editorial policy</a><a href="../../privacy.html">Privacy</a><a href="../../terms.html">Terms</a><a href="../../disclosures.html">Disclosures</a></footer>
-</main><script src="../../save-article.js" defer></script></body></html>"""
+</main>
+<script src="../../save-article.js" defer></script></body></html>"""
 
 
 def render_publication(site_dir, articles, base_url):
