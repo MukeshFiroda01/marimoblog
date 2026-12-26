@@ -1,7 +1,7 @@
 name: site-quality
 on:
   push:
-    branches: [main]
+    branches: [main, feature/media-hub-local-library]
   pull_request:
     branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation]
 permissions:
