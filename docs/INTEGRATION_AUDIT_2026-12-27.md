@@ -287,7 +287,7 @@ The branch graph was rechecked directly using GitHub commit comparisons:
 
 ### Latest validation
 
-- PR #6 site-quality run `52013976731` passed on the code/content head containing nine drafts and twelve SVG assets. The later status-register-only commit does not change runtime code or test inputs.
+- PR #6 site-quality run `52014342508` passed on the code/content head containing the corrected poll UI, nine drafts and twelve SVG assets. The run includes the new quiz/poll contract check; the later status-register-only commit does not change runtime code or test inputs.
 - PR #7 Worker quality run `52013381438` passed syntax and 21/21 Worker tests, including both query-plan regressions.
 - PR #8 is documentation-only and contains no runtime change.
 - PR #3's branch comparison shows four commits behind PR #1, but GitHub reports the PR mergeable. This is not a fast-forward stack; review the merge result and rerun the site checks on the combined head before integration.
