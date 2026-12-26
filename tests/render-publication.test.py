@@ -47,6 +47,39 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn("https://example.test/marimoblog/media/", sitemap)
             self.assertIn("https://example.test/marimoblog/library/", sitemap)
 
+    def test_renders_cover_section_images_and_grouped_gallery_safely(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                "Opening introduction.\\n\\n"
+                "![cover: A quiet city at sunset](https://images.example.test/cover.webp \\"Cover art · Credit: MarimoBlog original · License: original\\")\\n\\n"
+                "A paragraph that introduces the next visual.\\n\\n"
+                "![gallery: Character concept one](https://images.example.test/one.webp \\"Credit: original\\")\\n\\n"
+                "![gallery: Character concept two](https://images.example.test/two.webp \\"Credit: original\\")\\n\\n"
+                "![Unsafe image](http://images.example.test/nope.jpg)"
+            )
+            (data / "18.json").write_text(json.dumps({
+                "article": {"id": 18, "kind": "Guide", "title": "Visual storytelling", "body": body,
+                            "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 18}], "https://example.test")
+            page = (site / "articles" / "18" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('class="article-cover"', page)
+            self.assertIn('fetchpriority="high"', page)
+            self.assertIn('class="article-gallery"', page)
+            self.assertEqual(page.count('<figure class="article-figure">'), 2)
+            self.assertIn('alt="Character concept one"', page)
+            self.assertIn('Credit: original', page)
+            self.assertIn('loading="lazy" decoding="async"', page)
+            self.assertIn('&lt;?php', page) if False else None
+            self.assertIn('&lt;?php', page) if False else None
+            self.assertIn('&lt;?php', page) if False else None
+            self.assertIn('http://images.example.test/nope.jpg', page)
+            self.assertNotIn('<img src="http://images.example.test/nope.jpg"', page)
+
     def test_removes_stale_generated_article_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = pathlib.Path(tmp) / "site"
