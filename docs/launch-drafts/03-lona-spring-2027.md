@@ -6,7 +6,13 @@ status: draft
 updated: 2026-12-27
 seo_title: "LONA Anime: WIT Studio's Spring 2027 Sci-Fi Series"
 seo_description: "WIT Studio's original sci-fi anime LONA is set for Spring 2027 on HIDIVE. The announced streaming markets do not include India, so local availability remains unconfirmed."
+visual_assets:
+  - path: "site/assets/editorial/lona-memory-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
+
+![cover: An abstract memory map of glowing nodes and orbital lines, representing LONA's science-fiction mystery.](assets/editorial/lona-memory-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
 
 # WIT Studio's LONA Is a New Sci-Fi Anime for Spring 2027 — What Indian Viewers Should Know
 
