@@ -141,3 +141,19 @@ Prepare a weekly reviewable content pack from approved articles: X post/thread, 
 - Ads must not break reading: no popups, autoplay, sticky overlays that cover text or deceptive placements.
 - Monetization must be labelled and must not influence editorial ratings or recommendations.
 - Communities and richer personalization follow only after the 30-piece content foundation and a moderation plan are ready.
+
+
+## Research and draft progress — 2026-12-27
+
+The following source-backed drafts have been added under `docs/launch-drafts/`:
+
+| Draft | Format | Research status | Publication status |
+|---|---|---|---|
+| `01-power-systems.md` | Analysis | Existing draft; needs further example-by-example evidence and editorial refinement | Unpublished |
+| `02-kagurabachi-april-2027.md` | News | Official project announcement, production-partner release, platform territory statement and independent reporting checked | Unpublished; recheck India streaming details near launch |
+| `03-lona-spring-2027.md` | News | HIDIVE/AMC announcement, WIT teaser and independent reporting checked | Unpublished; India availability not announced in the inspected deal |
+| `04-winter-2027-india-guide.md` | Seasonal guide | Official title-by-title territory list checked; independent seasonal summaries used as cross-checks | Unpublished; recheck title-level Indian catalogue before publication |
+
+The supporting source and fact-check queue is `docs/research/NEWS_QUEUE_2026-12-27.md`. The seasonal guide distinguishes titles whose official availability field explicitly names India/Indian Subcontinent from broad “worldwide excluding …” territory statements. It does not treat every Winter 2027 title as India-confirmed.
+
+This raises the current researched/written article-draft count to four (one analysis, two news reports and one seasonal guide). It does **not** mean four pieces are publication-ready: the power-systems draft needs stronger case evidence, and the three new drafts still require human editorial review, final rights checks for visuals and a pre-publication recheck of time-sensitive availability. Nothing has been published or scheduled.
