@@ -231,3 +231,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - The improved static article renderer, SEO article pages, media placement and richer article experience are still on open draft PR branches, not on deployed main.
 - Best-supported diagnosis: the live site has a very thin placeholder content state and the improved article system is not deployed. A confirmed browser-side failure is **not** established; real browser console/network/deep-link reproduction remains outstanding.
 - Detailed evidence: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 10.
+
+
+## 14. Original article cover assets — 2026-12-27
+
+- Added four original, franchise-neutral SVG covers under `site/assets/editorial/` for the Kagurabachi date report, LONA report, Winter 2027 India guide and Crunchyroll Manga India report.
+- Added cover references, descriptive alt text and in-house rights metadata to each matching draft.
+- Checked all four SVGs for balanced element tags, absence of scripts and absence of external image references; all passed.
+- Checked each draft's cover path resolves to an existing asset and that alt text/rights notes are present; all four passed.
+- These are original editorial graphics, not copied anime key art, posters, manga covers or character likenesses. They are on the PR #6 feature branch and are not deployed to the live site.
