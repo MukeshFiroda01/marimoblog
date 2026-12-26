@@ -27,7 +27,7 @@ window.NX_articleImages = function(body) {
   for (let index = 0; index < blocks.length;) {
     const item = parsed[index];
     if (item && item.mode === "cover" && !cover) {
-      cover = '<img class="article-cover" src="' + escape(item.url) + '" alt="' + escape(item.alt) + '" fetchpriority="high" decoding="async">';
+      cover = '<img class="article-cover" src="' + escape(item.url) + '" alt="' + escape(item.alt) + '" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">';
       index += 1;
       continue;
     }
