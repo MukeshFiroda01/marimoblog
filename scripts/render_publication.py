@@ -17,6 +17,8 @@ STATIC_PAGES = (
     "terms.html",
     "disclosures.html",
     "contact.html",
+    "media/",
+    "library/",
 )
 
 
@@ -80,7 +82,7 @@ def _article_html(article, canonical, base_url):
 <link rel="stylesheet" href="../../legal.css">
 </head><body><main class="wrap">
 <a class="brand" href="../../index.html#/">marimo<span>blog</span></a>
-<nav class="nav"><a href="../../index.html#/">Home</a><a href="../../index.html#/articles">Articles</a><a href="../../index.html#/news">News</a><a href="../../index.html#/community">Community</a></nav>
+<nav class="nav"><a href="../../index.html#/">Home</a><a href="../../index.html#/articles">Articles</a><a href="../../index.html#/news">News</a><a href="../../media/">Media Hub</a><a href="../../library/">My Library</a><a href="../../index.html#/community">Community</a></nav>
 <article><div class="eyebrow">{escape(kind)}</div><h1>{escape(title)}</h1>
 <p class="muted">MarimoBlog Editorial · {time_html}</p>
 <div class="article-body">{_paragraphs(body)}</div>
