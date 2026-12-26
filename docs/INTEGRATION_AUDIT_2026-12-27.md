@@ -148,3 +148,13 @@ This audit did not deploy or change any Worker, run a D1 migration, modify secre
 - Verified the new GitHub Actions `verify` check for that commit completed with **success**.
 - This is a CI-only change on the existing feature branch. It does not change the public site, Worker, database, secrets or deployment state.
 - Added a source-checked editorial queue at `docs/research/NEWS_QUEUE_2026-12-27.md`. It contains two ready-for-drafting story briefs, one seasonal guide requiring title-by-title India rights checks, and one held story where the original corporate announcement is still missing.
+
+
+## 9. Deployed analytics endpoint cross-check
+
+A further source-level comparison confirms the integration gap:
+
+- The PR #4 Worker source on `feature/privacy-first-analytics-api` contains the `POST /api/analytics/pageview` route and references the `page_views` table.
+- The currently deployed public production Worker source and public staging Worker source both lack that route and lack any `page_views` reference.
+- Neither public production nor staging D1 contains a `page_views` table.
+- Therefore PR #5's sender must not be treated as functional against either currently deployed API. The matching PR #4 Worker code and D1 migration are both prerequisites; the two PRs need a tested combined integration before release.
