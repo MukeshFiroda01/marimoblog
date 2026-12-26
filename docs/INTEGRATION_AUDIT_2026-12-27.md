@@ -9,7 +9,7 @@
 2. **The new public-site implementation remains in draft PRs.** Public PRs #1–#6 are all open and draft. The GitHub Pages update workflow is configured to run on pushes to `main`, scheduled runs, or manual dispatch; it does not deploy a feature branch merely because its CI is green. PR #6's article renderer, Media Hub, library and related pages are therefore not established as live.
 3. **The PR dependency graph has one material integration defect:** public PR #5 sends pageviews to `/api/analytics/pageview`, an endpoint added by PR #4, but PR #5 currently targets PR #3's branch rather than a branch containing PR #4. PR #5's green CI does not prove that the endpoint exists in its target integration state.
 4. **Production and staging are materially different.** Studio staging contains the proposed research ledger, source provenance, duplicate discovery and claim/evidence tables; Studio production does not. The four seeded staging research sources are all inactive, and the staging editorial controls are all OFF. No research items are present. This is the correct safe posture until the workflow is approved and rights-reviewed.
-5. **The newest PR #6 public-site CI and Studio PR #53 CI pass.** Public PR #3, #4, #5 and #2 also have successful runs on their inspected heads. Public PR #1 has a failed `site-quality` run at the publication-readiness test step; PR #3 later passes that check on its integrated branch. Studio PR #23 has a successful run. PR #26's exact current head had no matching pull-request run returned by the commit-run query, so its current-head CI is not independently confirmed here.
+5. **The newest PR #6 public-site CI and Studio PR #53 CI pass.** Public PR #3, #4, #5 and #2 also have successful runs on their inspected heads. Public PR #1's earlier `site-quality` run failed because its workflow invoked publication-readiness and static-renderer tests that did not exist in PR #1's own tree. I removed those two downstream-only steps from PR #1's workflow in commit `219e3d35f2c251a57a35cb8bd0e2eac7637fefcb`; the new `verify` run completed successfully. PR #3 retains the downstream checks and its integrated run passed. Studio PR #23 has a successful run. PR #26's exact current head had no matching pull-request run returned by the commit-run query, so its current-head CI is not independently confirmed here.
 
 ## 1. GitHub repository state
 
@@ -139,3 +139,12 @@ A green test run verifies the checks in that workflow at that commit. It does no
 ## 7. Explicit safety boundary
 
 This audit did not deploy or change any Worker, run a D1 migration, modify secrets, activate research sources, change editorial controls, merge or retarget PRs, publish content, or alter production data. Those operations remain separate release decisions.
+
+
+## 8. Follow-up completed during this audit
+
+- Fixed the PR #1 workflow scope: removed the two checks that require publication-readiness files introduced only by dependent PR #3. This keeps PR #1 independently testable instead of relying on files not present in its own branch.
+- Commit: `219e3d35f2c251a57a35cb8bd0e2eac7637fefcb`.
+- Verified the new GitHub Actions `verify` check for that commit completed with **success**.
+- This is a CI-only change on the existing feature branch. It does not change the public site, Worker, database, secrets or deployment state.
+- Added a source-checked editorial queue at `docs/research/NEWS_QUEUE_2026-12-27.md`. It contains two ready-for-drafting story briefs, one seasonal guide requiring title-by-title India rights checks, and one held story where the original corporate announcement is still missing.
