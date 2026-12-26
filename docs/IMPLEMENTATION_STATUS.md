@@ -343,3 +343,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - The launch tracker now has nine researched/written drafts: three analyses, five news reports and one seasonal guide; 21 pieces remain from the 30-piece launch target. All remain unpublished.
 - Latest site-quality run `52013976731` passed. Editorial validation reported **9 drafts, 12 original SVG assets**; the image-security, article-renderer, Media Hub/library, pageview and remaining site checks also passed.
 - PR #6 remains draft/open/mergeable; no production publish, merge, migration, deployment, secret change or production write occurred.
+
+
+## 26. Community poll API mismatch corrected and quiz contract added — 2026-12-27
+
+- Source comparison found the standalone quiz page still expected the legacy poll shape `[{option,votes}]` and posted `{option}`, while the current public Worker returns an active poll object with `options[{id,label,votes}]` and requires `{poll_id,option_id}`.
+- Updated `site/quizzes/index.html` to render the current poll title/category/close time, display the current option labels and vote percentages, submit the numeric poll/option IDs, and scope the local browser reminder to each poll ID. The two standalone quizzes remain account-free and continue to work if the poll API is unavailable.
+- Added `tests/quizzes.test.py` to validate all ten quiz questions/explanations and the current Worker poll contract; wired it into `site-quality.yml`.
+- Latest site-quality run `52014342508` passed, including the new quiz/poll contract test, image-security test, renderer tests and editorial validator. Editorial validator reported **9 drafts, 12 original SVG assets**.
+- PR #6 remains open/draft/mergeable. The poll page is still not live until the matching Worker/poll migration is deployed through the approved integration sequence; no deployment or D1 migration was performed.
