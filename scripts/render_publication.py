@@ -36,32 +36,74 @@ def _date(value):
         return ""
 
 
-def _paragraphs(body):
-    """Render plain paragraphs and standalone HTTPS Markdown images without disrupting prose."""
+def _article_content(body):
+    """Render safe text, one optional lead cover, section figures and contiguous galleries."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
-    rendered = []
     image_pattern = re.compile(r'^!\[([^\]]*)\]\((https://[^\s)]+)(?:\s+"([^"]*)")?\)$')
+    parsed = []
     for chunk in chunks:
-        part = chunk.strip()
-        if not part:
+        match = image_pattern.fullmatch(chunk.strip())
+        if not match:
+            parsed.append(None)
             continue
-        match = image_pattern.fullmatch(part)
-        if match:
-            alt, src, caption = match.groups()
-            parsed = urlsplit(src)
-            if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password:
+        alt, src, caption = match.groups()
+        parsed_url = urlsplit(src)
+        if parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.username or parsed_url.password:
+            parsed.append(None)
+            continue
+        mode_match = re.match(r"^(cover|gallery):\s*", alt, re.I)
+        mode = mode_match.group(1).lower() if mode_match else "figure"
+        if mode_match:
+            alt = alt[mode_match.end():]
+        parsed.append({"mode": mode, "alt": alt, "src": src, "caption": caption or ""})
+
+    cover = ""
+    rendered = []
+    index = 0
+    while index < len(chunks):
+        item = parsed[index]
+        if item and item["mode"] == "cover" and not cover:
+            cover = (
+                f'<img class="article-cover" src="{escape(item["src"], quote=True)}" '
+                f'alt="{escape(item["alt"], quote=True)}" fetchpriority="high" decoding="async">'
+            )
+            index += 1
+            continue
+        if item and item["mode"] == "gallery":
+            gallery = []
+            while index < len(chunks) and parsed[index] and parsed[index]["mode"] == "gallery":
+                gallery.append(parsed[index])
+                index += 1
+            figures = []
+            for image in gallery:
                 figure = (
-                    f'<figure class="article-figure"><img src="{escape(src, quote=True)}" '
-                    f'alt="{escape(alt, quote=True)}" loading="lazy" decoding="async" '
+                    f'<figure class="article-figure"><img src="{escape(image["src"], quote=True)}" '
+                    f'alt="{escape(image["alt"], quote=True)}" loading="lazy" decoding="async" '
                     f'referrerpolicy="no-referrer">'
                 )
-                if caption:
-                    figure += f'<figcaption>{escape(caption)}</figcaption>'
-                rendered.append(figure + "</figure>")
-                continue
-        rendered.append(f"<p>{escape(part)}</p>")
-    return "".join(rendered)
+                if image["caption"]:
+                    figure += f'<figcaption>{escape(image["caption"])}</figcaption>'
+                figures.append(figure + "</figure>")
+            rendered.append('<div class="article-gallery" role="group" aria-label="Image gallery">' + "".join(figures) + "</div>")
+            continue
+        if item and item["mode"] == "figure":
+            figure = (
+                f'<figure class="article-figure"><img src="{escape(item["src"], quote=True)}" '
+                f'alt="{escape(item["alt"], quote=True)}" loading="lazy" decoding="async" '
+                f'referrerpolicy="no-referrer">'
+            )
+            if item["caption"]:
+                figure += f'<figcaption>{escape(item["caption"])}</figcaption>'
+            rendered.append(figure + "</figure>")
+        else:
+            rendered.append(f"<p>{escape(chunks[index].strip())}</p>")
+        index += 1
+    return cover, "".join(rendered)
 
+
+def _paragraphs(body):
+    """Backward-compatible body-only renderer."""
+    return _article_content(body)[1]
 
 def _json_ld(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
@@ -109,7 +151,7 @@ def _article_html(article, canonical, base_url):
 <article><div class="eyebrow">{escape(kind)}</div><h1>{escape(title)}</h1>
 <p class="muted">MarimoBlog Editorial · {time_html}</p>
 <button type="button" data-save-article data-title="{escape(title, quote=True)}" data-url="{escape(canonical, quote=True)}">Save to My Library</button>
-<div class="article-body">{_paragraphs(body)}</div>
+{_article_content(body)[0]}<div class="article-body">{_paragraphs(body)}</div>
 </article>
 <section class="panel"><b>Join the discussion</b><p>Read comments or add your perspective on MarimoBlog.</p><a href="{escape(discussion, quote=True)}">Open article discussion →</a></section>
 <footer class="foot"><a href="../../about.html">About</a><a href="../../editorial-policy.html">Editorial policy</a><a href="../../privacy.html">Privacy</a><a href="../../terms.html">Terms</a><a href="../../disclosures.html">Disclosures</a></footer>
