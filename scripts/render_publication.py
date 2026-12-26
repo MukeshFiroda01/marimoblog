@@ -40,7 +40,7 @@ def _date(value):
 def _article_content(body, base_url=""):
     """Render safe text, one optional lead cover, section figures and contiguous galleries."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
-    image_pattern = re.compile(r'^!\[([^\]]*)\]\(((?:https://|assets/)[^\s)]+)(?:\s+"([^"]*)")?\)
+    image_pattern = re.compile(r"^!\[([^\]]*)\]\(((?:https://|assets/)[^\s)]+)(?:\s+\"([^\"]*)\")?\)$")
     parsed = []
     for chunk in chunks:
         match = image_pattern.fullmatch(chunk.strip())
