@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Check inline site JavaScript
         run: python3 tests/site-syntax.test.py
+      - name: Check standalone article image renderer JavaScript
+        run: node --check site/article-images.js
       - name: Check Python/JavaScript title matching
         run: python3 tests/matching.test.py
       - name: Check publication readiness pages and SEO files
