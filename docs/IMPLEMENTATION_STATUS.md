@@ -314,7 +314,7 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Updated the news research queue and 30-piece launch tracker. Current researched/written draft count is seven: one analysis, five news reports and one seasonal guide. All remain unpublished.
 
 
-## 12. Performance, image-safety and editorial-count follow-up — 2026-12-27
+## 23. Performance, image-safety and editorial-count follow-up — 2026-12-27
 
 - Added `tests/article-image-security.test.py` and wired it into `site-quality.yml`. It checks credential-bearing HTTPS URLs, path traversal, HTTP, JavaScript and data URLs, plus HTML injection attempts in image alt text/captions. Latest push workflow run `52013491152` completed successfully; all site-quality steps passed, including the new test.
 - Corrected the launch editorial plan count: seven current drafts = one analysis, five news reports and one seasonal guide; 23 of the 30 launch pieces remain. All seven are unpublished and require human editorial review.
