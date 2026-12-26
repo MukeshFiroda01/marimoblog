@@ -71,7 +71,7 @@ def _article_content(body, base_url=""):
         if item and item["mode"] == "cover" and not cover:
             cover = (
                 f'<img class="article-cover" src="{escape(item["src"], quote=True)}" '
-                f'alt="{escape(item["alt"], quote=True)}" fetchpriority="high" decoding="async">'
+                f'alt="{escape(item["alt"], quote=True)}" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">'
             )
             index += 1
             continue
