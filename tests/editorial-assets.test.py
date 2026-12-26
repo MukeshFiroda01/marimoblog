@@ -15,17 +15,17 @@ for draft in DRAFTS:
     if len(parts) != 3:
         raise SystemExit(f"{draft.name}: missing YAML frontmatter")
     frontmatter, body = parts[1], parts[2]
-    status_match = re.search(r"(?m)^status:\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s#]+))", frontmatter)
+    status_match = re.search(r"(?m)^status:\s*(?:\"([^\"]+)\"|'([^']+)'|([^\s#]+))", frontmatter)
     status = next((value for value in status_match.groups() if value is not None), "") if status_match else ""
     if status.strip() != "draft":
         raise SystemExit(f"{draft.name}: launch content must remain explicitly marked as draft")
-    if not re.search(r"(?im)^##\\s+(?:Sources?|Source notes|References)\\b", body):
+    if not re.search(r"(?im)^##\s+(?:Sources?|Source notes|References)\b", body):
         raise SystemExit(f"{draft.name}: source section is missing")
     if len(re.findall(r"https://", body)) < 2:
         raise SystemExit(f"{draft.name}: at least two source links are required")
-    if not re.search(r"(?im)^##\\s+Editorial|^\\*\\*Editorial notes", body):
+    if not re.search(r"(?im)^##\s+Editorial|^\*\*Editorial notes", body):
         raise SystemExit(f"{draft.name}: editorial/rights review notes are missing")
-    paths = re.findall(r'path:\\s*"([^"]+)"', frontmatter)
+    paths = re.findall(r'path:\s*"([^"]+)"', frontmatter)
     rights = re.findall(r'rights:\s*"([^"]+)"', frontmatter)
     if not paths:
         raise SystemExit(f"{draft.name}: no declared visual assets")
