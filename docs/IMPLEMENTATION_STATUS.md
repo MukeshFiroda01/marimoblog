@@ -252,3 +252,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Studio staging is provisioned with the research/duplicate-discovery schema and a deployed durable-discovery Worker, but its master/research/publishing controls are all OFF; all four seeded sources are inactive; research items, clusters and duplicate candidates are zero; scan state is idle at generation 0.
 - Studio production remains on the older PR #10 Worker and base schema, without research-ledger tables. No production research automation is active.
 - Full branch graph, exact run IDs, resource state and safe integration sequence: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 11.
+
+
+## 16. Integrated pageview CI completed — 2026-12-27
+
+- PR #6 now includes the pageview sender previously isolated in sibling PR #5, including the generated static article pages and privacy notice.
+- Added a dedicated route/payload/privacy contract test. The first run found and exposed a malformed test regex; fixed the test parser rather than weakening the assertion.
+- Full PR #6 workflow run `52010862841` passed at head `f29d4ff2bc2e6385cdbf2baf7af1229f3467c564`. The suite covered JavaScript syntax, article image renderer syntax, title matching, publication pages/SEO, static article rendering/sitemap, media embeds/local library, and the new pageview tracking contract.
+- PR #6 remains a draft, targets PR #3's branch, and has not been merged. GitHub reports it mergeable with state `unstable`.
+- PR #4's Worker endpoint and D1 migration remain separate prerequisites. Public production and staging still have no `page_views` table.
