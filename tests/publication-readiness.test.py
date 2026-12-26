@@ -51,4 +51,10 @@ if 'property="og:title"' not in index or 'name="robots"' not in index:
 if 'href="articles/${a.id}/"' not in index or "h.href='articles/'+arts[0].id+'/'" not in index:
     raise SystemExit("Article discovery links must point to crawlable static article pages.")
 
+if "trackPageView(h,a)" not in index or "/api/analytics/pageview" not in index:
+    raise SystemExit("SPA pageview tracking is missing.")
+privacy = (SITE / "privacy.html").read_text(encoding="utf-8")
+if "month-rotating SHA-256 hash" not in privacy or "90 days" not in privacy:
+    raise SystemExit("Privacy notice does not disclose pageview analytics retention and hashing.")
+
 print(f"Publication readiness checks passed: {len(PAGES)} pages, {len(urls)} sitemap URLs.")
