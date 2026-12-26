@@ -66,7 +66,7 @@ class PublicationRendererTests(unittest.TestCase):
                             "created": "2026-12-27 10:30:00"},
                 "comments": []
             }), encoding="utf-8")
-            render_publication(site, [{"id": 18}], "https://example.test")
+            render_publication(site, [{"id": 18}], "https://example.test/marimoblog")
             page = (site / "articles" / "18" / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="article-cover"', page)
             self.assertIn('src="https://example.test/marimoblog/assets/editorial/cover.svg"', page)
