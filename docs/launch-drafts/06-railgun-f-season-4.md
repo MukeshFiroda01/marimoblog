@@ -1,3 +1,4 @@
+---
 title: "A Certain Scientific Railgun F Reveals Its Title and New Teaser"
 kind: News
 slug: a-certain-scientific-railgun-f-season-4-title-teaser
