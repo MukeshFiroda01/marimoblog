@@ -235,3 +235,13 @@ No merge, migration, secret change, deployment, control activation, article publ
 - Re-ran the full PR #6 site-quality workflow at exact head `f29d4ff2bc2e6385cdbf2baf7af1229f3467c564`. Run `52010862841` completed successfully. The job confirms all of these steps passed: inline JS syntax, article image renderer syntax, title matching, publication readiness, static article renderer/sitemap, Media Hub/local library, and the new SPA/static pageview contract.
 - PR #6 is still a draft targeting `feature/publication-readiness-foundation`; GitHub reports mergeable, state `unstable`. A green workflow is not authorization to merge or deploy.
 - PR #5 remains a sibling draft and is not to be merged separately if PR #6 is accepted with the integrated tracking code.
+
+
+## 13. Studio duplicate-discovery latest CI and trigger clarification
+
+- PR #26's hardened source and regenerated browser-only Worker bundle now pass the current-head workflow: run `52011328397`, head `7c0ebdbf01ce3257c7de389a2081990c24dc1c12`, all 181 tests passed, deterministic build passed, and bundle freshness passed.
+- The first run on the hardened source passed all 181 tests but failed only the committed-bundle freshness check. The generated bundle was synchronized and the subsequent full run passed.
+- The new write-time guards prevent token insertion for items that became ineligible after selection and prevent candidate persistence/refresh if either item is no longer eligible or both now share an editorial cluster. These changes are in the PR #26 branch only; they have not been deployed to staging.
+- Studio staging still runs the earlier durable-discovery build. Its existing schema/idle state and controls-off state remain as recorded in section 11.
+- PR #54 is a proactive default-branch CI trigger improvement, not a prerequisite for PR #26's current validation. PR #23's own workflow already includes `feature/reviewable-duplicate-candidates` in its PR filter, and PR #26 has now received successful current-head CI through that base-branch workflow. PR #54 remains an open draft and has no application/runtime changes.
+- PR #53's description was corrected: it depends on public PR #4 plus the browser sender now integrated in public PR #6; PR #5 should not be merged separately if PR #6 is accepted. The mirrored pageview endpoint, aggregation action and migration in Studio PR #53 match public PR #4 exactly at the inspected heads.
