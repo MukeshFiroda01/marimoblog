@@ -6,7 +6,6 @@ render_publication() after refreshing site/data/articles.json and site/data/a/*.
 from datetime import datetime, timezone
 from html import escape
 import json
-import os
 import re
 import shutil
 from pathlib import Path
@@ -35,7 +34,7 @@ def _date(value):
 
 
 def _paragraphs(body):
-    chunks = re.split(r"\\n\\s*\\n", str(body or "").strip())
+    chunks = re.split(r"\n\s*\n", str(body or "").strip())
     return "".join(f"<p>{escape(part.strip())}</p>" for part in chunks if part.strip())
 
 
@@ -48,7 +47,7 @@ def _article_html(article, canonical, base_url):
     kind = str(article.get("kind") or "Article").strip()
     body = str(article.get("body") or "")
     created = _date(article.get("created"))
-    description = re.sub(r"\\s+", " ", body).strip()[:190]
+    description = re.sub(r"\s+", " ", body).strip()[:190]
     if not description:
         description = f"{kind} from MarimoBlog."
     schema = {
@@ -136,5 +135,5 @@ def render_publication(site_dir, articles, base_url):
     for url in sorted(set(urls)):
         sitemap.append(f"<url><loc>{escape(url)}</loc><lastmod>{today}</lastmod></url>")
     sitemap.append("</urlset>")
-    (site / "sitemap.xml").write_text("\\n".join(sitemap) + "\\n", encoding="utf-8")
+    (site / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
     return {"article_pages": len(active), "sitemap_urls": len(set(urls))}
