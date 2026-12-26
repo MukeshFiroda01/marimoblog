@@ -226,3 +226,12 @@ Read-only D1 schema inspection on both public production and staging confirms th
 6. Keep Studio research controls OFF and sources inactive until the owner explicitly authorizes a controlled research-ingestion trial.
 
 No merge, migration, secret change, deployment, control activation, article publication or scheduling was performed in this work.
+
+
+## 12. PR #6 analytics reconciliation — CI result
+
+- The first new contract-test run exposed a malformed regular-expression escape in `tests/pageview-tracking.test.py`. All earlier site checks passed; the failure was isolated to the new route-allowlist parser.
+- Replaced the brittle regex for extracting the JavaScript array with a deterministic line/split parser. No production code was changed to silence the failure.
+- Re-ran the full PR #6 site-quality workflow at exact head `f29d4ff2bc2e6385cdbf2baf7af1229f3467c564`. Run `52010862841` completed successfully. The job confirms all of these steps passed: inline JS syntax, article image renderer syntax, title matching, publication readiness, static article renderer/sitemap, Media Hub/local library, and the new SPA/static pageview contract.
+- PR #6 is still a draft targeting `feature/publication-readiness-foundation`; GitHub reports mergeable, state `unstable`. A green workflow is not authorization to merge or deploy.
+- PR #5 remains a sibling draft and is not to be merged separately if PR #6 is accepted with the integrated tracking code.
