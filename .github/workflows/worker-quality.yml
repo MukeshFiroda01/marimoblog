@@ -1,0 +1,25 @@
+name: Worker quality
+on:
+  pull_request:
+    paths:
+      - 'worker/**'
+      - 'tests/worker.test.mjs'
+      - '.github/workflows/worker-quality.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'tests/worker.test.mjs'
+      - '.github/workflows/worker-quality.yml'
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Worker syntax check
+        run: node --check worker/worker.js
+      - name: Worker regression and bridge tests
+        run: node --no-warnings tests/worker.test.mjs
