@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Railgun F season four editorial cover</title>
+<desc id="desc">An original abstract electric-blue arc travels across a geometric futuristic city skyline at night, representing a science-fiction anime update.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101d34"/><stop offset="1" stop-color="#172b4c"/></linearGradient>
+  <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6e8a5"/><stop offset=".4" stop-color="#7ed8ff"/><stop offset="1" stop-color="#4b8dff"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#57b7ff" stop-opacity=".48"/><stop offset="1" stop-color="#57b7ff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<circle cx="820" cy="270" r="360" fill="url(#glow)"/>
+<g fill="#0a1427" stroke="#36527b" stroke-width="3">
+  <path d="M520 675V365h90V290h75v385Z"/><path d="M680 675V410h85V250h80v425Z"/>
+  <path d="M845 675V350h80V300h75v375Z"/><path d="M1000 675V430h70V350h65v325Z"/>
+  <path d="M0 675V480h85V410h70v265Z"/><path d="M145 675V430h70V355h90v320Z"/>
+</g>
+<g fill="#f0d68c" opacity=".75">
+  <path d="M545 400h20v28h-20zm40 0h20v28h-20zm-40 55h20v28h-20zm40 0h20v28h-20z"/>
+  <path d="M715 310h20v30h-20zm40 0h20v30h-20zm-40 60h20v30h-20zm40 0h20v30h-20z"/>
+  <path d="M875 390h18v28h-18zm38 0h18v28h-18zm-38 55h18v28h-18z"/>
+</g>
+<path d="M80 540 310 440 440 495 595 260 700 325 835 105 920 155 1045 70" fill="none" stroke="url(#bolt)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M310 440 440 495 595 260 700 325" fill="none" stroke="#eaf8ff" stroke-width="2" opacity=".9"/>
+<g fill="#f4f3ed" font-family="Arial, Helvetica, sans-serif">
+  <text x="82" y="105" font-size="20" letter-spacing="7" opacity=".72">MARIMOBLOG / ANIME NEWS</text>
+  <text x="80" y="205" font-size="18" letter-spacing="5" opacity=".72">SEASON FOUR GETS A NAME</text>
+  <text x="75" y="300" font-size="74" font-weight="700" letter-spacing="-3">RAILGUN F</text>
+  <text x="82" y="365" font-size="24" letter-spacing="5" opacity=".82">TITLE REVEALED · DATE PENDING</text>
+</g>
+<path d="M82 135H360" stroke="#79cfff" stroke-width="4"/>
+</svg>
