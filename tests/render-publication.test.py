@@ -20,7 +20,7 @@ class PublicationRendererTests(unittest.TestCase):
                     "id": 17,
                     "kind": "Analysis",
                     "title": "A <careful> & useful title",
-                    "body": "First paragraph with <script>alert(1)</script>.\n\nSecond paragraph & context.",
+                    "body": "First paragraph with <script>alert(1)</script>.\n\nSecond paragraph & context.\n\n![A quiet anime-inspired fantasy city at sunset](https://images.example.test/city.jpg "A visual break after the worldbuilding section")",
                     "created": "2026-12-27 10:30:00"
                 },
                 "comments": []
@@ -36,6 +36,9 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertNotIn("<script>alert(1)</script>", page)
             self.assertIn("First paragraph", page)
             self.assertIn("Second paragraph &amp; context.", page)
+            self.assertIn('<figure class="article-figure"><img src="https://images.example.test/city.jpg"', page)
+            self.assertIn('loading="lazy" decoding="async"', page)
+            self.assertIn("A visual break after the worldbuilding section", page)
 
             sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://example.test/marimoblog/articles/17/", sitemap)
