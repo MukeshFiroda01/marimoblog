@@ -70,6 +70,8 @@ class PublicationRendererTests(unittest.TestCase):
             page = (site / "articles" / "18" / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="article-cover"', page)
             self.assertIn('src="https://example.test/marimoblog/assets/editorial/cover.svg"', page)
+            self.assertIn('name="description" content="Opening introduction.', page)
+            self.assertNotIn('name="description" content="Opening introduction. ![cover:', page)
             self.assertIn('fetchpriority="high"', page)
             self.assertIn('class="article-gallery"', page)
             self.assertEqual(page.count('<figure class="article-figure">'), 2)
