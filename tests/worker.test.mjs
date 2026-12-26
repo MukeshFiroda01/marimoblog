@@ -58,12 +58,13 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   db.exec("UPDATE poll SET votes=10 WHERE rowid=1; UPDATE poll SET votes=5 WHERE rowid=2; UPDATE poll SET votes=3 WHERE rowid=3");
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
-  db.exec(features);db.exec(features);db.exec(idem);
+  const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
-  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations'])assert.ok(tables.includes(name),name+' exists');
+  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
@@ -168,4 +169,47 @@ test('rate limits comments and keeps CORS restricted to configured origins',asyn
 
 test('old bridge requests without a configured secret fail closed',async()=>{
   const x=make({STUDIO_BRIDGE_SECRET:''});const [s]=await bridge(x,{action:'overview'});assert.equal(s,401);
+});
+
+
+test('pageview endpoint validates route data and stores only a monthly network hash',async()=>{
+  const x=make();
+  let [s,d]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,referrer_host:'www.google.com'},{'CF-Connecting-IP':'198.51.100.42'});
+  assert.equal(s,202);assert.equal(d.ok,true);
+  const row=x.db.prepare('SELECT route,content_id,referrer_host,visitor_hash,created_at FROM page_views').get();
+  assert.equal(row.route,'article');assert.equal(row.content_id,42);assert.equal(row.referrer_host,'www.google.com');
+  assert.equal(row.visitor_hash.length,64);assert.notEqual(row.visitor_hash,'198.51.100.42');
+  assert.equal(typeof row.created_at,'number');
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'unknown'});
+  assert.equal(s,400);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'article'});
+  assert.equal(s,400);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'bad host'});
+  assert.equal(s,400);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,1);
+});
+
+test('pageview endpoint rate-limits repeated requests from one network',async()=>{
+  const x=make(),ip='198.51.100.88';
+  const calls=await Promise.all(Array.from({length:32},()=>x.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':ip})));
+  assert.equal(calls.filter(r=>r[0]===202).length,30);
+  assert.equal(calls.filter(r=>r[0]===429).length,2);
+});
+
+test('Studio analytics reports pageviews, distinct network hashes and ranked pages/referrers',async()=>{
+  const x=make();
+  await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'google.com'},{'CF-Connecting-IP':'198.51.100.1'});
+  await x.call('POST','/api/analytics/pageview',{route:'article',content_id:12,referrer_host:'google.com'},{'CF-Connecting-IP':'198.51.100.2'});
+  await x.call('POST','/api/analytics/pageview',{route:'article',content_id:12,referrer_host:'reddit.com'},{'CF-Connecting-IP':'198.51.100.2'});
+  const [status,data]=await bridge(x,{action:'analytics'});
+  assert.equal(status,200);
+  assert.equal(data.page_views_24h,3);
+  assert.equal(data.page_views_7d,3);
+  assert.equal(data.page_views_30d,3);
+  assert.equal(data.distinct_network_hashes_30d,2);
+  assert.equal(data.top_pages[0].route,'article');
+  assert.equal(data.top_pages[0].content_id,12);
+  assert.equal(data.top_pages[0].views,2);
+  assert.equal(data.top_referrers[0].referrer_host,'google.com');
+  assert.equal(data.top_referrers[0].views,2);
 });
