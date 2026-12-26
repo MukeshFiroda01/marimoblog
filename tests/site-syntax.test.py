@@ -29,7 +29,7 @@ if not checked:
 print(f"Checked {checked} inline JavaScript block(s).")
 
 # Article discovery and detail regression guards.
-article_section = html[html.find("async function pgArticles()"):html.find("async function pgArticle(id)")]
+article_section = html[html.find("async function pgArticles("):html.find("async function pgArticle(id)")]
 article_detail = html[html.find("async function pgArticle(id)"):html.find("function pgAnime")]
 required_article_features = [
     "const A=await api('/articles')",
