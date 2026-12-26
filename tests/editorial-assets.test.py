@@ -4,7 +4,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-DRAFTS = sorted((ROOT / "docs" / "launch-drafts").glob("*.md"))
+DRAFTS = sorted(path for path in (ROOT / "docs" / "launch-drafts").glob("*.md") if path.name.lower() != "readme.md")
 if not DRAFTS:
     raise SystemExit("No launch drafts found.")
 
