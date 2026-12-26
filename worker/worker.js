@@ -105,12 +105,21 @@ async function studioBridge(req,env){
     if(d.action==='archive_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='archived',updated_at=? WHERE id=?").bind(now(),id).run();return out({ok:true});}
     if(d.action==='close_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='closed',ends_at=MIN(ends_at,?),updated_at=? WHERE id=?").bind(now(),now(),id).run();return out({ok:true});}
     if(d.action==='analytics'){
-      const [hits,articles,comments,votes]=await Promise.all([
+      const [hits,articles,comments,votes,views24,views7,views30,networks30,topPages,topReferrers]=await Promise.all([
         env.DB.prepare('SELECT count(*) n FROM hits WHERE t>?').bind(now()-3600).first(),
         env.DB.prepare('SELECT count(*) n FROM articles').first(),
         env.DB.prepare('SELECT count(*) n FROM comments').first(),
-        env.DB.prepare('SELECT coalesce(sum(votes),0) n FROM poll_options').first()
-      ]);return out({tracked_events_1h:hits.n,articles:articles.n,comments:comments.n,votes:votes.n});
+        env.DB.prepare('SELECT coalesce(sum(votes),0) n FROM poll_options').first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-86400).first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-7*86400).first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
+        env.DB.prepare('SELECT count(DISTINCT visitor_hash) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
+        env.DB.prepare('SELECT route,content_id,count(*) views FROM page_views WHERE created_at>? GROUP BY route,content_id ORDER BY views DESC LIMIT 10').bind(now()-7*86400).all(),
+        env.DB.prepare("SELECT referrer_host,count(*) views FROM page_views WHERE created_at>? AND referrer_host!='' GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all()
+      ]);
+      return out({tracked_events_1h:hits.n,articles:articles.n,comments:comments.n,votes:votes.n,
+        page_views_24h:views24.n,page_views_7d:views7.n,page_views_30d:views30.n,
+        distinct_network_hashes_30d:networks30.n,top_pages:topPages.results,top_referrers:topReferrers.results});
     }
     if(d.action==='upsert_article'){
       const title=String(d.title||'').trim().slice(0,200),bodyText=String(d.body||'').trim(),kind=String(d.kind||'News').trim().slice(0,30)||'News',aid=intOrNull(d.anime_id);
@@ -171,6 +180,24 @@ export default{async fetch(req,env,ctx){
   if(M==='OPTIONS')return new Response(null,{status:204,headers:h});
   try{
     if(p==='/api/studio/bridge'&&M==='POST')return await studioBridge(req,env);
+    if(p==='/api/analytics/pageview'&&M==='POST'){
+      const d=await body(req,512);if(d===null)return R({detail:'too big'},413);
+      const allowed=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);
+      const route=String(d.route||'').trim().toLowerCase();
+      const contentId=d.content_id==null?null:Number(d.content_id);
+      const referrer=String(d.referrer_host||'').trim().toLowerCase();
+      if(!allowed.has(route))return R({detail:'invalid route'},400);
+      if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
+      if((route==='article'||route==='anime')&&contentId===null)return R({detail:'content id required'},400);
+      if(referrer.length>120||(referrer&&!/^[a-z0-9.-]+$/.test(referrer)))return R({detail:'invalid referrer host'},400);
+      if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
+      const ip=req.headers.get('CF-Connecting-IP')||'?';
+      const month=new Date().toISOString().slice(0,7);
+      const visitorHash=await digest(ip+'|'+month+'|marimoblog-pageview');
+      await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
+      if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
+      return R({ok:true},202);
+    }
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
       let q;try{q=JSON.parse(b)}catch(e){return R({detail:'bad request'},400)}
