@@ -5,6 +5,17 @@ create table if not exists hits(ip text, what text, t integer);
 create index if not exists comments_by_article on comments(article_id);
 create index if not exists articles_by_anime on articles(anime_id);
 create index if not exists hits_by_ip on hits(ip, what, t);
+CREATE TABLE IF NOT EXISTS page_views (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  route TEXT NOT NULL CHECK(route IN ('home','articles','article','news','anime','season','trending','listen','social','community')),
+  content_id INTEGER,
+  referrer_host TEXT NOT NULL DEFAULT '',
+  visitor_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS page_views_created ON page_views(created_at);
+CREATE INDEX IF NOT EXISTS page_views_route_created ON page_views(route,content_id,created_at);
+CREATE INDEX IF NOT EXISTS page_views_referrer_created ON page_views(referrer_host,created_at);
 insert or ignore into poll(option) values ('Monogatari: Off & Monster Season'),('Liberated from Paradise'),('Horror Collector');
 insert into articles(kind,title,body) select 'News','Welcome to marimoblog','Your first article. Delete it from /admin.html and publish your own.' where not exists(select 1 from articles);
 
