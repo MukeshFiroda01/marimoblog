@@ -61,9 +61,9 @@ News must be current when published, carry visible publication/update dates, cit
 27. **A Beginner's Guide to Anime/Manga Credits and Production Lineage** — studios, roles, source material and sequel relationships.
 
 ### Interactive quizzes and polls (3)
-28. **Can You Identify the Anime from Three Spoiler-Free Clues?** — clue-based quiz with answer explanations; no copyrighted frame grabs.
+28. **Behind the Screen: Who Makes an Anime Episode?** — production-role quiz with explanations; no copyrighted frame grabs.
 29. **Story Sense: Character Motivation and Plot Logic Quiz** — scenario questions with explanations, not trivia-only guessing.
-30. **The Community Watch Debate: Which Story Element Matters Most?** — poll with a close date, result view and moderation-safe wording.
+30. **Which Anime Should We Spotlight Next?** — account-free community nomination poll using the existing public poll API.
 
 ## Separate platform experiences
 
