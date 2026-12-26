@@ -261,3 +261,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Full PR #6 workflow run `52010862841` passed at head `f29d4ff2bc2e6385cdbf2baf7af1229f3467c564`. The suite covered JavaScript syntax, article image renderer syntax, title matching, publication pages/SEO, static article rendering/sitemap, media embeds/local library, and the new pageview tracking contract.
 - PR #6 remains a draft, targets PR #3's branch, and has not been merged. GitHub reports it mergeable with state `unstable`.
 - PR #4's Worker endpoint and D1 migration remain separate prerequisites. Public production and staging still have no `page_views` table.
+
+
+## 17. Studio PR #26 current-head validation — 2026-12-27
+
+- Hardened duplicate-discovery persistence against concurrent editorial changes: token indexing now rechecks eligibility, and candidate insert/refresh rechecks both item statuses and shared-cluster membership.
+- Added a regression test for ignored-item and shared-cluster changes between retrieval and persistence.
+- The first CI run passed all 181 tests but failed the generated browser-only bundle freshness check. Updated the committed bundle to match the source.
+- Full PR #26 workflow run `52011328397` then passed at head `7c0ebdbf01ce3257c7de389a2081990c24dc1c12`: syntax/build, all 181 tests, and bundle freshness.
+- These latest source/bundle changes remain branch-only. Studio staging still runs the earlier PR #26 build; no new staging deployment or migration was performed.
+- PR #54 is a proactive default-branch trigger improvement, not a prerequisite for the current PR #26 CI: PR #23's own workflow includes the stacked base branch and PR #26 now has a green current-head run.
