@@ -221,3 +221,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Added `05-crunchyroll-manga-india.md`, covering the December 7 catalogue expansion of 60+ manga titles in India, with the Ultimate Fan membership caveat sourced from Crunchyroll's October launch announcement.
 - Added its source-checked brief to `docs/research/NEWS_QUEUE_2026-12-27.md` and updated `docs/LAUNCH_EDITORIAL_PLAN.md`.
 - Current editorial draft count is now five: one analysis, three news reports and one seasonal guide. All five are unpublished; catalogue and pricing terms need a final pre-publication recheck.
+
+
+## 13. Public Articles issue — verified diagnosis, not a claimed fix
+
+- Latest inspected public `update-site` workflow on `main`: run `52008542969`, successful deployment from main commit `af5a9e343973050e72fb4d01bc801712f04e105d`.
+- Main source contains the `#/articles` listing route, `#/article/{id}` detail route, and `nx-shim.js` list/detail API fallback. The deployed public Worker source contains the corresponding GET article routes.
+- Production D1 contains one record only: ID 1, “Welcome to marimoblog”, with a 118-character placeholder body. No substantive editorial collection is in production.
+- The improved static article renderer, SEO article pages, media placement and richer article experience are still on open draft PR branches, not on deployed main.
+- Best-supported diagnosis: the live site has a very thin placeholder content state and the improved article system is not deployed. A confirmed browser-side failure is **not** established; real browser console/network/deep-link reproduction remains outstanding.
+- Detailed evidence: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 10.
