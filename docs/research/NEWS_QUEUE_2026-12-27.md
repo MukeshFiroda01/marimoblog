@@ -22,8 +22,9 @@
 1. Primary — official Kagurabachi anime site, Dec. 25, 2026: https://anime.kagurabachi.jp/en/news/12-19-2027/
 2. Primary — CyberAgent / production-partner release, Dec. 19, 2026: https://www.prnewswire.com/news-releases/the-anime-kagurabachi--premieres-in-japan-on-april-3-2027-302972239.html
 3. Primary — Crunchyroll streaming territory announcement, June 26, 2026: https://www.crunchyroll.com/news/latest/2026/6/26/kagurabachi-anime-april-2027-stream-crunchyroll
-4. Independent corroboration — Crunchyroll News, Dec. 19, 2026: https://www.crunchyroll.com/news/latest/2026/12/19/kagurabachi-anime-april-3-2027-premiere-new-trailer-visual-cast
-5. Official trailer — CyberAgent ANIME Global: https://www.youtube.com/watch?v=WKxTx5WL7nA
+4. Official platform confirmation — Crunchyroll News, Dec. 19, 2026: https://www.crunchyroll.com/news/latest/2026/12/19/kagurabachi-anime-april-3-2027-premiere-new-trailer-visual-cast
+5. Independent reporting — Anime News Network, Dec. 18, 2026: https://www.animenewsnetwork.com/news/2026-12-18/kagurabachi-anime-promo-video-reveals-april-3-debut-more-cast/.244992
+6. Official trailer — CyberAgent ANIME Global: https://www.youtube.com/watch?v=WKxTx5WL7nA
 
 ### Editorial checks before publish
 
