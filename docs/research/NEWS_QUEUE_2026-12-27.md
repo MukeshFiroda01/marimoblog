@@ -71,6 +71,40 @@
 
 ---
 
+
+---
+
+## Priority A — Crunchyroll Manga adds 60+ titles to its Indian catalogue
+
+**Proposed headline:** *Crunchyroll Manga Adds 60+ Titles in India, Including One Piece and Jujutsu Kaisen*
+
+**Format:** India-focused platform/library news.  
+**Why it is worth covering:** This is a concrete regional catalogue change, not a generic platform announcement. The service added titles from three major publishers and the official October launch announcement makes the Indian membership requirement clear.
+
+### Confirmed facts
+
+- Crunchyroll's December 1 announcement says more than 60 titles from Kodansha USA Publishing, Square Enix and VIZ Media were scheduled to enter the India catalogue on December 7, 2026.
+- The company says the international library would exceed 300 titles after the addition.
+- Examples named by Crunchyroll include *Attack on Titan*, *Black Clover*, *Bleach*, *Fire Force*, *Haikyu!!*, *Jujutsu Kaisen*, *Kaiju No. 8*, *My Hero Academia*, *Naruto*, *One Piece* and *Spy x Family*.
+- Crunchyroll's October 7 international-launch announcement says Manga access in India is included with the Ultimate Fan membership rather than a separate add-on. This is a membership caveat, not a claim that the service is free.
+- The company describes the international catalogue as localized English. Do not imply Hindi or other Indian-language manga editions are included.
+
+### Sources
+
+1. Primary — Crunchyroll official December catalogue expansion, Dec. 1, 2026: https://www.crunchyroll.com/news/announcements/2026/12/1/crunchyroll-manga-international-expansion-december-7-catalog
+2. Primary — Crunchyroll official international launch and India membership terms, Oct. 7, 2026: https://www.crunchyroll.com/ko/news/announcements/2026/10/7/crunchyroll-manga-international-expansion
+3. Independent corroboration — Animehunch, Dec. 1, 2026: https://animehunch.com/crunchyroll-brings-aot-jjk-naruto-bleach-black-clover-haikyu-more-manga-to-india/
+4. Independent corroboration — Indian Television, Dec. 2, 2026: https://indiantelevision.com/iworld/crunchyroll-manga-adds-over-60-titles-to-indian-library-on-7-december/
+
+### Editorial checks before publish
+
+- Recheck the Indian catalogue and current Ultimate Fan pricing/eligibility. Do not state historical prices as current.
+- Confirm the full title/volume list directly in the platform catalogue.
+- Clearly state localized English availability and do not imply Hindi editions.
+- Use an original, publisher-neutral visual; do not reproduce manga covers or panels without permission.
+
+**Status:** Core catalogue expansion and membership caveat verified from Crunchyroll's own announcements and independent Indian reporting; current pricing/catalogue still needs a final check.
+
 ## Priority B — Winter 2027 lineup: make a useful watch guide, not a title dump
 
 **Proposed headline:** *Winter 2027 Anime: The New Series, Returning Seasons and Region Checks Worth Making*
