@@ -17,9 +17,10 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn("localStorage",page)
         self.assertIn("marimoblog-library.json",page)
         self.assertIn("Import library",page)
-        self.assertNotRegex(page,re.compile(r"fetch\\s*\\(|/api/(?:login|auth|account)",re.I))
+        self.assertNotIn("fetch(",page)
+        self.assertNotRegex(page,re.compile(r"/api/(?:login|auth|account)",re.I))
     def test_navigation_links_are_present(self):
         page=(ROOT/"index.html").read_text()
-        self.assertIn('href="#/media"',page)
-        self.assertIn('href="#/library"',page)
+        self.assertIn('href="media/"',page)
+        self.assertIn('href="library/"',page)
 if __name__=="__main__": unittest.main()
