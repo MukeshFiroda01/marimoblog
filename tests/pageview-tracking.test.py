@@ -9,10 +9,11 @@ renderer = (ROOT / "scripts" / "render_publication.py").read_text(encoding="utf-
 privacy = (SITE / "privacy.html").read_text(encoding="utf-8")
 
 EXPECTED = {"home", "articles", "article", "news", "anime", "season", "trending", "listen", "social", "community"}
-match = re.search(r"const known=new Set\\(\\[([^]]+)\\]\\)", index)
-if not match:
+route_line = next((line for line in index.splitlines() if "const known=new Set([" in line), "")
+if not route_line or "])" not in route_line:
     raise SystemExit("SPA analytics route allowlist is missing.")
-routes = set(re.findall(r"'([a-z]+)'", match.group(1)))
+route_values = route_line.split("const known=new Set([", 1)[1].split("])", 1)[0]
+routes = set(re.findall(r"'([a-z]+)'", route_values))
 if routes != EXPECTED:
     raise SystemExit(f"SPA route allowlist mismatch: missing={EXPECTED-routes}, extra={routes-EXPECTED}")
 if "trackPageView(h,a)" not in index or "if(key===lastTrackedPage)return" not in index:
