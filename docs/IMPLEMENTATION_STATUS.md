@@ -323,3 +323,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Added PR #7 query-plan regression tests. SQLite `EXPLAIN QUERY PLAN` confirms the existing `comments_by_article(article_id)` index serves descending cursor pagination without a temporary sort in both fresh and legacy schemas. A proposed composite index was removed as redundant. Worker quality run `52013381438` passed.
 - The Worker already uses D1 `batch()` for multi-row poll option operations and related article/comment deletion. No speculative indexes or daily quotas were added.
 - No D1 migration, Worker deployment, PR merge, secret change, production write, research activation or publishing occurred.
+
+
+## 24. Eighth launch draft and expanded image-security validation — 2026-12-27
+
+- Added `docs/launch-drafts/08-character-transformation.md`, an evergreen analysis using three independently sourced case studies: Thorfinn in `Vinland Saga`, Mob in `Mob Psycho 100`, and Violet in `Violet Evergarden`.
+- Primary/creator/production interviews were used to check the examples, including Makoto Yukimura's explanation of the Thorfinn transformation, the `Vinland Saga` Season 2 staff interview, Yuzuru Tachikawa's `Mob Psycho 100` interviews, and the official `Violet Evergarden` film producer interview.
+- Added two original SVG assets: `character-transformation-cover.svg` and `character-transformation-cycle.svg`. Both are included in the editorial rights/asset validator.
+- Updated the launch tracker: eight researched/written drafts = two analyses, five news reports and one seasonal guide; 22 of 30 launch pieces remain. All eight remain unpublished and require human review.
+- Latest site-quality push run `52013763837` passed. Its editorial validator explicitly reported: **8 drafts, 10 original SVG assets**. The new image-security test and all other site-quality steps passed.
+- PR #6 remains open, draft and mergeable. No merge, publishing, deployment, migration, secret change or production write occurred.
