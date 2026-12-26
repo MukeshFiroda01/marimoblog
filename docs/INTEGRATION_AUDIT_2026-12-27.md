@@ -259,3 +259,13 @@ The final two authenticated connections were inspected read-only, completing the
 Both accounts returned one standard Cloudflare account. Their R2 bucket endpoints returned error 10042 (“Please enable R2 through the Cloudflare Dashboard”), so R2 inventory remains unavailable; this does not establish that no buckets exist.
 
 Combined with the first nine profiles previously inventoried, all 11 connections are authenticated and the known Workers/D1/Pages/zones/KV/Queues inventory is complete at the API level. Existing MarimoBlog resources remain concentrated in the Primary and Second account profiles; the other nine profiles have no listed Workers, D1 databases, Pages projects or zones.
+
+
+## 15. Public Worker binding verification
+
+Read-only Worker settings inspection confirms the existing public/staging D1 separation:
+
+- Production `marimoblog-api` binds `DB` to public production D1 `a6e3386e-b0f0-43df-9ae4-856205558548`. It also has the expected origin allowlist and secret binding names `ADMIN_KEY`, `ADMIN_SESSION_KEY` and `STUDIO_BRIDGE_SECRET`; secret values were not read.
+- Staging `marimoblog-api-staging` binds `DB` to public staging D1 `7cf4955f-d47a-4031-97e1-c59a5b8904c3` and has a staging origin allowlist plus `STUDIO_BRIDGE_SECRET`; no secret values were read.
+- The production Worker compatibility date is `2026-10-27`; staging is `2026-11-21`.
+- This confirms that a future PR #4 staging migration must target the staging D1 binding and must not be run against the production ID. No binding or secret was changed.
