@@ -473,8 +473,23 @@ async function pgSocial(){
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
+let lastTrackedPage='';
+function trackPageView(routeName,argument){
+  const key=(routeName||'home')+':'+(argument||'');
+  if(key===lastTrackedPage)return;
+  lastTrackedPage=key;
+  const route=routeName||'home',id=(route==='article'||route==='anime')?Number(argument):null;
+  if(route==='article'&&(!Number.isInteger(id)||id<1))return;
+  const apiUrl=(window.NX_API||'').replace(/\\/$/,'');
+  if(!apiUrl)return;
+  let referrerHost='';
+  try{const u=new URL(document.referrer);if(u.host!==location.host)referrerHost=u.hostname}catch(e){}
+  fetch(apiUrl+'/api/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:Number.isInteger(id)&&id>0?id:null,referrer_host:referrerHost}),keepalive:true,credentials:'omit'}).catch(()=>{});
+}
+
 function route(){
   const[h,a]=location.hash.slice(2).split('/');
+  trackPageView(h,a);
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
