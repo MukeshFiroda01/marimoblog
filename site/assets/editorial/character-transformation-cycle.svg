@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+<title id="title">Four stages of character transformation</title>
+<desc id="desc">Old strategy leads to pressure, then practiced change, then a consequential choice.</desc>
+<rect width="1200" height="360" rx="24" fill="#f6f0e5"/>
+<g font-family="Arial, sans-serif">
+  <g>
+    <rect x="28" y="82" width="245" height="190" rx="18" fill="#20313b"/>
+    <circle cx="72" cy="125" r="20" fill="#d7a75e"/><text x="108" y="134" font-size="22" fill="#f6f0e5" font-weight="700">01</text>
+    <text x="52" y="185" font-size="27" fill="#fff" font-weight="700">Old strategy</text>
+    <text x="52" y="222" font-size="17" fill="#e4ded2">What helped them</text><text x="52" y="246" font-size="17" fill="#e4ded2">survive so far?</text>
+  </g>
+  <path d="M284 177 H320 M308 165 L320 177 L308 189" fill="none" stroke="#a57a42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <rect x="332" y="82" width="245" height="190" rx="18" fill="#344c59"/>
+    <circle cx="376" cy="125" r="20" fill="#d7a75e"/><text x="412" y="134" font-size="22" fill="#f6f0e5" font-weight="700">02</text>
+    <text x="356" y="185" font-size="27" fill="#fff" font-weight="700">Pressure</text>
+    <text x="356" y="222" font-size="17" fill="#e4ded2">Where does the old</text><text x="356" y="246" font-size="17" fill="#e4ded2">response fail?</text>
+  </g>
+  <path d="M588 177 H624 M612 165 L624 177 L612 189" fill="none" stroke="#a57a42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <rect x="636" y="82" width="245" height="190" rx="18" fill="#52656b"/>
+    <circle cx="680" cy="125" r="20" fill="#d7a75e"/><text x="716" y="134" font-size="22" fill="#f6f0e5" font-weight="700">03</text>
+    <text x="660" y="185" font-size="27" fill="#fff" font-weight="700">Practice</text>
+    <text x="660" y="222" font-size="17" fill="#f3eee4">What new response</text><text x="660" y="246" font-size="17" fill="#f3eee4">do they rehearse?</text>
+  </g>
+  <path d="M892 177 H928 M916 165 L928 177 L916 189" fill="none" stroke="#a57a42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <rect x="940" y="82" width="232" height="190" rx="18" fill="#b8894c"/>
+    <circle cx="984" cy="125" r="20" fill="#20313b"/><text x="1020" y="134" font-size="22" fill="#fff" font-weight="700">04</text>
+    <text x="964" y="185" font-size="26" fill="#17252e" font-weight="700">New choice</text>
+    <text x="964" y="222" font-size="17" fill="#17252e">What do they choose</text><text x="964" y="246" font-size="17" fill="#17252e">when it costs them?</text>
+  </g>
+  <text x="600" y="324" font-size="15" fill="#66716f" text-anchor="middle" letter-spacing="2">CHANGE IS PROVED BY A DIFFERENT CHOICE UNDER PRESSURE</text>
+</g>
+</svg>
