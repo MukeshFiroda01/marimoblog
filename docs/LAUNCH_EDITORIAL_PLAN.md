@@ -1,91 +1,131 @@
-# MarimoBlog launch editorial plan
+# MarimoBlog launch collection and editorial production plan
 
-## Non-negotiable launch target
+## Launch target: exactly 30 varied pieces
 
-Publish at least **30 substantial, original articles** before the first coordinated promotion push. Quizzes, polls, videos and other interactive pieces are additional formats; they do not count toward the 30-article minimum.
+MarimoBlog is an anime and entertainment discovery platform, not a feed of thirty text-heavy posts. The launch collection contains seven formats:
 
-Each article must have a clear thesis or reader benefit, original analysis, fact-checked claims, useful sources, internal links, a search title/description, and at least one relevant image or diagram where it genuinely improves understanding.
+| Format | Count |
+|---|---:|
+| In-depth articles and analysis | 10 |
+| Anime news and explainers | 5 |
+| Watchlists and recommendations | 4 |
+| Reviews and comparisons | 3 |
+| Character and universe profiles | 3 |
+| Timelines and watch-order guides | 2 |
+| Interactive quizzes and polls | 3 |
+| **Total** | **30** |
 
-## Article portfolio (30)
+Quizzes and polls count toward this revised 30-piece total. Each must be a complete, usable experience with answer explanations or a clear poll close/result state—not a placeholder card.
 
-### Analysis and storytelling (10)
-1. **Why Great Anime Power Systems Need Rules, Costs and Counters** — explain constraints, trade-offs and narrative tension; visual: original systems diagram.
-2. **The Anatomy of a Convincing Character Transformation** — motivation, pressure, choice and consequence; visual: four-stage editorial diagram.
-3. **How Foreshadowing Rewards Attentive Viewers** — setup, payoff and fair misdirection; visual: timeline.
-4. **When an Antagonist Becomes the Story's Strongest Argument** — competing values and moral conflict; visual: argument map.
-5. **Why Found-Family Stories Resonate Across Genres** — trust, belonging and earned relationships; visual: relationship map.
-6. **The Difference Between Mystery, Suspense and Surprise** — narrative mechanics with examples; visual: three-part comparison.
-7. **How a Fictional World Makes Its Politics Feel Real** — institutions, resources, incentives and consequences; visual: fictional governance map.
-8. **What Makes a Training Arc Feel Earned Rather Than Repetitive?** — measurable growth, setbacks and payoff; visual: progression chart.
-9. **Power Creep: When Escalation Helps a Story and When It Hurts** — stakes, consistency and character relevance; visual: escalation curve.
-10. **How Sound Design and Silence Change an Anime Scene** — pacing, atmosphere and emotional emphasis; visual: annotated sound-scene breakdown.
+## The 30-piece collection
 
-### Explainers and industry context (5)
-11. **How an Anime Episode Moves from Storyboard to Screen** — production stages and role definitions; visual: production pipeline.
-12. **What Animation Key Frames and In-Betweens Actually Do** — explain movement and timing; visual: original frame-sequence illustration.
-13. **Why Anime Release Schedules Change** — production realities, scheduling and verified announcements; visual: release-calendar explainer.
-14. **How Manga Adaptations Decide What to Keep, Change or Cut** — adaptation constraints; visual: adaptation comparison.
-15. **What Different Anime Production Roles Contribute** — director, animator, compositing, sound and more; visual: role map.
+### In-depth articles and analysis (10)
+1. **Why Great Anime Power Systems Need Rules, Costs and Counters** — constraints, trade-offs and narrative tension; original systems diagram.
+2. **The Anatomy of a Convincing Character Transformation** — motivation, pressure, choice and consequence; four-stage diagram.
+3. **How Foreshadowing Rewards Attentive Viewers** — setup, payoff and fair misdirection; spoiler-safe timeline.
+4. **When an Antagonist Becomes the Story's Strongest Argument** — competing values and moral conflict; argument map.
+5. **Why Found-Family Stories Resonate Across Genres** — trust, belonging and earned relationships; relationship map.
+6. **Mystery vs Suspense vs Surprise: Three Different Story Engines** — narrative mechanics; three-way comparison.
+7. **How a Fictional World Makes Its Politics Feel Real** — institutions, resources, incentives and consequences; governance map.
+8. **What Makes a Training Arc Feel Earned Rather Than Repetitive?** — measurable growth, setbacks and payoff; progression chart.
+9. **Power Creep: When Escalation Helps a Story and When It Hurts** — stakes, consistency and character relevance; escalation curve.
+10. **How Sound Design and Silence Change an Anime Scene** — pacing, atmosphere and emotional emphasis; original soundscape diagram.
 
-### Recommendations and watchlists (5)
-16. **A Beginner's Guide to Choosing Your First Anime** — match genre, length and tone to reader preferences; visual: decision tree.
-17. **Short Anime Series for Viewers Who Don't Want a 100-Episode Commitment** — curated with verified episode counts; visual: compact watchlist cards.
-18. **Anime for Fans of Mystery and Puzzle-Box Storytelling** — spoiler-light recommendations; visual: mystery moodboard.
-19. **Thoughtful Science-Fiction Anime for Big-Idea Viewers** — themes and viewing notes; visual: original science-fiction collage.
-20. **A Watchlist for People Who Love Strong Character Relationships** — explain why each recommendation fits; visual: relationship-theme grid.
+### Anime news and explainers (5)
+11. **Anime Industry Briefing: The Week's Verified Announcements** — recurring, date-stamped briefing with primary-source links.
+12. **How an Anime Episode Moves from Storyboard to Screen** — production stages; production pipeline.
+13. **Why Anime Release Schedules Change** — verified examples and production/scheduling context; release-calendar explainer.
+14. **How Manga Adaptations Decide What to Keep, Change or Cut** — adaptation constraints; comparison visual.
+15. **What Different Anime Production Roles Actually Do** — direction, animation, compositing, sound and more; role map.
 
-### Reviews and comparisons (4)
-21. **What Makes an Anime Adaptation Feel Complete?** — assess structure, pacing and ending; visual: review scorecard with transparent criteria.
-22. **Weekly Releases vs Binge Releases: Which Serves a Story Better?** — compare audience and narrative trade-offs; visual: side-by-side timeline.
-23. **Subtitles vs Dubs: A Practical Guide Without the Fan-War Noise** — accessibility, performances and personal preference; visual: neutral comparison chart.
-24. **How to Compare Two Anime Without Reducing Them to a Score** — criteria-based review method; visual: comparison matrix.
+News must be current when published, carry visible publication/update dates, cite primary sources and be rechecked immediately before publication. If no meaningful verified announcement exists, use a clearly labelled evergreen explainer rather than manufacturing news.
+
+### Watchlists and recommendations (4)
+16. **Short Anime Series for Viewers Who Don't Want a 100-Episode Commitment** — verified episode counts and spoiler-light notes.
+17. **Anime for Fans of Mystery and Puzzle-Box Storytelling** — spoiler-safe recommendations grouped by tone.
+18. **Thoughtful Science-Fiction Anime for Big-Idea Viewers** — themes, accessibility and viewing notes.
+19. **A Watchlist for People Who Love Strong Character Relationships** — explain why each recommendation fits.
+
+### Reviews and comparisons (3)
+20. **What Makes an Anime Adaptation Feel Complete?** — transparent criteria for structure, pacing and ending.
+21. **Weekly Releases vs Binge Releases: Which Serves a Story Better?** — audience and narrative trade-offs.
+22. **Subtitles vs Dubs: A Practical Guide Without the Fan-War Noise** — performance, accessibility and preference.
 
 ### Character and universe profiles (3)
-25. **How to Write a Character Profile That Goes Beyond a Biography** — goals, contradictions, relationships and turning points; visual: character dossier template.
-26. **How to Understand a Complex Fictional Faction or Organization** — purpose, hierarchy, incentives and conflicts; visual: faction map.
-27. **The Anatomy of a Memorable Mentor Figure** — teaching style, flaws and legacy; visual: mentor-student relationship map.
+23. **A Character Profile Beyond the Biography** — goals, contradictions, relationships and turning points.
+24. **How to Understand a Complex Fictional Faction or Organization** — purpose, hierarchy, incentives and conflicts.
+25. **The Anatomy of a Memorable Mentor Figure** — teaching style, flaws and legacy.
 
-### Timelines and practical guides (3)
-28. **How to Build a Spoiler-Safe Anime Watch Order** — distinguish release, chronological and recommended order; visual: branching timeline.
-29. **A Beginner's Guide to Reading Anime and Manga Credits** — roles, studios and source-material credits; visual: annotated credits card.
-30. **How to Keep Track of a Long-Running Series Without Losing the Plot** — recap, arc and character tracking; visual: reusable progress tracker.
+### Timelines and watch-order guides (2)
+26. **How to Build a Spoiler-Safe Anime Watch Order** — distinguish release, chronological and recommended order.
+27. **A Beginner's Guide to Anime/Manga Credits and Production Lineage** — studios, roles, source material and sequel relationships.
 
-## Additional non-article launch formats
+### Interactive quizzes and polls (3)
+28. **Can You Identify the Anime from Three Spoiler-Free Clues?** — clue-based quiz with answer explanations; no copyrighted frame grabs.
+29. **Story Sense: Character Motivation and Plot Logic Quiz** — scenario questions with explanations, not trivia-only guessing.
+30. **The Community Watch Debate: Which Story Element Matters Most?** — poll with a close date, result view and moderation-safe wording.
 
-These are extras and do not count toward the 30 articles:
-- 3 knowledge quizzes with answer explanations.
-- 3 reader polls with clear close dates.
-- 2 spoiler-safe watch-order visual guides.
-- 2 original explainer videos or Shorts scripts.
-- 1 weekly community discussion prompt series.
+## Separate platform experiences
 
-## Visual and reading rules
+These are product areas, not merely article categories:
+- **Discover:** curated collections, trending topics, new releases and recommendation paths.
+- **Visual knowledge:** original character relationship maps, timelines, story explainers and power-system diagrams.
+- **Media Hub:** official trailers, interviews, announcements and embeds hosted by their original platforms. No autoplay; load only after reader action.
+- **My Library:** account-free browser-local saves and export/import. No cloud sync or server-side reader profiles.
+- **Community:** discussions, fan theories, topic groups and reader contributions. This is a later phase after the content foundation; do not imply it is already live.
+- **Quizzes and polls:** accessible interactive experiences with explanations and result states.
 
-- Use a cover image after the headline/deck, never between headline and opening paragraph.
-- Insert inline images only at natural section boundaries where they add context.
-- Keep galleries together; do not scatter images between short paragraphs.
-- Use lazy-loaded, responsive images with descriptive alt text and optional captions.
-- Prefer original diagrams, commissioned/appropriately licensed images and official press assets whose reuse terms permit it.
-- Never assume an anime poster, screenshot, key visual, soundtrack or clip is free to reuse.
-- Avoid hotlinking unstable image sources. Keep attribution and license/provenance metadata with every asset.
-- Never use a decorative image if it interrupts the argument or slows mobile reading.
+## Editorial image system
 
-## Editorial verification
+### Cover image
+- One strong cover image appears after the headline/deck and before the introduction.
+- Store descriptive alt text, caption/credit, creator/source, license or permission basis and asset URL with the article.
+- Use consistent editorial crops and responsive image variants where supported.
+- Never use an anime screenshot, poster, key visual or fan-art image as a cover without documented rights.
 
-For every factual article:
-- Record primary sources first: official studio/publisher/platform announcements, credits, interviews and release pages.
-- Use reputable secondary sources for context, not as substitutes for primary evidence.
-- Verify dates, episode counts, names, credits, quotations and release details.
-- Mark opinion, interpretation and speculation clearly.
-- Do not invent sources, quotes, audience numbers or production details.
-- For time-sensitive news, show the publication/update date and re-check before publication.
-- Require human review of claims, evidence, image rights and spoilers before approval.
+### Section images and galleries
+- Insert section images only at meaningful transitions, never between sentences or as filler after every few paragraphs.
+- Use an image only when it explains a concept, provides useful atmosphere or supports the argument.
+- A long article may have zero, one or a small number of section images; relevance matters more than quota.
+- Keep comparison images in a single labelled gallery/grid with captions and alt text. Do not scatter gallery images through prose.
+
+### Performance, accessibility and rights
+- Informative images need meaningful alt text; decorative images use empty alt text.
+- Captions identify what is shown; credits/licensing are available to readers.
+- Lazy-load below-the-fold images; eager-load only the actual lead image when appropriate.
+- Set intrinsic dimensions or aspect ratio to prevent layout shift.
+- Use responsive image sizes, modern formats where supported, compression and sensible file-size budgets.
+- Keep mobile data use low; avoid huge originals and unstable third-party hotlinks.
+- No autoplay video, intrusive popup or interstitial.
+- Prefer original diagrams, commissioned/appropriately licensed assets, public-domain material and official press assets whose terms permit the intended reuse.
+- Preserve a per-asset provenance/rights record. If rights are unclear, do not publish.
+
+## Editorial verification and workflow
+
+For every factual item:
+1. Record the thesis, target reader, content format, spoiler level and intended visual treatment.
+2. Capture primary sources first: official studio/publisher/platform announcements, credits, interviews and release pages.
+3. Use reputable secondary sources for context, not as substitutes for primary evidence.
+4. Verify dates, episode counts, names, credits, quotations and release details.
+5. Separate documented facts, interpretation and speculation.
+6. Attach evidence to claims and record image rights/provenance.
+7. Check internal links, SEO title/description, mobile layout, alt text and performance.
+8. Require human editorial review before approval and publishing.
+9. Re-check time-sensitive news immediately before publication.
+
+A title, card or outline is not a completed piece. Completion means researched/written, assets rights-checked, rendered, reviewed and ready for an explicitly approved publication action.
+
+## Social distribution
+
+Prepare a weekly reviewable content pack from approved articles: X post/thread, Reddit discussion draft tailored to community rules, Telegram and Discord updates, Instagram caption/carousel outline, and YouTube Shorts script. Draft only. Do not auto-post, spam communities or generate WhatsApp distribution.
 
 ## Reader experience and infrastructure
 
-- Public articles remain readable without accounts.
-- Browser-local library saves article and external media links without server-side reader profiles.
+- Public reading and discovery work without accounts.
+- Browser-local My Library saves links without a reader database or login system.
 - Media Hub uses official provider embeds only; provider login, subscription and regional restrictions remain in force.
-- Third-party embeds load only after a reader chooses to play/load them, to avoid silently sending data to providers on page load.
-- No mandatory reader accounts, cloud library sync or paid infrastructure for personal convenience.
-- Keep social distribution as a weekly draft pack for X, Reddit, Telegram, Discord, Instagram and YouTube; WhatsApp remains excluded.
+- Third-party embeds load only after the reader chooses to load them.
+- Build mobile-first, accessible, fast pages with progressive enhancement.
+- Ads must not break reading: no popups, autoplay, sticky overlays that cover text or deceptive placements.
+- Monetization must be labelled and must not influence editorial ratings or recommendations.
+- Communities and richer personalization follow only after the 30-piece content foundation and a moderation plan are ready.
