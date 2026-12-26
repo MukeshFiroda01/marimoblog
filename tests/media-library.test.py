@@ -19,6 +19,16 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn("Import library",page)
         self.assertNotIn("fetch(",page)
         self.assertNotRegex(page,re.compile(r"/api/(?:login|auth|account)",re.I))
+    def test_public_article_view_loads_the_safe_editorial_image_renderer(self):
+        page=(ROOT/"index.html").read_text()
+        renderer=(ROOT/"article-images.js").read_text()
+        self.assertIn('src="article-images.js"',page)
+        self.assertIn("NX_articleImages(a.body)",page)
+        self.assertIn("url.protocol !== \"https:\"",renderer)
+        self.assertIn('class="article-cover"',renderer)
+        self.assertIn('class="article-gallery"',renderer)
+        self.assertIn('loading="lazy"',renderer)
+        self.assertIn('referrerpolicy="no-referrer"',renderer)
     def test_navigation_links_are_present(self):
         page=(ROOT/"index.html").read_text()
         self.assertIn('href="media/"',page)
