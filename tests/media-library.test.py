@@ -1,0 +1,25 @@
+import pathlib, re, unittest
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "site"
+class MediaHubTests(unittest.TestCase):
+    def test_media_hub_uses_official_provider_hosts_only(self):
+        page=(ROOT/"media"/"index.html").read_text()
+        for host in ("youtube-nocookie.com/embed/","open.spotify.com/embed","w.soundcloud.com/player/","player.twitch.tv/"):
+            self.assertIn(host,page)
+        self.assertIn("function safeEmbed",page)
+        self.assertIn("frame.src=src",page)
+    def test_media_hub_rejects_arbitrary_iframe_urls(self):
+        page=(ROOT/"media"/"index.html").read_text()
+        self.assertIn("if(!src)",page)
+        self.assertIn("That URL is not supported",page)
+        self.assertIn("referrerPolicy='strict-origin-when-cross-origin'",page)
+    def test_local_library_has_no_auth_or_api_dependency(self):
+        page=(ROOT/"library"/"index.html").read_text()
+        self.assertIn("localStorage",page)
+        self.assertIn("marimoblog-library.json",page)
+        self.assertIn("Import library",page)
+        self.assertNotRegex(page,re.compile(r"fetch\\s*\\(|/api/(?:login|auth|account)",re.I))
+    def test_navigation_links_are_present(self):
+        page=(ROOT/"index.html").read_text()
+        self.assertIn('href="#/media"',page)
+        self.assertIn('href="#/library"',page)
+if __name__=="__main__": unittest.main()
