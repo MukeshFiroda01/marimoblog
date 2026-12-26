@@ -1,3 +1,7 @@
+visual_assets:
+  - path: "site/assets/editorial/railgun-f-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
 title: "A Certain Scientific Railgun F Reveals Its Title and New Teaser"
 kind: News
@@ -9,6 +13,8 @@ seo_description: "A Certain Scientific Railgun's fourth season is officially tit
 ---
 
 # A Certain Scientific Railgun F Reveals Its Title and New Teaser
+
+![cover: An original electric-blue arc across a futuristic city skyline, representing the Railgun F season-four announcement.](assets/editorial/railgun-f-cover.svg "Original MarimoBlog artwork · Created in-house · No franchise character imagery")
 
 The fourth season of *A Certain Scientific Railgun* now has an official title: **A Certain Scientific Railgun F**. The Toaru Project released a new special video on December 25, confirming the name and showing the four familiar leads—Mikoto Misaka, Kuroko Shirai, Kazari Uiharu and Ruiko Saten—while the production remains in progress.
 
