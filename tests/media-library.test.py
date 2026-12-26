@@ -25,6 +25,8 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn('src="article-images.js"',page)
         self.assertIn("NX_articleImages(a.body)",page)
         self.assertIn("url.protocol !== \"https:\"",renderer)
+        self.assertIn('match[2].startsWith("assets/")',renderer)
+        self.assertIn('url.pathname.includes("/assets/")',renderer)
         self.assertIn('class="article-cover"',renderer)
         self.assertIn('class="article-gallery"',renderer)
         self.assertIn('loading="lazy"',renderer)
