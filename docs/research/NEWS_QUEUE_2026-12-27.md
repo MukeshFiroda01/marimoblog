@@ -152,3 +152,39 @@ Secondary lead: https://www.telegraphindia.com/entertainment/crunchyroll-partner
 - Confirm dates, cast, staff, platform, territory and rights immediately before publication.
 - Do not use third-party anime screenshots, posters, key visuals or fan art without permission. Use original diagrams/visuals or explicitly permitted official embeds.
 - Add a correction note if a date, platform, territory or cast detail changes.
+
+
+---
+
+## Priority A — A Certain Scientific Railgun F receives its official Season 4 title
+
+**Proposed headline:** *A Certain Scientific Railgun F Reveals Its Title and New Teaser*
+
+**Format:** Major franchise news / production update.  
+**Why it is worth covering:** The fourth season has been anticipated since its earlier production announcement, and the December 25 title/teaser reveal gives fans a concrete update. The franchise has an established international audience, and the official video provides unusually clear primary-source credits.
+
+### Confirmed facts
+
+- The official Toaru Project channel released a new Season 4 video on Dec. 25, 2026, identifying the title as `A Certain Scientific Railgun F`.
+- The official video lists Tatsuyuki Nagai as director and J.C.STAFF as animation production.
+- It lists Rina Sato (Mikoto Misaka), Satomi Arai (Kuroko Shirai), Aki Toyosaki (Kazari Uiharu) and Kanae Ito (Ruiko Saten).
+- MANTANWEB independently confirms the fourth-season title, teaser, director, studio and four cast members.
+- The announcement does not provide a premiere date, broadcaster, international streaming service or Indian territory availability.
+- The teaser uses “Prison Break” imagery/wording, but the inspected official material does not confirm the complete manga arc adaptation. Do not label an arc as confirmed.
+- The official video references a 40-million-copy milestone for the broader Toaru series; do not attribute that figure to the Railgun manga alone.
+
+### Sources
+
+1. Primary — Toaru Project official YouTube video, Dec. 25, 2026: https://www.youtube.com/watch?v=kRGDcGKZxek
+2. Independent Japanese reporting — MANTANWEB, Dec. 26, 2026: https://en.mantan-web.jp/e_article/20261225dog00m200077000a.html
+3. English-language coverage — Crunchyroll News, Dec. 25, 2026: https://www.crunchyroll.com/news/latest/2026/12/25/a-certain-scientific-railgun-gun-f-season-4-anime-special-title-video
+4. Independent English cross-check — Anime Corner, Dec. 25, 2026: https://animecorner.me/a-certain-scientific-railgun-season-4-reveals-f-title-and-teaser-trailer/
+
+### Editorial checks before publish
+
+- Recheck the official Toaru Project channel for date, cast and production updates.
+- Do not infer the meaning of “F”, a premiere date, or an international/India streaming deal.
+- Avoid using promotional stills or character art without rights; the in-house abstract electric-city cover is original.
+- Clearly distinguish the teaser's “Prison Break” wording from a formally confirmed arc adaptation.
+
+**Status:** Primary video and independent Japanese/English reporting checked; no date or territory confirmation found in the inspected sources.
