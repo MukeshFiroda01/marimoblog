@@ -114,6 +114,16 @@ async function bridgeSuite(){
   [s,j]=await bridgeCall(x.call,{action:'list_articles'},'nonce-bridge-test-0003');ok(s===200&&j.some(a=>a.id===id),'Studio can list public articles');
   [s,j]=await bridgeCall(x.call,{action:'overview'},'nonce-bridge-test-0004');ok(s===200&&j.articles===2,'Studio overview reads public counts');
   [s]=await bridgeCall(x.call,{action:'list_poll'},'nonce-bridge-test-0005');ok(s===200,'Studio can read public poll');
+  const concurrentDraft='a4e7c5a1-6b3f-4f2a-9c8d-223456789abc',beforeCount=Number(x.db.prepare('SELECT count(*) n FROM articles').get().n);
+  const attempts=await Promise.all(Array.from({length:8},(_,i)=>bridgeCall(x.call,{action:'upsert_article',draft_id:concurrentDraft,kind:'News',title:'Concurrent fixture '+i,body:'All retries must converge on one public row.'},'nonce-concurrent-bridge-'+String(i).padStart(4,'0'))));
+  const ids=attempts.map(r=>r[1]?.id);
+  ok(attempts.every(r=>r[0]===200)&&new Set(ids).size===1,'concurrent publish retries converge on one public article id');
+  ok(Number(x.db.prepare('SELECT count(*) n FROM articles').get().n)===beforeCount+1,'concurrent retries create exactly one public row');
+  const importedDraft='b4e7c5a1-6b3f-4f2a-9c8d-323456789abc';
+  [s,j]=await bridgeCall(x.call,{action:'upsert_article',draft_id:importedDraft,id:1,kind:'Analysis',title:'Imported and revised',body:'An existing public article can be safely revised from Studio.'},'nonce-imported-article-0001');
+  ok(s===200&&j.id===1,'Studio can revise an existing public article');
+  [s,j]=await bridgeCall(x.call,{action:'upsert_article',draft_id:'c4e7c5a1-6b3f-4f2a-9c8d-423456789abc',id:1,kind:'News',title:'Collision attempt',body:'Must not steal another draft mapping.'},'nonce-imported-collision-0001');
+  ok(s===409,'a different Studio draft cannot claim an already-linked public article');
   const raw=JSON.stringify({action:'list_articles'}),nonce='nonce-bridge-replay-0001',ts=String(Math.floor(Date.now()/1000)),sig=await signStudio(raw,nonce,ts);
   [s]=await x.call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':ts,'X-Studio-Nonce':nonce,'X-Studio-Signature':sig},raw);ok(s===200,'first signed nonce accepted');
   [s]=await x.call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':ts,'X-Studio-Nonce':nonce,'X-Studio-Signature':sig},raw);ok(s===401,'replayed nonce rejected');
