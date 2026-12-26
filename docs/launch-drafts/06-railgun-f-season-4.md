@@ -1,8 +1,3 @@
-visual_assets:
-  - path: "site/assets/editorial/railgun-f-cover.svg"
-    role: "cover"
-    rights: "Original MarimoBlog vector artwork"
----
 title: "A Certain Scientific Railgun F Reveals Its Title and New Teaser"
 kind: News
 slug: a-certain-scientific-railgun-f-season-4-title-teaser
@@ -10,6 +5,10 @@ status: draft
 updated: 2026-12-27
 seo_title: "A Certain Scientific Railgun F: Season 4 Title and Teaser"
 seo_description: "A Certain Scientific Railgun's fourth season is officially titled Railgun F. The new teaser confirms returning director Tatsuyuki Nagai, J.C.STAFF and four returning cast members; no premiere date is announced."
+visual_assets:
+  - path: "site/assets/editorial/railgun-f-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
 
 # A Certain Scientific Railgun F Reveals Its Title and New Teaser
