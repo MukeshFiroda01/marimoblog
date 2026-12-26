@@ -6,7 +6,13 @@ status: draft
 updated: 2026-12-27
 seo_title: "Crunchyroll Manga India Adds 60+ Titles in December 2026"
 seo_description: "Crunchyroll Manga's December 7 India expansion added 60+ titles from Kodansha, Square Enix and VIZ, including One Piece, Jujutsu Kaisen, Naruto and Attack on Titan."
+visual_assets:
+  - path: "site/assets/editorial/crunchyroll-manga-india-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
+
+![cover: An original open-book illustration with a 60-plus callout for the Indian manga catalogue expansion.](assets/editorial/crunchyroll-manga-india-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
 
 # Crunchyroll Manga Adds 60+ Titles in India, Including One Piece and Jujutsu Kaisen
 
