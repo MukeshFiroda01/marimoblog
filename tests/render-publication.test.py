@@ -36,6 +36,9 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertNotIn("<script>alert(1)</script>", page)
             self.assertIn("First paragraph", page)
             self.assertIn("Second paragraph &amp; context.", page)
+            self.assertIn("config.js", page)
+            self.assertIn("/api/analytics/pageview", page)
+            self.assertIn("content_id:17", page)
 
             sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://example.test/marimoblog/articles/17/", sitemap)
