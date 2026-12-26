@@ -90,4 +90,37 @@ async function suite(name,repo){
   console.log('  D1 queries per request  comment POST:',await cnt(()=>m2.call('POST','/api/articles/1/comments',{name:'a',text:'b'},{'CF-Connecting-IP':'20.0.0.1'})),'| vote POST:',await cnt(()=>m2.call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'20.0.0.2'})),'| GET comments:',await cnt(()=>m2.call('GET','/api/articles/1/comments')),'| GET poll:',await cnt(()=>m2.call('GET','/api/poll')));
 }
 await suite('worker/worker.js',REPO);
+
+// Signed Studio bridge: authentication, replay protection, idempotent publishing and public reads.
+async function sha256hex(value){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function signStudio(raw,nonce,timestamp,secret='bridge-test-secret'){
+  const digest=await sha256hex(raw),message=`${timestamp}.${nonce}.POST./api/studio/bridge.${digest}`;
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(message)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function bridgeCall(call,action,nonce,timestamp=Math.floor(Date.now()/1000),secret='bridge-test-secret'){
+  const raw=JSON.stringify(action),signature=await signStudio(raw,nonce,String(timestamp),secret);
+  return call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':String(timestamp),'X-Studio-Nonce':nonce,'X-Studio-Signature':signature},raw);
+}
+async function bridgeSuite(){
+  console.log('\\n== signed Studio bridge');
+  const x=await mk(REPO,{STUDIO_BRIDGE_SECRET:'bridge-test-secret'});let s,j;
+  const draftId='d4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  [s,j]=await bridgeCall(x.call,{action:'upsert_article',draft_id:draftId,kind:'News',title:'Bridge fixture',body:'Published through the signed Studio bridge.'},'nonce-bridge-test-0001');
+  ok(s===200&&j.id===2,'first publish creates a public article');const id=j.id;
+  [s,j]=await bridgeCall(x.call,{action:'upsert_article',draft_id:draftId,kind:'News',title:'Bridge fixture revised',body:'Retry must update the same public article.'},'nonce-bridge-test-0002');
+  ok(s===200&&j.id===id,'retry with fresh nonce reuses the same public article id');
+  [s,j]=await x.call('GET','/api/articles/'+id);ok(s===200&&j.title==='Bridge fixture revised','public article detail returns latest content');
+  [s,j]=await bridgeCall(x.call,{action:'list_articles'},'nonce-bridge-test-0003');ok(s===200&&j.some(a=>a.id===id),'Studio can list public articles');
+  [s,j]=await bridgeCall(x.call,{action:'overview'},'nonce-bridge-test-0004');ok(s===200&&j.articles===2,'Studio overview reads public counts');
+  [s]=await bridgeCall(x.call,{action:'list_poll'},'nonce-bridge-test-0005');ok(s===200,'Studio can read public poll');
+  const raw=JSON.stringify({action:'list_articles'}),nonce='nonce-bridge-replay-0001',ts=String(Math.floor(Date.now()/1000)),sig=await signStudio(raw,nonce,ts);
+  [s]=await x.call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':ts,'X-Studio-Nonce':nonce,'X-Studio-Signature':sig},raw);ok(s===200,'first signed nonce accepted');
+  [s]=await x.call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':ts,'X-Studio-Nonce':nonce,'X-Studio-Signature':sig},raw);ok(s===401,'replayed nonce rejected');
+  [s]=await bridgeCall(x.call,{action:'list_articles'},'nonce-bridge-old-0001',Math.floor(Date.now()/1000)-600);ok(s===401,'stale timestamp rejected');
+  [s]=await x.call('POST','/api/studio/bridge',null,{'X-Studio-Timestamp':ts,'X-Studio-Nonce':'nonce-bridge-bad-0001','X-Studio-Signature':'0'.repeat(64)},raw);ok(s===401,'invalid signature rejected');
+  const y=await mk(REPO);[s]=await bridgeCall(y.call,{action:'list_articles'},'nonce-bridge-no-secret-0001');ok(s===503,'bridge unavailable without configured secret');
+}
+await bridgeSuite();
+
 console.log('\nworker tests: pass',pass,'fail',fail);process.exit(fail?1:0);
