@@ -296,3 +296,10 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Combined with the first nine profiles, the known Workers/D1/Pages/zones/KV/Queues inventory now covers all 11 authenticated connections.
 - MarimoBlog's listed resources remain concentrated in the Primary and Second account profiles; no additional free infrastructure was discovered in profiles 3–11.
 - Detailed inventory: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 14.
+
+
+## 21. Public Worker/D1 binding separation verified — 2026-12-27
+
+- Production `marimoblog-api` binds to public production D1; staging `marimoblog-api-staging` binds to public staging D1.
+- Expected secret binding names were confirmed without reading values. No bindings, secrets or Worker settings were changed.
+- Detailed IDs, origin allowlists and compatibility dates are recorded in integration audit section 15.
