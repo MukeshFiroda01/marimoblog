@@ -1,0 +1,50 @@
+window.NX_articleImages = function(body) {
+  const blocks = String(body || "").trim().split(/\n\s*\n/);
+  const parsed = blocks.map(function(block) {
+    const match = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"([^"]*)")?\)$/.exec(block.trim());
+    if (!match) return null;
+    let url;
+    try { url = new URL(match[2]); } catch (error) { return null; }
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    const mode = /^(cover|gallery):\s*/i.exec(match[1]);
+    return {
+      mode: mode ? mode[1].toLowerCase() : "figure",
+      alt: mode ? match[1].slice(mode[0].length) : match[1],
+      url: url.href,
+      caption: match[3] || ""
+    };
+  });
+  const escape = function(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function(char) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+    });
+  };
+  let cover = "";
+  let output = "";
+  for (let index = 0; index < blocks.length;) {
+    const item = parsed[index];
+    if (item && item.mode === "cover" && !cover) {
+      cover = '<img class="article-cover" src="' + escape(item.url) + '" alt="' + escape(item.alt) + '" fetchpriority="high" decoding="async">';
+      index += 1;
+      continue;
+    }
+    if (item && item.mode === "gallery") {
+      const group = [];
+      while (index < blocks.length && parsed[index] && parsed[index].mode === "gallery") group.push(parsed[index++]);
+      output += '<div class="article-gallery" role="group" aria-label="Image gallery">' + group.map(function(image) {
+        return '<figure class="article-figure"><img src="' + escape(image.url) + '" alt="' + escape(image.alt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
+          (image.caption ? "<figcaption>" + escape(image.caption) + "</figcaption>" : "") + "</figure>";
+      }).join("") + "</div>";
+      continue;
+    }
+    if (item && item.mode === "figure") {
+      output += '<figure class="article-figure"><img src="' + escape(item.url) + '" alt="' + escape(item.alt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
+        (item.caption ? "<figcaption>" + escape(item.caption) + "</figcaption>" : "") + "</figure>";
+      index += 1;
+      continue;
+    }
+    output += "<p>" + escape(blocks[index]) + "</p>";
+    index += 1;
+  }
+  return {cover: cover, body: output};
+};
