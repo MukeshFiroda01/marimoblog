@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">How foreshadowing rewards attentive viewers</title>
+<desc id="desc">A sequence of small illuminated points across a dark field connects into a larger pattern.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111c2b"/><stop offset="1" stop-color="#2c3c49"/></linearGradient>
+  <linearGradient id="line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b77b3e"/><stop offset="1" stop-color="#f0d7a5"/></linearGradient>
+</defs>
+<rect width="1200" height="675" rx="34" fill="url(#bg)"/>
+<g fill="none" stroke="#64727a" stroke-width="2" opacity=".35">
+  <path d="M110 480 L270 390 L420 430 L580 275 L740 335 L900 180 L1080 230"/>
+  <path d="M110 480 L270 390 L420 430 L580 275 L740 335 L900 180 L1080 230" stroke-dasharray="8 16"/>
+</g>
+<path d="M110 480 L270 390 L420 430 L580 275 L740 335 L900 180 L1080 230" fill="none" stroke="url(#line)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#f0d7a5">
+  <circle cx="110" cy="480" r="15"/><circle cx="270" cy="390" r="11"/><circle cx="420" cy="430" r="18"/><circle cx="580" cy="275" r="12"/><circle cx="740" cy="335" r="16"/><circle cx="900" cy="180" r="13"/><circle cx="1080" cy="230" r="26"/>
+</g>
+<g fill="#f4eee3" font-family="Arial, sans-serif" font-size="24" letter-spacing="4">
+  <text x="82" y="555">DETAIL</text><text x="495" y="220">PATTERN</text><text x="930" y="125">PAYOFF</text>
+</g>
+<circle cx="1080" cy="230" r="62" fill="none" stroke="#f0d7a5" stroke-width="3" opacity=".55"/>
+</svg>
