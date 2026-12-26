@@ -312,3 +312,14 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - The draft distinguishes Japan's Fuji TV broadcast from the official North America announcement and does not claim an India streaming deal or worldwide simulcast.
 - Added an original abstract orbital SVG cover; checked frontmatter, image reference, alt text, rights metadata and absence of scripts/external image references.
 - Updated the news research queue and 30-piece launch tracker. Current researched/written draft count is seven: one analysis, five news reports and one seasonal guide. All remain unpublished.
+
+
+## 12. Performance, image-safety and editorial-count follow-up — 2026-12-27
+
+- Added `tests/article-image-security.test.py` and wired it into `site-quality.yml`. It checks credential-bearing HTTPS URLs, path traversal, HTTP, JavaScript and data URLs, plus HTML injection attempts in image alt text/captions. Latest push workflow run `52013491152` completed successfully; all site-quality steps passed, including the new test.
+- Corrected the launch editorial plan count: seven current drafts = one analysis, five news reports and one seasonal guide; 23 of the 30 launch pieces remain. All seven are unpublished and require human editorial review.
+- Reviewed the supplied ZIP: it is historical commit `8d8f885ce9a8aa016855b5d8f52a097fc73749cf` from 2026-11-21, not the current PR #6 branch. It must not overwrite newer source.
+- Added a source-backed performance/cost audit in PR #8. Static delivery already uses GitHub Pages; current public flows have no live AI-reply endpoint; existing browser/Worker/build caches are in place; generic daily per-user limits are not appropriate for anonymous readers.
+- Added PR #7 query-plan regression tests. SQLite `EXPLAIN QUERY PLAN` confirms the existing `comments_by_article(article_id)` index serves descending cursor pagination without a temporary sort in both fresh and legacy schemas. A proposed composite index was removed as redundant. Worker quality run `52013381438` passed.
+- The Worker already uses D1 `batch()` for multi-row poll option operations and related article/comment deletion. No speculative indexes or daily quotas were added.
+- No D1 migration, Worker deployment, PR merge, secret change, production write, research activation or publishing occurred.
