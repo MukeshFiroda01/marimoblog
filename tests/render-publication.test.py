@@ -34,7 +34,7 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn('type="application/ld+json"', page)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
             self.assertNotIn("<script>alert(1)</script>", page)
-            self.assertIn("First paragraph", page)
+            self.assertIn("First paragraph", page)\n            self.assertIn("Save to My Library", page)\n            self.assertIn("../../save-article.js", page)
             self.assertIn("Second paragraph &amp; context.", page)
             self.assertIn('<figure class="article-figure"><img src="https://images.example.test/city.jpg"', page)
             self.assertIn('loading="lazy" decoding="async"', page)
