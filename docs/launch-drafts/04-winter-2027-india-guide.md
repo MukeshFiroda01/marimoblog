@@ -6,7 +6,13 @@ status: draft
 updated: 2026-12-27
 seo_title: "Winter 2027 Anime in India: Confirmed Crunchyroll Titles"
 seo_description: "A region-aware Winter 2027 anime guide based on Crunchyroll's official title-by-title availability list, separating India-confirmed titles from titles whose territories do not name India."
+visual_assets:
+  - path: "site/assets/editorial/winter-2027-india-cover.svg"
+    role: "cover"
+    rights: "Original MarimoBlog vector artwork"
 ---
+
+![cover: A warm editorial calendar with seasonal cards, highlighting the Winter 2027 India watchlist.](assets/editorial/winter-2027-india-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
 
 # Winter 2027 Anime in India: What Crunchyroll's Official Territory List Actually Confirms
 
