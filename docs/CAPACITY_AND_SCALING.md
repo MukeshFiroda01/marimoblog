@@ -1,0 +1,65 @@
+# MarimoBlog capacity and scaling notes
+
+## What actually serves a reader
+
+The public MarimoBlog site is primarily static content hosted on GitHub Pages. HTML, CSS, JavaScript, generated article pages and static data are served without invoking the Cloudflare API for every asset request. The Cloudflare Worker and D1 handle dynamic features such as comments, votes, publishing/bridge actions and privacy-first analytics. This separation is important: static reading should continue even if a dynamic API quota is reached.
+
+The exact live capacity is not currently benchmarked. The figures below are planning estimates from published free-tier quotas, not a load-test result or a guaranteed service-level commitment.
+
+## Published free-tier constraints
+
+- GitHub Pages has a **soft bandwidth limit of 100 GB/month** and a 1 GB published-site size limit. GitHub can rate-limit or contact the owner if usage exceeds its quotas. Official limits: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+- Cloudflare Workers Free currently includes **100,000 Worker requests/day** across the account, with 10 ms CPU time per invocation. Official limits: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare D1 Free currently includes **5 million rows read/day**, **100,000 rows written/day**, and 5 GB total storage across the account. Official pricing: https://developers.cloudflare.com/d1/platform/pricing/
+- Cloudflare enforces D1 daily row limits; exceeding them can cause further D1 queries to fail until the daily reset. Details: https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/
+
+These quotas are account-wide and may be shared with other projects or Workers. Re-check official documentation before relying on them because provider limits can change.
+
+## A realistic planning range for daily readers
+
+GitHub Pages bandwidth is likely to be the first practical constraint for a media-rich site if images are stored in the Pages repository. The formula is:
+
+daily sessions ≈ (100 GB ÷ 30) ÷ average transferred GB per session
+
+Illustrative scenarios, assuming the full 100 GB soft monthly quota is available to MarimoBlog:
+
+| Average transfer per visit/session | Approx. sessions/day at 100 GB/month |
+|---:|---:|
+| 0.5 MB | 6,600 |
+| 1 MB | 3,300 |
+| 2 MB | 1,650 |
+| 3 MB | 1,100 |
+| 5 MB | 660 |
+
+These are arithmetic ceilings before safety margin, crawlers, repeat visits, failed requests, shared account traffic or provider enforcement. A session is not the same as a unique person; a person may visit more than once per day.
+
+For a first launch with optimized images, a reasonable conservative planning target is **about 1,000 daily sessions**, with **1,000–3,000/day as a possible operating range** only if average transfer is kept low and real usage confirms it. Do not advertise this as a guaranteed capacity. Large cover images and galleries can reduce it sharply.
+
+## Dynamic API capacity is a separate ceiling
+
+The Worker Free quota is 100,000 requests/day. If an average session triggers:
+- 1 Worker request: theoretical ceiling 100,000 sessions/day;
+- 2 Worker requests: 50,000 sessions/day;
+- 4 Worker requests: 25,000 sessions/day.
+
+These are request-count ceilings only, not safe user forecasts. Analytics pageviews, comments, votes, article reads, rate-limit checks and other dynamic actions all consume requests and/or D1 operations. A session with several pageviews can produce more than one analytics event. The current implementation must be measured to determine the actual requests and D1 rows consumed per session.
+
+D1 Free's 100,000 row writes/day can also constrain analytics and interactions before the Worker request quota is exhausted. The exact pageview-to-row ratio depends on the SQL statements and indexes in the deployed revision. D1 reads can also become a bottleneck if queries scan large tables or rate-limit history without efficient indexes.
+
+When a dynamic quota is exhausted, comments, votes, analytics or other API-backed actions may fail until reset. Static pages should remain readable if they are served from GitHub Pages and do not require the API for rendering.
+
+## Required safeguards before growth promotion
+
+1. Keep the first-party static reading path independent of the API.
+2. Compress images; use responsive variants and modern formats; set dimensions/aspect ratios; lazy-load below-fold images.
+3. Avoid serving full-resolution gallery originals to mobile by default.
+4. Cache public, read-only API responses where correctness permits; never cache private/admin or user-submitted write responses.
+5. Ensure pageview analytics is sampled or rate-limited safely if D1 write usage becomes material; preserve the privacy notice and do not collect raw IP addresses.
+6. Add/verify pagination and indexes for comments, analytics and other growing tables; avoid unbounded full-table scans.
+7. Monitor Worker requests, CPU errors, D1 rows read/written, GitHub Pages bandwidth and actual transfer per session.
+8. Run staged load tests against an isolated environment before any major promotion campaign. Do not load-test production without explicit approval.
+9. If sustained traffic outgrows GitHub Pages' soft bandwidth limit, move static delivery to a suitable CDN/static hosting platform before adding a paid database or user-account system.
+
+## Bottom line
+
+MarimoBlog is not limited to 100,000 readers/day. The 100,000 figure is the Cloudflare Worker request quota, not the static site's visitor cap. With the current free GitHub Pages + Worker + D1 design, plan around roughly **1,000 daily sessions initially** and validate toward **3,000/day** through image optimization and real measurements. Higher traffic may be possible, but the site needs measured bandwidth, API-request and D1-usage data before making a reliable claim.
