@@ -3,7 +3,6 @@ create table if not exists comments(id integer primary key, article_id integer, 
 create table if not exists poll(option text primary key, votes integer default 0);
 create table if not exists hits(ip text, what text, t integer);
 create index if not exists comments_by_article on comments(article_id);
-create index if not exists comments_by_article_id_desc on comments(article_id, id desc);
 create index if not exists articles_by_anime on articles(anime_id);
 create index if not exists hits_by_ip on hits(ip, what, t);
 CREATE TABLE IF NOT EXISTS page_views (
