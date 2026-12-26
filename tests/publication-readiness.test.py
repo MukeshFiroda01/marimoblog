@@ -48,7 +48,7 @@ for page in PAGES:
 
 if 'property="og:title"' not in index or 'name="robots"' not in index:
     raise SystemExit("Homepage social/robots metadata is missing.")
-if 'href="articles/\${a.id}/"' not in index or "h.href='articles/'+arts[0].id+'/'" not in index:
+if 'href="articles/${a.id}/"' not in index or "h.href='articles/'+arts[0].id+'/'" not in index:
     raise SystemExit("Article discovery links must point to crawlable static article pages.")
 
 print(f"Publication readiness checks passed: {len(PAGES)} pages, {len(urls)} sitemap URLs.")
