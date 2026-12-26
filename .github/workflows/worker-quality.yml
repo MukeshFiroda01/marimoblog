@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'worker/**'
-      - 'tests/worker.test.mjs'
+      - 'tests/worker.test.mjs'\n      - 'tests/site-admin.test.mjs'\n      - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
   push:
     branches: [main]
@@ -22,4 +22,4 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression and bridge tests
-        run: node --test tests/worker.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs
