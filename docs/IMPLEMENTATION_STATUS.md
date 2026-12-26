@@ -240,3 +240,15 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Checked all four SVGs for balanced element tags, absence of scripts and absence of external image references; all passed.
 - Checked each draft's cover path resolves to an existing asset and that alt text/rights notes are present; all four passed.
 - These are original editorial graphics, not copied anime key art, posters, manga covers or character likenesses. They are on the PR #6 feature branch and are not deployed to the live site.
+
+
+## 15. Public/Studio integration audit update — 2026-12-27
+
+- Reconciled PR #5's browser pageview sender into PR #6 because both sibling PRs changed the same article renderer, SPA shell and privacy page. PR #6 now contains SPA tracking, generated static-article tracking, the privacy disclosure and a dedicated contract test.
+- Added `tests/pageview-tracking.test.py` and wired it into PR #6 CI. Source-level contract checks passed; latest PR #6 CI run `52010738892` was queued at the time of the audit. New head before this status-register commit: `35e8abd7505edeb77c17d298f782e37df5ba78d5`.
+- PR #5 remains an open sibling draft; do not merge it separately after PR #6 absorbs its sender. PR #4 is still required for the analytics API and D1 schema.
+- Read-only Cloudflare inspection reconfirmed no `page_views` table in public production or staging. PR #4's migration has not been applied.
+- Studio PR #13–#21 overlap heavily and are not independent merge steps. PR #23 is the consolidated candidate; PR #25 and #26 and #53 are stacked on PR #23. PR #23, #25 and #53 have successful CI; PR #26 lacks current-head CI. PR #54's CI-trigger repair has successful CI but remains unmerged.
+- Studio staging is provisioned with the research/duplicate-discovery schema and a deployed durable-discovery Worker, but its master/research/publishing controls are all OFF; all four seeded sources are inactive; research items, clusters and duplicate candidates are zero; scan state is idle at generation 0.
+- Studio production remains on the older PR #10 Worker and base schema, without research-ledger tables. No production research automation is active.
+- Full branch graph, exact run IDs, resource state and safe integration sequence: `docs/INTEGRATION_AUDIT_2026-12-27.md`, section 11.
