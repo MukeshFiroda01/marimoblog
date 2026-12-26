@@ -4,6 +4,7 @@ on:
     paths:
       - 'worker/**'
       - 'tests/worker.test.mjs'
+      - 'tests/query-performance.test.mjs'
       - 'tests/site-admin.test.mjs'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
@@ -26,4 +27,4 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/query-performance.test.mjs
