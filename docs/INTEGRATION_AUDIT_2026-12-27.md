@@ -158,3 +158,17 @@ A further source-level comparison confirms the integration gap:
 - The currently deployed public production Worker source and public staging Worker source both lack that route and lack any `page_views` reference.
 - Neither public production nor staging D1 contains a `page_views` table.
 - Therefore PR #5's sender must not be treated as functional against either currently deployed API. The matching PR #4 Worker code and D1 migration are both prerequisites; the two PRs need a tested combined integration before release.
+
+
+## 10. Public article route — source-level diagnosis against deployed main
+
+A comparison of the deployed `main` source with the production D1 and latest Pages workflow narrows the reported “Articles” problem:
+
+- The latest inspected `update-site` run on `main` was successful: run `52008542969`, commit `af5a9e343973050e72fb4d01bc801712f04e105d`, completed Dec. 26, 2026 at 21:06 UTC. It ran `scripts/build_data.py`, uploaded the Pages artifact and completed `deploy-pages`.
+- The deployed `main` `site/index.html` contains the Articles route (`#/articles`), the listing function `pgArticles()`, card links to `#/article/{id}`, and the article detail loader `pgArticle(id)`.
+- The deployed `main` `site/nx-shim.js` maps list/detail reads through the static export when present and falls back to the public Worker routes.
+- The deployed public Worker source has `GET /api/articles` and `GET /api/articles/{id}`; the public production Worker is bound to the production D1 database.
+- Production D1 currently has exactly one article row, ID 1, titled “Welcome to marimoblog”. Its body is only 118 characters: “Your daily destination for anime news, seasonal releases, discoveries, and everything happening in the world of anime.” It is a placeholder, not a substantive article collection.
+- The richer article renderer, generated crawlable article pages, cover/section image treatment and Media Hub are still on open PR branches, not the deployed main source.
+
+**Diagnosis:** The existing main-branch article route and API path are present in source, and the latest Pages deployment completed successfully. The strongest verified user-facing deficiency is that production contains only one 118-character placeholder article; the improved editorial/article experience is not yet deployed. This is not proof that every browser request succeeds: a real browser reproduction, live network/console inspection and deep-link test remain outstanding. Do not label this a confirmed JavaScript bug or claim it has been fixed.
