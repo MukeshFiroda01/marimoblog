@@ -67,3 +67,9 @@ FREE LIMITS
 - Cloudflare Worker: 100,000 requests a day. A visit costs about 0 to 2 of them. If it runs out, posting, voting and live
   comments pause until the next day. The rest of the site keeps working.
 - GitHub Pages: about 100 GB of traffic a month (soft limit).
+
+
+STUDIO PUBLISHING BRIDGE (OPTIONAL; OWNER-APPROVED SETUP ONLY)
+The Studio-to-public publishing bridge is not enabled by default. To prepare an existing public D1 database, first apply worker/studio-bridge-migration.sql once in the Cloudflare D1 SQL console. Do not run it twice: SQLite does not support ADD COLUMN IF NOT EXISTS. For a new database, worker/schema.sql already contains the required bridge objects.
+
+Deploy the reviewed public Worker code, then add a Cloudflare Worker secret named STUDIO_BRIDGE_SECRET. Configure the Studio Worker with the same value as BRIDGE_SECRET and set PUBLIC_API_URL to the public Worker URL. Use a long random secret (at least 32 random bytes). Keep both secrets private. Leave Studio editorial master and publishing controls OFF until staging verification is complete. The bridge accepts signed server-to-server requests only; it does not expose the secret to browsers.
