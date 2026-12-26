@@ -38,6 +38,12 @@ class MediaHubTests(unittest.TestCase):
         self.assertNotIn("/api/login",page)
         self.assertNotIn("iframe",page.lower())
         self.assertIn('href="quizzes/"', (ROOT/"index.html").read_text())
+    def test_guides_and_reviews_have_dedicated_discovery_routes(self):
+        page=(ROOT/"index.html").read_text()
+        self.assertIn('href="#/guides"',page)
+        self.assertIn('href="#/reviews"',page)
+        self.assertIn("guides:()=>pgArticles('Guide')",page)
+        self.assertIn("reviews:()=>pgArticles('Review')",page)
     def test_navigation_links_are_present(self):
         page=(ROOT/"index.html").read_text()
         self.assertIn('href="media/"',page)
