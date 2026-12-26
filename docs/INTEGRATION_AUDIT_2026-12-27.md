@@ -222,7 +222,7 @@ Read-only D1 schema inspection on both public production and staging confirms th
 2. Review/merge PR #2, then apply PR #4's migration to staging only after explicit approval; deploy the matching staging Worker and verify the API against staging.
 3. Integrate PR #6 after PR #3; it now contains the Media Hub and browser pageview sender. Keep PR #5 as a redundant sibling unless its unique changes are found.
 4. Validate the complete site + Worker + D1 combination in staging before any production migration or deployment.
-5. For Studio, review PR #23 as the consolidated candidate, then its dependent PRs #25/#26/#53 in order; PR #54 must be merged or an equivalent default-branch CI trigger repair must exist before PR #26 can receive normal CI.
+5. For Studio, review PR #23 as the consolidated candidate, then its dependent PRs #25/#26/#53 in order. PR #26 has already received successful current-head CI through PR #23's workflow; PR #54 is a proactive default-branch CI improvement, not a prerequisite.
 6. Keep Studio research controls OFF and sources inactive until the owner explicitly authorizes a controlled research-ingestion trial.
 
 No merge, migration, secret change, deployment, control activation, article publication or scheduling was performed in this work.
@@ -269,3 +269,36 @@ Read-only Worker settings inspection confirms the existing public/staging D1 sep
 - Staging `marimoblog-api-staging` binds `DB` to public staging D1 `7cf4955f-d47a-4031-97e1-c59a5b8904c3` and has a staging origin allowlist plus `STUDIO_BRIDGE_SECRET`; no secret values were read.
 - The production Worker compatibility date is `2026-10-27`; staging is `2026-11-21`.
 - This confirms that a future PR #4 staging migration must target the staging D1 binding and must not be run against the production ID. No binding or secret was changed.
+
+
+## 16. Current public PR ancestry and integration readiness — 2026-12-27
+
+The branch graph was rechecked directly using GitHub commit comparisons:
+
+| Chain | Base → head | Ahead | Behind | Current interpretation |
+|---|---|---:|---:|---|
+| Site | `main` → `feature/article-search-and-sorting` (PR #1) | 13 | 0 | Cleanly based on main |
+| Site | `feature/article-search-and-sorting` → `feature/publication-readiness-foundation` (PR #3) | 22 | 4 | Branch diverged because PR #1 advanced after PR #3's base point; GitHub currently reports PR #3 mergeable. Review the actual 15-file merge diff before integration. |
+| Site | `feature/publication-readiness-foundation` → `feature/media-hub-local-library` (PR #6) | 152 | 0 | PR #6 is stacked on the current PR #3 head |
+| Publishing | `main` → `feature/signed-studio-publishing-bridge` (PR #2) | 29 | 0 | Cleanly based on main |
+| Publishing | `feature/signed-studio-publishing-bridge` → `feature/privacy-first-analytics-api` (PR #4) | 8 | 0 | PR #4 is stacked on PR #2 |
+| Publishing | `feature/privacy-first-analytics-api` → `perf/d1-comment-pagination-index` (PR #7) | 8 | 0 | PR #7 is stacked on PR #4; GitHub reports mergeable |
+| Documentation | `feature/media-hub-local-library` → `research/scaling-and-cost-audit-2026-12-27` (PR #8) | 1 | 0 | PR #8 branch was refreshed onto the latest PR #6 head; no divergence remains |
+
+### Latest validation
+
+- PR #6 site-quality run `52013976731` passed on the code/content head containing nine drafts and twelve SVG assets. The later status-register-only commit does not change runtime code or test inputs.
+- PR #7 Worker quality run `52013381438` passed syntax and 21/21 Worker tests, including both query-plan regressions.
+- PR #8 is documentation-only and contains no runtime change.
+- PR #3's branch comparison shows four commits behind PR #1, but GitHub reports the PR mergeable. This is not a fast-forward stack; review the merge result and rerun the site checks on the combined head before integration.
+
+### Corrected integration order
+
+1. Integrate PR #1, then PR #3 after reviewing its four-commit base divergence and validating the resulting combined site.
+2. Integrate PR #2, then PR #4. Apply the additive analytics migration to staging only after explicit approval, deploy the matching staging Worker and validate it against staging D1.
+3. Integrate PR #6 after PR #3. PR #5 remains superseded by the sender already included in PR #6.
+4. Integrate PR #7 with PR #4 if its query-plan regression is accepted.
+5. Test the complete site + Worker + D1 combination in staging. Only after separate approval should production migration/deployment be considered.
+6. For Studio, retain the consolidated PR #23 → #25/#26/#53 review order; PR #54 is not a current blocker for PR #26 CI.
+
+This is an ancestry and test-status audit only. No PR was merged, no migration was applied, no Worker or Pages deployment was made, and no content was published.
