@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Manga catalogue expansion in India editorial cover</title>
+<desc id="desc">An original illustration of an open book and layered pages, with a warm orange accent and a 60-plus titles callout.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fbf7ee"/><stop offset="1" stop-color="#e9dfd1"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb04c"/><stop offset="1" stop-color="#e56c2f"/></linearGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<g transform="translate(650 130)">
+  <path d="M0 105Q150 48 300 105V430Q150 365 0 420Z" fill="#fffdf7" stroke="#b9ad9b" stroke-width="4"/>
+  <path d="M300 105Q450 48 600 105V420Q450 365 300 430Z" fill="#f7f0e3" stroke="#b9ad9b" stroke-width="4"/>
+  <path d="M300 105V430" stroke="#b9ad9b" stroke-width="5"/>
+  <g stroke="#d4c8b5" stroke-width="7" stroke-linecap="round">
+    <path d="M42 165h200M42 205h170M42 245h190M42 285h150M42 325h190"/>
+    <path d="M360 165h190M360 205h210M360 245h170M360 285h190M360 325h160"/>
+  </g>
+  <path d="M72 365 210 365 210 390 72 390Z" fill="#e7a03d" opacity=".7"/>
+  <path d="M390 365 520 365 520 390 390 390Z" fill="#e7a03d" opacity=".7"/>
+</g>
+<g transform="translate(890 50) rotate(8)"><rect width="180" height="88" rx="18" fill="url(#orange)"/><text x="28" y="58" fill="#fffdf7" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700">60+</text></g>
+<g fill="#18231e" font-family="Arial, Helvetica, sans-serif">
+  <text x="78" y="112" font-size="20" letter-spacing="7" opacity=".62">MARIMOBLOG / INDIA MEDIA NEWS</text>
+  <text x="72" y="340" font-size="70" font-weight="700" letter-spacing="-3">MORE MANGA</text>
+  <text x="78" y="420" font-size="70" font-weight="700" letter-spacing="-3">IN INDIA</text>
+  <text x="82" y="500" font-size="23" letter-spacing="6" opacity=".72">DECEMBER 2026 CATALOGUE UPDATE</text>
+</g>
+<path d="M82 148H390" stroke="#e56c2f" stroke-width="5"/>
+</svg>
