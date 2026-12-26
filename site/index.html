@@ -240,13 +240,13 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEac
 const lazyBg=()=>document.querySelectorAll('[data-bg]').forEach(e=>io?io.observe(e):bgset(e));
 const hideSec=(sel,on)=>{const e=$(sel);if(!e)return;const c=sel==='.pair'?e.parentElement:e,h=c.previousElementSibling;c.hidden=on;if(h&&h.tagName==='H2')h.hidden=on};
 const poster=(m,sub)=>`<a class="poster" href="#/anime/${m.id}"><i>${im(m.coverImage.large)}</i><b>${esc(t(m))}</b><span>${sub??star(m)}</span></a>`;
-const card=(a,n)=>`<a class="card" href="#/article/${a.id}">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
+const card=(a,n)=>`<a class="card" href="articles/${a.id}/">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
 const talk=async m=>(await Promise.all(m.articles.map(a=>api('/articles/'+a.id+'/comments').then(c=>c.length,()=>0)))).reduce((a,b)=>a+b,0);
 const home=$('#home'),V=$('#view');let loaded=false;
 
 /* home */
 function discovery(m,n){
-  const rows=m.articles.length?m.articles.map(a=>`<a href="#/article/${a.id}">${esc(a.kind)}: ${esc(a.title)}</a>`):m.recs.slice(0,3).map(r=>`<a href="#/anime/${r.id}">Similar: ${esc(t(r))}</a>`);
+  const rows=m.articles.length?m.articles.map(a=>`<a href="articles/${a.id}/">${esc(a.kind)}: ${esc(a.title)}</a>`):m.recs.slice(0,3).map(r=>`<a href="#/anime/${r.id}">Similar: ${esc(t(r))}</a>`);
   $('.anime').innerHTML=`<i>${im(m.coverImage.large)}</i><div style="flex:1"><a href="#/anime/${m.id}"><b style="font-size:18px">${esc(t(m))}</b></a><div class="score">${m.averageScore?(m.averageScore/10).toFixed(1):'–'} <span class="meta">/ 10 · ${fmtN(m.popularity)} on lists</span></div><p class="meta">${m.articles.length} articles · ${n} discussions</p><ul>${rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`;
 }
 function pair(m){
@@ -280,7 +280,7 @@ async function loadHome(){
   if(ok(P)&&P.value&&P.value.options?.length){hideSec('.poll',false);poll(P.value)}else hideSec('.poll',true);
   const arts=ok(A)?A.value:[],h=$('.hero');h.removeAttribute('aria-busy');
   if(arts[0]){
-    h.href='#/article/'+arts[0].id;
+    h.href='articles/'+arts[0].id+'/';
     h.innerHTML=`<div><span class="tag">${esc(arts[0].kind)}</span></div><h1>${esc(arts[0].title)}</h1><p>${esc(deck(arts[0].excerpt))}</p>`;
     const top=arts.slice(0,4),box=$('.cards');box.innerHTML=top.map(a=>card(a,a.comments)).join('');
     top.forEach(async(a,i)=>{
