@@ -29,6 +29,15 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn('class="article-gallery"',renderer)
         self.assertIn('loading="lazy"',renderer)
         self.assertIn('referrerpolicy="no-referrer"',renderer)
+    def test_quizzes_are_account_free_and_include_two_interactive_quizzes(self):
+        page=(ROOT/"quizzes"/"index.html").read_text()
+        self.assertIn("Story Sense",page)
+        self.assertIn("Behind the Screen",page)
+        self.assertIn("addEventListener(\"click\"",page)
+        self.assertIn("api+\"/api/poll\"",page)
+        self.assertNotIn("/api/login",page)
+        self.assertNotIn("iframe",page.lower())
+        self.assertIn('href="quizzes/"', (ROOT/"index.html").read_text())
     def test_navigation_links_are_present(self):
         page=(ROOT/"index.html").read_text()
         self.assertIn('href="media/"',page)
