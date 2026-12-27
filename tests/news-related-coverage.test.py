@@ -21,10 +21,10 @@ class RelatedCoverageTests(unittest.TestCase):
 
     def test_similar_announcement_headlines_are_grouped(self):
         titles = [
-            "Black Clover Final Season in Production",
-            "Black Clover Anime Gets Final Season",
+            "'Black Clover' Final Season in Production",
+            "Black Clover Anime Gets 'Final Season'",
             "Black Clover Final Season Anime Production Announced",
-            "Black Clover Final Season Announced With Teaser Visual and Voice Actor",
+            "Black Clover Final Season Announced With Teaser Visual, Lucius Zogratis Voice Actor and Design",
         ]
         result = MODULE.annotate_related_coverage([
             {"id": str(i), "kind": "news", "title": title} for i, title in enumerate(titles)
