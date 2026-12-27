@@ -316,3 +316,28 @@ PR #26's latest inspected CI run passed **181/181 tests** on its current feature
 6. For Studio, retain the consolidated PR #23 → #25/#26/#53 review order; PR #54 is not a current blocker for PR #26 CI.
 
 This is an ancestry and test-status audit only. No PR was merged, no migration was applied, no Worker or Pages deployment was made, and no content was published.
+
+
+## 17. Final branch-stack and analytics integration checkpoint — 2026-12-27
+
+Current public pull-request ancestry was re-read from GitHub after the latest implementation work:
+
+| PR | Head | Base | Role | State |
+|---|---|---|---|---|
+| #1 | `219e3d35` | `main` | Article search/sorting | Open, draft, mergeable |
+| #3 | `ae00e8b5` | #1 | Publication readiness foundation | Open, draft, mergeable |
+| #6 | `0e2266ec` | #3 | Media Hub, local library, quizzes/polls, public Worker/site quality | Open, draft, mergeable |
+| #2 | `8c88d2bf` | `main` | Signed Studio publishing bridge | Open, draft, mergeable |
+| #4 | `842cd5e5` | #2 | Signed bridge analytics aggregation + pageview API | Open, draft, mergeable |
+| #7 | `24e0d78d` | #4 | D1 comment pagination/query plan | Open, draft, mergeable |
+| #19 | `72f564cb` | #6 | Auth/growth/performance documentation | Open, draft, mergeable; 0 commits behind #6 |
+
+### Analytics source overlap and release boundary
+
+- The PR #6 branch now independently contains the site-facing `POST /api/analytics/pageview` endpoint and its additive pageview migration. The current #6 Worker has fixed route validation, hostname-only referrers, a 512-byte body cap, a 30/minute atomic network limit, a dedicated HMAC secret, and 90-day retention cleanup. Latest #6 site-quality run [52088453513](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52088453513) passed with **96/96 Worker tests**.
+- PR #4 still contains additional integration not present in the PR #6 Worker: the signed Studio bridge and its authenticated analytics aggregation action. Therefore PR #4 is not wholly superseded by the pageview route now present in #6. Do not merge either branch blindly or overwrite the Studio-integrated staging Worker with the standalone PR #6 Worker.
+- PR #6 is stacked on PR #3; PR #4 is stacked on PR #2. The two stacks must be reconciled and the combined Worker/schema reviewed before staging release. The deployed staging Worker is the Studio-integrated source, not a byte-for-byte deployment of PR #6's standalone Worker. A separate isolated staging Worker/database or a deliberate integration branch is required for safe end-to-end testing.
+- Public PR #19 was synchronized to PR #6 head `0e2266ec8a2925b978f4c1a3afe46da0395008b3`; compare reports 0 commits behind. Its only differing files are `docs/AUTH_AND_GROWTH_PLAN.md` and `docs/PERFORMANCE_AND_COST_AUDIT_2026-12-27.md`; `docs/IMPLEMENTATION_STATUS.md` is identical to #6.
+- Studio PR #59 remains an independent private-draft metadata/import-hardening branch. Its private D1 migration is separate from public D1 migrations and must never be applied to a public database.
+
+This checkpoint is source/branch/CI verification only. No migration, secret change, deployment, merge, production write, staging write or publication was performed.
