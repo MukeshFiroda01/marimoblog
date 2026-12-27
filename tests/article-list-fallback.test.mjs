@@ -65,6 +65,7 @@ test('invalid IDs and non-string titles are rejected in every source',async()=>{
     staticResult:{list:[article(5,42)]},
     remoteResult:[article('not-a-number','Invalid ID')]
   });
-  assert.deepEqual(await h.run(),[]);
+  const result=await h.run();
+  assert.equal(result.length,0);
   assert.deepEqual(h.calls,{static:1,remote:1});
 });
