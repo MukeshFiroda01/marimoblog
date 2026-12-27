@@ -60,11 +60,16 @@ const body = [
   '',
   '![Diagram](https://images.example.test/diagram.webp "Original diagram"){width=1200 height=700}',
   '',
+  '![gallery: First tile](https://images.example.test/first.webp){width=800 height=600}',
+  '',
+  '![gallery: Second tile](https://images.example.test/second.webp){width=800 height=600}',
+  '',
   '![Invalid dimensions](https://images.example.test/bad.webp){width=0 height=700}'
 ].join('\n\n');
 const result = context.window.NX_articleImages(body);
 if (!result.cover.includes('width="1200" height="630"')) throw new Error('cover dimensions missing');
 if (!result.body.includes('width="1200" height="700"')) throw new Error('figure dimensions missing');
+if (!result.body.includes('class="article-gallery"') || !result.body.includes('width="800" height="600"')) throw new Error('gallery dimensions missing');
 if (result.body.includes('src="https://images.example.test/bad.webp"')) throw new Error('invalid dimensions rendered');
 if (!result.body.includes('width=0 height=700')) throw new Error('invalid source block should remain escaped text');
 """
