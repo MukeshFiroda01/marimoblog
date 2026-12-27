@@ -66,6 +66,10 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
   for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  assert.match(hitPlan,/hits_by_time/,'recent-hit analytics should use the timestamp index');
+  assert.match(cleanupPlan,/hits_by_time/,'age-based hit cleanup should use the timestamp index');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
