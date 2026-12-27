@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+<title id="title">Stark's courage is not the absence of fear</title>
+<desc id="desc">Four stages of courage: fear, preparation, responsibility, and action, connected as a repeating cycle rather than a one-time transformation.</desc>
+<rect width="1200" height="650" rx="28" fill="#fbf7ee"/>
+<text x="72" y="90" font-family="Arial,sans-serif" font-size="40" font-weight="700" fill="#14251d">Courage is a practice, not a personality type</text>
+<text x="72" y="136" font-family="Arial,sans-serif" font-size="22" fill="#526158">A spoiler-light reading framework for Stark in Frieren</text>
+<g font-family="Arial,sans-serif">
+<g><rect x="70" y="240" width="235" height="190" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/><circle cx="188" cy="295" r="27" fill="#ffc933"/><text x="188" y="304" text-anchor="middle" font-size="25" font-weight="700" fill="#14251d">1</text><text x="188" y="365" text-anchor="middle" font-size="28" font-weight="700" fill="#14251d">Fear</text><text x="188" y="400" text-anchor="middle" font-size="18" fill="#526158">Recognise danger</text></g>
+<g><rect x="350" y="240" width="235" height="190" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/><circle cx="468" cy="295" r="27" fill="#ffc933"/><text x="468" y="304" text-anchor="middle" font-size="25" font-weight="700" fill="#14251d">2</text><text x="468" y="365" text-anchor="middle" font-size="28" font-weight="700" fill="#14251d">Preparation</text><text x="468" y="400" text-anchor="middle" font-size="18" fill="#526158">Train despite doubt</text></g>
+<g><rect x="630" y="240" width="235" height="190" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/><circle cx="748" cy="295" r="27" fill="#ffc933"/><text x="748" y="304" text-anchor="middle" font-size="25" font-weight="700" fill="#14251d">3</text><text x="748" y="365" text-anchor="middle" font-size="28" font-weight="700" fill="#14251d">Responsibility</text><text x="748" y="400" text-anchor="middle" font-size="18" fill="#526158">Choose who to protect</text></g>
+<g><rect x="910" y="240" width="235" height="190" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/><circle cx="1028" cy="295" r="27" fill="#ffc933"/><text x="1028" y="304" text-anchor="middle" font-size="25" font-weight="700" fill="#14251d">4</text><text x="1028" y="365" text-anchor="middle" font-size="28" font-weight="700" fill="#14251d">Action</text><text x="1028" y="400" text-anchor="middle" font-size="18" fill="#526158">Move while afraid</text></g>
+</g>
+<g stroke="#8a978e" stroke-width="5" fill="none"><path d="M305 335 H350"/><path d="M585 335 H630"/><path d="M865 335 H910"/></g>
+<path d="M1028 455 C1028 555 188 555 188 455" fill="none" stroke="#8a978e" stroke-width="4" stroke-dasharray="10 10"/>
+<text x="600" y="590" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#526158">The cycle repeats: each choice becomes experience for the next one.</text>
+</svg>
