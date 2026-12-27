@@ -210,7 +210,7 @@ export default{async fetch(req,env,ctx){
       const route=String(d.route||'').trim().toLowerCase();
       const contentId=d.content_id==null?null:Number(d.content_id);
       const referrer=String(d.referrer_host||'').trim().toLowerCase();
-      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
+      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
       if(!allowed.has(route))return R({detail:'invalid route'},400);
       if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
       if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
