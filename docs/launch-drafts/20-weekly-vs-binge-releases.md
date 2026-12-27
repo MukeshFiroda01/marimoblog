@@ -3,7 +3,10 @@ title: "Weekly Releases vs Binge Releases: Which Serves a Story Better?"
 kind: Review
 status: draft
 spoiler_level: none
-visual_assets: none
+visual_assets:
+  - path: "site/assets/editorial/weekly-vs-binge-release.svg"
+    role: "comparison diagram"
+    rights: "Original MarimoBlog vector artwork"
 visual_assets: none
 source_review: research checked 2026-12-27; editorial review pending
 ---
@@ -11,6 +14,8 @@ source_review: research checked 2026-12-27; editorial review pending
 # Weekly Releases vs Binge Releases: Which Serves a Story Better?
 
 A season released all at once gives viewers control over their pace. A weekly schedule gives each episode time to become an event. Neither format automatically makes a story better. The real question is what kind of attention a particular story needs—and whether the release strategy serves the audience or mainly the platform.
+
+![A conceptual comparison of weekly episode intervals and consecutive binge viewing](assets/editorial/weekly-vs-binge-release.svg "Original MarimoBlog diagram · Created in-house · No third-party franchise imagery"){width=1200 height=700}
 
 ## The case for weekly releases
 
