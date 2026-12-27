@@ -85,7 +85,7 @@ The point of a short-season watchlist is not to rank stories by episode count. I
 - JustWatch India, [PLUTO](https://www.justwatch.com/in/tv-show/pluto) — India streaming listing; Netflix.
 - JustWatch India, [ERASED](https://www.justwatch.com/in/tv-show/erased) — 12-episode season and India listings for Crunchyroll and Sony LIV.
 - Sony LIV, [Anohana: The Flower We Saw That Day](https://www.sonyliv.com/shows/anohana-the-flower-we-saw-that-day-1790007002) — official series page, 11 episodes and rating.
-- JustWatch India, [Anohana season 1](https://www.justwatch.com/in/tv-show/anohana-the-flower-saw-that-day/season-1) — episode list and India streaming services.
+- JustWatch India, [Anohana season 1](https://www.justwatch.com/in/tv-show/anohana-the-flower-we-saw-that-day/season-1) — episode list and India streaming services.
 - Sony LIV, [Vivy: Fluorite Eye's Song](https://www.sonyliv.com/shows/vivy-fluorite-eye-s-song-1790007277) — official episode page and synopsis.
 - JustWatch India, [Vivy: Fluorite Eye's Song](https://www.justwatch.com/in/tv-show/vivy-fluorite-eyes-song) — 13-episode season and India streaming listings.
 - Crunchyroll, [Sarazanmai](https://www.crunchyroll.com/series/G6G5JZ1D6/sarazanmai) — official series page and content advisory.
