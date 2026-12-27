@@ -101,7 +101,7 @@ This is a useful pick if you want a mystery series that changes its immediate qu
 - **Folklore, atmosphere and symbolic case-solving:** Mononoke.
 - **Modern urban legends with supernatural horror:** Mysterious Disappearances.
 
-<diagram-placeholder/>
+![Five recommendation paths grouped by mystery style, with a series matched to each viewing preference](assets/editorial/mystery-watchlist-map.svg "Original MarimoBlog diagram · Created in-house · No third-party material"){width=1200 height=760}
 
 A useful note about availability: ODDTAXI is included for its strong fit with the theme, not as an India-streaming recommendation. The other four had India listings in the services or catalogue trackers checked on the date above. Rights and regional catalogues change; a listing is not a guarantee that every season, dub or subtitle option is included in every plan.
 
