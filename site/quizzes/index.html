@@ -144,6 +144,7 @@ function showPoll(poll,locked){
  const closes=poll.ends_at?new Date(Number(poll.ends_at)*1000).toLocaleString():"";
  intro.textContent=(poll.category||"Community poll")+(closes?" · Voting closes "+closes:"");
  const rows=Array.isArray(poll.options)?poll.options:[];
+ let pending=false;
  const total=rows.reduce((sum,row)=>sum+(Number(row.votes)||0),0);
  rows.forEach(row=>{
   const button=document.createElement("button");button.type="button";button.className="poll-option";button.disabled=locked;
@@ -152,12 +153,15 @@ function showPoll(poll,locked){
   const value=document.createElement("strong");value.textContent=(total?Math.round(votes/total*100):0)+"% · "+votes;
   button.append(label,value);
   button.addEventListener("click",async()=>{
-   button.disabled=true;status.textContent="Recording your vote…";
+   if(pending||locked)return;
+   pending=true;
+   box.querySelectorAll("button").forEach(choice=>{choice.disabled=true});
+   status.textContent="Recording your vote…";
    try{
     const response=await fetch(api+"/api/poll/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({poll_id:poll.id,option_id:row.id})});
     if(!response.ok)throw new Error(String(response.status));
-    const updated=await response.json();const saved=setVote(poll.id,row.id);showPoll(updated,true);status.textContent=saved?"Vote recorded for this browser. Thanks for taking part.":"Vote recorded for this visit. Browser storage is unavailable, so the reminder may not persist after reload."
-   }catch(error){button.disabled=false;status.textContent=error.message==="429"?"Please wait before voting again.":"The poll is temporarily unavailable. Please try again later."}
+    const updated=await response.json();const saved=setVote(poll.id,row.id);pending=false;showPoll(updated,true);status.textContent=saved?"Vote recorded for this browser. Thanks for taking part.":"Vote recorded for this visit. Browser storage is unavailable, so the reminder may not persist after reload."
+   }catch(error){pending=false;box.querySelectorAll("button").forEach(choice=>{choice.disabled=false});status.textContent=error.message==="429"?"Please wait before voting again.":"The poll is temporarily unavailable. Please try again later."}
   });
   box.append(button);
  });
