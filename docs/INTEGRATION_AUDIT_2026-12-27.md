@@ -341,3 +341,18 @@ Current public pull-request ancestry was re-read from GitHub after the latest im
 - Studio PR #59 remains an independent private-draft metadata/import-hardening branch. Its private D1 migration is separate from public D1 migrations and must never be applied to a public database.
 
 This checkpoint is source/branch/CI verification only. No migration, secret change, deployment, merge, production write, staging write or publication was performed.
+
+
+## 18. Integrated Worker hardening and pagination stack sync — 2026-12-27
+
+The Studio-integrated Worker stack (PR #4, based on PR #2) received an additional hardening pass after the standalone public Worker work in PR #6:
+
+- JSON request bodies are now bounded by streamed UTF-8 bytes, not JavaScript character counts.
+- Pageview events reject malformed DNS hostname labels and reject content IDs on routes other than article/anime.
+- Comment submissions confirm the article exists before consuming a comment quota; the conditional insert remains as a deletion-race guard.
+- Poll votes validate positive IDs, active poll status and option ownership before consuming the vote quota, then recheck activity during the conditional update.
+- Regression tests cover multibyte body-limit bypasses, malformed referrers, invalid content-ID placement, nonexistent article quota consumption and invalid poll vote quota consumption.
+- PR #4 integrated Worker test run [52089466601](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52089466601) passed **24/24**. PR #7 was synchronized to PR #4's latest head; its Worker quality run [52089644278](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52089644278) passed **27/27**, including fresh/legacy D1 pagination query-plan checks. PR #7 is 0 commits behind PR #4 and retains only its two intended pagination files.
+- This improves the integrated release candidate, but does not resolve the broader branch-stack/schema integration automatically. Keep the Studio bridge Worker as the source of truth for a combined release; do not deploy the standalone PR #6 Worker over it.
+
+All work above is committed to review branches only. No database migrations, secrets, deployments, merges or publishing actions were performed.
