@@ -57,10 +57,11 @@ export default{async fetch(req,env,ctx){
   if(M==='OPTIONS')return new Response(null,{status:204,headers:h});
   try{
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
-      const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
-      let q;try{q=JSON.parse(b)}catch(e){return R({detail:'bad request'},400)}
+      const q=await body(req,LIM.gql);if(q===null)return R({detail:'too big'},413);
       if(!q||typeof q.query!=='string'||q.query.length>6000||/\bmutation\b/i.test(q.query))return R({detail:'bad request'},400);
-      const ck=new Request('https://nx.cache/'+await hex(b)),c=caches.default,cached=await c.match(ck);
+      // body() enforces the streamed UTF-8 byte cap before parsing; re-serialize
+      // the validated JSON for a stable cache key and upstream request body.
+      const b=JSON.stringify(q),ck=new Request('https://nx.cache/'+await hex(b)),c=caches.default,cached=await c.match(ck);
       if(cached)return new Response(cached.body,{status:200,headers:{'Content-Type':'application/json',...h}});
       if(await hit(env,req,'gql',30,60))return R({detail:'slow down'},429);
       const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:b}),t=await r.text();
