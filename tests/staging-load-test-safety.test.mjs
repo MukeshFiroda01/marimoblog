@@ -28,6 +28,8 @@ test('load is bounded and reports tail latency and status counts', () => {
   assert.ok(source.includes('durationSeconds > 120'));
   assert.ok(source.includes('p95:'));
   assert.ok(source.includes('p99:'));
+  assert.ok(source.includes('per_endpoint:'));
+  assert.ok(source.includes("results.push({ path, status, ms:"));
   assert.ok(source.includes('status_counts:'));
   assert.ok(source.includes('Number(code) < 200 || Number(code) >= 300'));
 });
