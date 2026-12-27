@@ -72,7 +72,7 @@ A bounded harness is available at `scripts/staging-readonly-load-test.mjs`. It i
 Run from the repository root against the isolated staging Worker only:
 
 ```sh
-STAGING_API_URL=https://marimoblog-api-staging.example.workers.dev VUS=10 DURATION_SECONDS=30 node scripts/staging-readonly-load-test.mjs
+STAGING_API_URL=https://marimoblog-api-staging.mukeshfiroda24.workers.dev VUS=10 DURATION_SECONDS=30 node scripts/staging-readonly-load-test.mjs
 ```
 
 The example hostname is illustrative: replace it with the actual staging Worker URL shown in Cloudflare. Defaults are 10 virtual users and 30 seconds; hard limits are 20 users and 120 seconds. The report includes request rate, p50/p95/p99/max latency, status counts and network/response-shape errors. A 429, 5xx or network/shape error returns a failing exit code. This is a low-impact API smoke/load check, not a simulation of 1,000 distinct daily readers, a full browser test, or a production capacity guarantee.
