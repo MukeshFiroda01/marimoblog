@@ -27,6 +27,8 @@ for contract in (
     "JSON.stringify({poll_id:poll.id,option_id:row.id})",
     "setVote(poll.id,row.id)",
     "getVote(poll.id)",
+    'if(!poll||!Number.isInteger(Number(poll.id)))',
+    "The current poll has ended or is not available.",
     'const storageKey="marimoblog:community-poll-vote:"',
 ):
     if contract not in page:
