@@ -10,12 +10,12 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
 | Watchlists and recommendations | 4 | 4 guides | Complete; recheck runtimes, episode counts and regional availability at publication |
 | Reviews and comparisons | 3 | 2 drafts | 1 more; all drafts need human editorial review |
-| Character and universe profiles | 3 | 0 | 3 |
+| Character and universe profiles | 3 | 1 | 2 |
 | Timelines and watch-order guides | 2 | 0 | 2 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **23 prepared pieces** | **7 remaining** |
+| **Total** | **30** | **24 prepared pieces** | **6 remaining** |
 
-**Prepared count:** 21 unpublished article drafts + 2 usable quizzes = 23/30 (76.7%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
+**Prepared count:** 22 unpublished article drafts + 2 usable quizzes = 24/30 (80%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
 
 ### Article inventory
 
@@ -42,6 +42,7 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `19-a-silent-voice-manga-vs-film.md` | Review | Spoiler-free seven-volume manga vs 129-minute film comparison; Kodansha, Kyoto Animation, JFDB and creator/screenwriter interviews checked; human review pending |
 | `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
 | `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
+| `22-himmel-character-profile.md` | Profile | Spoiler-light character analysis based on official studio material and director/sound-director interview; editorial review pending |
 | `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
 
 ## Interactive inventory
