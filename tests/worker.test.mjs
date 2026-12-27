@@ -64,6 +64,7 @@ async function suite(name,repo){
     for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'v',text:'ok'+i},{'CF-Connecting-IP':'8.8.8.8'});ok(s===200,'invalid requests do not use up the limit '+i)}
     // body limits
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.3'},JSON.stringify({name:'a',text:'x'.repeat(5000)}));ok(s===413,'oversize comment 413');
+    [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.6'},JSON.stringify({name:'a',text:'😀'.repeat(1100)}));ok(s===413,'multibyte UTF-8 comment is limited by bytes even when JS character count is below the cap');
     [s]=await call('POST','/api/poll/vote',null,{'CF-Connecting-IP':'3.3.3.4'},JSON.stringify({poll_id:pollId,option_id:optionId,extra:'x'.repeat(2000)}));ok(s===413,'oversize vote 413');
     [s]=await call('POST','/api/articles',null,A,JSON.stringify({title:'t',body:'x'.repeat(70000)}));ok(s===413,'oversize article 413');
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.5'},'not json');ok(s===400,'bad json 400');
