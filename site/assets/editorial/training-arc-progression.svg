@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">Training arc progression map</title><desc id="desc">Five stages: limitation, practice, feedback, adjustment and transfer into a changed choice.</desc>
+<rect width="1200" height="700" rx="28" fill="#FBF7EE"/>
+<text x="600" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="700" fill="#0D2518">THE LOOP THAT CREATES REAL PROGRESS</text>
+<g font-family="Arial,sans-serif" font-weight="700" text-anchor="middle">
+<rect x="65" y="190" width="190" height="125" rx="18" fill="#0D2518"/><rect x="295" y="190" width="190" height="125" rx="18" fill="#0D2518"/><rect x="525" y="190" width="190" height="125" rx="18" fill="#0D2518"/><rect x="755" y="190" width="190" height="125" rx="18" fill="#0D2518"/><rect x="985" y="190" width="150" height="125" rx="18" fill="#FFC933"/>
+<g fill="#FBF7EE" font-size="25"><text x="160" y="245">LIMITATION</text><text x="390" y="245">PRACTICE</text><text x="620" y="245">FEEDBACK</text><text x="850" y="245">ADJUST</text></g><text x="1060" y="240" fill="#0D2518" font-size="23">TRANSFER</text>
+<g fill="#FFC933" font-size="17"><text x="160" y="282">Clear gap</text><text x="390" y="282">Attempt</text><text x="620" y="282">What failed?</text><text x="850" y="282">New method</text></g><text x="1060" y="280" fill="#0D2518" font-size="17">New situation</text>
+</g>
+<g stroke="#B56B36" stroke-width="6" fill="none" stroke-linecap="round"><path d="M255 252h34m-13-13 13 13-13 13"/><path d="M485 252h34m-13-13 13 13-13 13"/><path d="M715 252h34m-13-13 13 13-13 13"/><path d="M945 252h34m-13-13 13 13-13 13"/></g>
+<path d="M1060 315v115H160V325" fill="none" stroke="#0D2518" stroke-width="4" stroke-dasharray="10 12" opacity=".6"/>
+<rect x="290" y="420" width="620" height="130" rx="22" fill="#E9E1D2" stroke="#0D2518" stroke-width="3"/>
+<text x="600" y="470" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#0D2518">CHANGED CHOICE</text>
+<text x="600" y="510" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#0D2518">The character uses the learning differently.</text>
+<text x="600" y="625" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#0D2518">PROGRESS SHOULD CHANGE BEHAVIOUR, NOT JUST POWER.</text>
+</svg>
