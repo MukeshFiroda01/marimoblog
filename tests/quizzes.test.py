@@ -38,4 +38,8 @@ if "row.option" in page or "JSON.stringify({option:" in page:
 if 'id="poll-intro"' not in page or 'role="status"' not in page:
     raise SystemExit("Poll status and dynamic poll details must remain accessible.")
 
-print("Quiz/poll contract passed: 10 explained questions and current poll ID/option ID API.")
+privacy = (ROOT / "site" / "privacy.html").read_text(encoding="utf-8")
+if "aggregate vote count" not in privacy or "verifies one vote per person" not in privacy:
+    raise SystemExit("Privacy notice must describe aggregate polling and the lack of person-level vote verification.")
+
+print("Quiz/poll contract passed: 10 explained questions, current poll API and accurate anonymous-voting disclosure.")
