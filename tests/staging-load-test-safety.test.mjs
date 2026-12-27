@@ -16,6 +16,7 @@ test('load test is constrained to safe GET-only endpoints', () => {
   assert.ok(source.includes("method: 'GET'"));
   assert.ok(source.includes("const endpoints = ['/api/articles', '/api/poll']"));
   assert.ok(source.includes("data !== null && !Array.isArray(data) && typeof data !== 'object'"));
+  assert.ok(source.includes('deployed staging Worker returns null when no poll is active'));
   assert.ok(source.includes("redirect: 'error'"));
   assert.doesNotMatch(source, /const endpoints = .*\/api\/export/);
   assert.doesNotMatch(source, /method: 'POST'/);
