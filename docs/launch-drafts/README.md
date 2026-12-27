@@ -46,8 +46,8 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 
 The public renderer supports standalone image blocks separated from prose by blank lines:
 
-- `![cover: Descriptive alt text](assets/editorial/file.svg "Caption · Credit: creator · License/permission: basis")`
-- `![Descriptive alt text](assets/editorial/file.webp "Caption · Credit: creator · License/permission: basis")`
+- `![cover: Descriptive alt text](assets/editorial/file.svg "Caption · Credit: creator · License/permission: basis"){width=1200 height=630}` (optional intrinsic dimensions)
+- `![Descriptive alt text](assets/editorial/file.webp "Caption · Credit: creator · License/permission: basis"){width=1200 height=630}` (optional intrinsic dimensions)
 - Consecutive `gallery:` image blocks render together as one responsive gallery.
 
 First-party assets must live under `site/assets/editorial/`. External images must use HTTPS and have documented reuse rights. Captions provide reader-facing attribution; they do not replace the editorial rights record. Never use unlicensed anime screenshots, posters, key visuals or fan art.
