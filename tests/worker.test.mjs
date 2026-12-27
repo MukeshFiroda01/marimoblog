@@ -16,7 +16,16 @@ function mk(repo,extra={},LAT=0){const lat=()=>LAT?new Promise(r=>setTimeout(r,L
 }
 const A={'x-admin-key':'sekret'};
 async function suite(name,repo){
-  console.log('\n== '+name);const{env,call,ops,all,db}=await mk(repo);let s,j,h;
+  console.log('\n== '+name);
+  const fullSchema=fs.readFileSync(repo+'worker/schema.sql','utf8'),legacyDb=new DatabaseSync(':memory:');
+  legacyDb.exec(fullSchema.slice(0,fullSchema.indexOf('create table if not exists polls(')));
+  const migration=fs.readFileSync(repo+'worker/poll-schedule-migration.sql','utf8');
+  legacyDb.exec(migration);legacyDb.exec(migration);
+  const migrated=legacyDb.prepare("select name from sqlite_master where type='table' and name in ('polls','poll_options') order by name").all().map(x=>x.name);
+  const oldPollRows=legacyDb.prepare('select count(*) n from poll').get().n;
+  ok(migrated.join(',')==='poll_options,polls'&&oldPollRows===3,'additive poll migration creates scheduled tables, is idempotent and preserves legacy poll rows');
+  legacyDb.close();
+  const{env,call,ops,all,db}=await mk(repo);let s,j,h;
   [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
   [s]=await call('POST','/api/articles',{title:'t',body:'b'});ok(s===403,'publish needs key');
   [s,j]=await call('POST','/api/articles',{title:'Hello',body:'Body',kind:'Review',anime_id:'5'},A);ok(s===200,'publish with numeric string anime_id');const ID=j.id;
