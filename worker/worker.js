@@ -64,6 +64,7 @@ async function fingerprint(env){
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
 const enc=new TextEncoder();
 const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?enc.encode(value):value))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hmacHex=async(secret,value)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('')};
 async function limitedText(req,max){
   const length=Number(req.headers.get('content-length')||0);if(length>max)return null;
   if(!req.body)return '';
@@ -199,10 +200,12 @@ export default{async fetch(req,env,ctx){
       if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
       if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
       if(referrer.length>120||(referrer&&!/^[a-z0-9.-]+$/.test(referrer)))return R({detail:'invalid referrer host'},400);
+      const analyticsSecret=String(env.ANALYTICS_HASH_SECRET||'');
+      if(analyticsSecret.length<32)return R({detail:'analytics unavailable'},503);
       if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
       const ip=req.headers.get('CF-Connecting-IP')||'?';
       const month=new Date().toISOString().slice(0,7);
-      const visitorHash=await digest(ip+'|'+month+'|marimoblog-pageview');
+      const visitorHash=await hmacHex(analyticsSecret,ip+'|'+month+'|marimoblog-pageview');
       await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
       if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
       return R({ok:true},202);
