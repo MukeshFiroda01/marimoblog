@@ -27,6 +27,11 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn("Import library",page)
         self.assertNotIn("fetch(",page)
         self.assertNotRegex(page,re.compile(r"/api/(?:login|auth|account)",re.I))
+        self.assertIn("x.url.length<=2048",page)
+        self.assertIn("/^https:\\/\\//i.test(x.url)",page)
+        self.assertIn("f.size>1024*1024",page)
+        self.assertIn(".slice(0,500)",page)
+        self.assertIn("noopener noreferrer",page)
     def test_public_article_view_loads_the_safe_editorial_image_renderer(self):
         page=(ROOT/"index.html").read_text()
         renderer=(ROOT/"article-images.js").read_text()
