@@ -161,6 +161,10 @@ The following source-backed drafts have been added under `docs/launch-drafts/`:
 | `10-antagonist-argument.md` | Analysis | Vinland Saga official production interviews, Kodansha and creator interview checked; original ideological-conflict framework | Unpublished; human review and spoiler/accessibility review required |
 | `11-mystery-suspense-surprise.md` | Analysis | Hitchcock's recorded interview, Library of Congress-hosted narrative theory, Stanford Encyclopedia and Odd Taxi director/production interviews checked; original three-engine map | Unpublished; human review and accessibility review required |
 | `12-found-family-stories.md` | Analysis | Journal of Anime and Manga Studies case study on Spy x Family, Margaret K. Nelson's fictive-kinship research, queer kinship scholarship and Oxford folklore/friendship chapter checked; original four-stage bond map | Unpublished; human review, source-link verification and accessibility review required |
+| `13-anime-sound-design-silence.md` | Analysis | First draft; source verification and editorial review pending | Unpublished |
+| `14-training-arc-earned-growth.md` | Analysis | First draft; source verification and editorial review pending | Unpublished |
+| `15-fictional-world-politics.md` | Analysis | Worldbuilding scholarship and practical editorial sources identified; source-link and editorial review pending | Unpublished |
+| `16-power-creep-escalation.md` | Analysis | Writing-craft sources include the publisher's book page, author lecture notes and Writing Excuses discussion; source-link and editorial review pending | Unpublished |
 
 The supporting source and fact-check queue is `docs/research/NEWS_QUEUE_2026-12-27.md`. The seasonal guide distinguishes titles whose official availability field explicitly names India/Indian Subcontinent from broad “worldwide excluding …” territory statements. It does not treat every Winter 2027 title as India-confirmed.
 
