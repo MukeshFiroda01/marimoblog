@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" role="img" aria-labelledby="title desc">
+<title id="title">How chosen bonds become durable</title><desc id="desc">Four connected stages: attention, response, shared responsibility and repair.</desc>
+<rect width="1000" height="800" rx="36" fill="#101c25"/>
+<g stroke="#80b9aa" stroke-width="10" fill="none" stroke-linecap="round"><path d="M500 170 V250 M500 355 V430 M500 535 V610"/></g>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+<rect x="190" y="65" width="620" height="105" rx="24" fill="#e6a75b"/><text x="500" y="110" font-size="22" fill="#18232a" font-weight="700">01 · ATTENTION</text><text x="500" y="143" font-size="18" fill="#18232a">Notice the person, not just their role</text>
+<rect x="190" y="250" width="620" height="105" rx="24" fill="#80b9aa"/><text x="500" y="295" font-size="22" fill="#18232a" font-weight="700">02 · RESPONSE</text><text x="500" y="328" font-size="18" fill="#18232a">Turn awareness into practical care</text>
+<rect x="190" y="430" width="620" height="105" rx="24" fill="#d98d72"/><text x="500" y="475" font-size="22" fill="#18232a" font-weight="700">03 · SHARED RESPONSIBILITY</text><text x="500" y="508" font-size="18" fill="#18232a">Make decisions and carry costs together</text>
+<rect x="190" y="610" width="620" height="105" rx="24" fill="#f4d7a4"/><text x="500" y="655" font-size="22" fill="#18232a" font-weight="700">04 · REPAIR</text><text x="500" y="688" font-size="18" fill="#18232a">Address harm and rebuild trust</text>
+</g></svg>
