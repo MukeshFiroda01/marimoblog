@@ -92,6 +92,8 @@ Operational notes:
 Fresh databases receive `polls` and `poll_options` from `worker/schema.sql`. Existing databases require the additive `worker/poll-schedule-migration.sql` migration.
 
 The migration:
+- Reuses existing scheduled-poll tables when they are already present. The currently inspected public production and staging D1 databases already contain compatible `polls` and `poll_options` columns, though their table definitions include additional Studio fields.
+- Replaces the prior `polls_active_window` and Studio `polls_schedule` indexes with `polls_active_order`; it does not alter existing poll rows or the additional Studio columns.
 - Creates scheduled-poll and option tables plus lookup indexes.
 - Does not create, activate, publish or schedule a poll.
 - Preserves the legacy `poll(option, votes)` table and its rows.

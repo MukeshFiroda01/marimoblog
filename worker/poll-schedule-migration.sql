@@ -20,4 +20,5 @@ create table if not exists poll_options(
 );
 create index if not exists polls_active_order on polls(status,starts_at desc,id desc,ends_at);
 drop index if exists polls_active_window;
+drop index if exists polls_schedule;
 create index if not exists poll_options_by_poll on poll_options(poll_id,position,id);
