@@ -55,5 +55,18 @@ class ArticleImageSecurityTests(unittest.TestCase):
             self.assertIn('&lt;img src=x onerror=alert(1)&gt;', page)
 
 
+    def test_browser_renderer_has_matching_local_asset_guards(self):
+        renderer = (ROOT / "site" / "article-images.js").read_text(encoding="utf-8")
+        self.assertIn(r'^editorial\\/[A-Za-z0-9][A-Za-z0-9._/-]*
+    unittest.main()
+, renderer)
+        self.assertIn('segment === ".."', renderer)
+        self.assertIn('segment === "."', renderer)
+        self.assertIn('url.protocol !== "https:"', renderer)
+        self.assertIn('url.origin !== location.origin', renderer)
+        self.assertIn('url.search || url.hash', renderer)
+        self.assertIn(r'/[\\\\\\\\?#%]/', renderer)
+
+
 if __name__ == "__main__":
     unittest.main()
