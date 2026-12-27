@@ -103,6 +103,6 @@ const summary = {
 };
 const errors = results.filter(x => x.error);
 console.log(JSON.stringify(summary, null, 2));
-if (errors.length || Object.entries(statuses).some(([code]) => code === 'network_error' || Number(code) < 200 || Number(code) >= 300)) {
+if (errors.length || Object.entries(totals.status_counts).some(([code]) => code === 'network_error' || Number(code) < 200 || Number(code) >= 300)) {
   process.exitCode = 1;
 }
