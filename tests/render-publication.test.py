@@ -94,9 +94,25 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertNotIn("/articles/99/", (site / "sitemap.xml").read_text(encoding="utf-8"))
 
     def test_requires_https_base_url(self):
+        invalid = (
+            "http://example.test",
+            "https://user:password@example.test",
+            "https://example.test/path?preview=1",
+            "https://example.test/path#fragment",
+            "https://example.test:invalid/path",
+            r"https://example.test\path",
+        )
+        for base_url in invalid:
+            with self.subTest(base_url=base_url), tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):
+                    render_publication(pathlib.Path(tmp), [], base_url)
+
+    def test_accepts_https_github_pages_subpath(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ValueError):
-                render_publication(pathlib.Path(tmp), [], "http://example.test")
+            result = render_publication(pathlib.Path(tmp), [], "https://example.test/marimoblog/")
+            self.assertEqual(result["article_pages"], 0)
+            self.assertIn("https://example.test/marimoblog/privacy.html",
+                          (pathlib.Path(tmp) / "sitemap.xml").read_text(encoding="utf-8"))
 
 
     def test_intrinsic_image_dimensions_reserve_layout_space(self):

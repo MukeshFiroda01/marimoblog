@@ -86,6 +86,9 @@ async function suite(name,repo){
   if(true){
     for(let i=0;i<6;i++)await call('POST','/api/articles/'+ID+'/comments',{name:'',text:'x'},{'CF-Connecting-IP':'8.8.8.8'});
     for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'v',text:'ok'+i},{'CF-Connecting-IP':'8.8.8.8'});ok(s===200,'invalid requests do not use up the limit '+i)}
+    // Requests for nonexistent articles must not consume the comment quota.
+    for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/999/comments',{name:'v',text:'missing'},{'CF-Connecting-IP':'5.5.5.5'});ok(s===404,'missing article does not consume comment quota '+i)}
+    [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'v',text:'valid after misses'},{'CF-Connecting-IP':'5.5.5.5'});ok(s===200,'valid comment remains available after nonexistent article requests');
     // body limits
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.3'},JSON.stringify({name:'a',text:'x'.repeat(5000)}));ok(s===413,'oversize comment 413');
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.6'},JSON.stringify({name:'a',text:'😀'.repeat(1100)}));ok(s===413,'multibyte UTF-8 comment is limited by bytes even when JS character count is below the cap');
