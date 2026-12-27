@@ -462,3 +462,11 @@ No PR was merged or closed, no migration was applied, no Worker or Pages deploym
 ### Release constraints unchanged
 
 No production or staging migration, Worker deployment, OAuth provisioning, secret change, PR merge, article publication or production write occurred. The 1,000-daily-visitor target remains unverified; human editorial review and the remaining launch collection work are still required.
+
+
+## 35. Current-head auth and performance documentation integration — 2026-12-27
+
+- The prior documentation PR #18 was based on an older PR #6 snapshot and diverged from the current feature/media-hub-local-library head. Its three changes were documentation-only; no source implementation was missing from the current branch.
+- A clean documentation branch, docs/auth-growth-performance-current, was created directly from PR #6 head b289dd07b6de9c63229bd2bc330b373e559f207b. It carries forward the optional guest-first Supabase Auth plan and the performance/cost audit without importing the stale workflow/test copies from the old branch.
+- The performance audit is explicitly a source-level assessment. The static-site footprint, provider quotas, and individual staging endpoint timings are not evidence of 1,000-daily-visitor capacity. The actual bounded concurrency run and full generated-site transfer measurement remain outstanding.
+- No OAuth project, credential, D1 schema, secret, migration, deployment, PR merge or publication was created or changed by this documentation integration.
