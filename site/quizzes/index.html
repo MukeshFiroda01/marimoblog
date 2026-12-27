@@ -133,8 +133,14 @@ function setVote(pollId,value){try{localStorage.setItem(storageKey+pollId,value)
 function showPoll(poll,locked){
  box.innerHTML="";
  const title=document.getElementById("poll-title");
- title.textContent=poll.title||"Community poll";
  const intro=document.getElementById("poll-intro");
+ if(!poll||!Number.isInteger(Number(poll.id))){
+  title.textContent="No active community poll";
+  intro.textContent="The current poll has ended or is not available. Check back for the next community debate.";
+  box.textContent="There is no active poll right now.";
+  return;
+ }
+ title.textContent=poll.title||"Community poll";
  const closes=poll.ends_at?new Date(Number(poll.ends_at)*1000).toLocaleString():"";
  intro.textContent=(poll.category||"Community poll")+(closes?" · Voting closes "+closes:"");
  const rows=Array.isArray(poll.options)?poll.options:[];
