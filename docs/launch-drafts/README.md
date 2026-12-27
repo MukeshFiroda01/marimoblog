@@ -43,7 +43,9 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
 | `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
 | `22-himmel-character-profile.md` | Profile | Spoiler-light character analysis based on official studio material and director/sound-director interview; editorial review pending |
-| `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
+| `23-stark-character-profile.md` | Profile | Spoiler-light analysis of fear, competence and courage; official studio/distributor sources; editorial review pending |
+| `24-gundam-universal-century-watch-order.md` | Timeline | Beginner core continuity route; official Gundam/Sunrise sources; editorial review pending |
+| `25-mobile-suit-gundam-tv-vs-movie-trilogy.md` | Review | Original TV series vs theatrical compilation; Sunrise and Bandai Namco production records; editorial review pending |
 
 ## Interactive inventory
 
