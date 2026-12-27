@@ -370,7 +370,7 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - The Media Hub previously saved every link with the generic page title `MarimoBlog Media Hub`, making a reader's local library difficult to scan.
 - Added an optional 120-character title/note field. When blank, the saved entry derives a compact fallback label from the validated URL's hostname and path. Values are rendered as text in the library, not HTML.
 - Added a regression test for the label field, length cap, fallback and removal of the generic document-title behaviour.
-- Current site-quality CI run `52051364466` is queued on the updated PR #6 head; result pending.
+- Site-quality run `52051530843` passed after the poll-race and Media Hub label changes; the later latest-head run `52051646715` also passed with 11 drafts and 16 SVG assets.
 - No backend, account, API, storage migration or production change was introduced.
 
 
@@ -382,3 +382,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Current portfolio: **11 unpublished article drafts** (five analyses, five news reports and one seasonal guide), **16 original SVG assets**, plus two implemented account-free quizzes. The community poll interface is built but still depends on PR #2's scheduled-poll API/schema.
 - Total launch coverage: **13/30 prepared or implemented; 17 remain** (five analyses, three watchlists/recommendation guides, three reviews/comparisons, three character/universe profiles, two timelines/watch-order guides and poll backend integration).
 - The eleventh draft is still editorial work-in-progress; all eleven require human review, source/rights checks and final rendering review. No article is published or scheduled.
+
+
+## 30. Latest integrated source-quality snapshot — 2026-12-27
+
+- Current public PR #6 head: `b076141a96e7d34d03b51143f8bc77f7a23b9a87`. Site-quality run `52051646715` completed successfully. It validates article routes/rendering, publication pages/sitemap, image safety, Media Hub/local library, all ten quiz questions and poll contract, SPA/static pageview privacy contract, and **11 editorial drafts / 16 original SVG assets**.
+- The preceding CI run `52051383887` failed only because the newly authored cover SVG contained an unescaped ampersand. That defect was corrected to `&amp;`; the subsequent run `52051500335` passed, and the latest-head run above passed again. The failure was not hidden or waived.
+- Public PRs #1, #2, #3, #4, #6, #7 and #8 are open drafts and GitHub currently reports each mergeable. PR #5 is superseded by the pageview sender integrated into PR #6. PR #8 is documentation-only and has no runtime CI requirement.
+- Studio PRs #23, #25, #26, #53 and #54 are open drafts and currently mergeable; their latest inspected CI runs succeeded. PR #26's test log reports **181 passed, 0 failed**. Older Studio PRs #13–#22 remain open historical/overlapping proposals and must not be merged individually without reconciliation.
+- No PR merge, production/staging migration, Worker/Pages deployment, article publication, editorial-control activation, secret change or production write occurred.
