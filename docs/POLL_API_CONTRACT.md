@@ -49,6 +49,44 @@ Success returns the refreshed active-poll object in the same shape as the GET en
 
 The vote update is conditional on the poll still being active and on the option belonging to the selected poll. The browser stores a reminder in local storage, but that is not identity verification. IP-based throttling is abuse friction, not a reliable one-person-one-vote guarantee. The UI must not claim otherwise.
 
+## Poll creation and activation — current operational limitation
+
+There is currently **no public or Studio poll-authoring endpoint/UI**. The migration creates empty tables; it does not seed a poll. A poll with status `scheduled` is not automatically promoted to `active` by a cron job or the Worker. Until poll management is implemented, an operator must create the poll and its options through the authenticated Cloudflare D1 dashboard, then verify the public GET endpoint. Do not expose arbitrary poll writes to readers.
+
+Example operator workflow in the public D1 console after the migration is approved and applied:
+
+1. Insert the poll with an explicit UTC Unix-time window. For a poll intended to start immediately and close in seven days:
+
+```sql
+INSERT INTO polls (title, category, starts_at, ends_at, status)
+VALUES (
+  'Which anime should we spotlight next?',
+  'Community spotlight',
+  unixepoch(),
+  unixepoch() + 7 * 24 * 60 * 60,
+  'active'
+)
+RETURNING id, starts_at, ends_at;
+```
+
+2. Use the returned poll ID to insert options:
+
+```sql
+INSERT INTO poll_options (poll_id, label, position)
+VALUES
+  (12, 'Series A', 0),
+  (12, 'Series B', 1),
+  (12, 'Series C', 2);
+```
+
+Replace `12` with the actual returned ID. Confirm the row, options and time window in D1, then check `GET /api/poll`. The public API only exposes rows marked `active` whose time window contains the current time. This example is documentation only; no poll has been inserted into staging or production.
+
+Operational notes:
+- `scheduled` is currently a stored status, not an automated scheduling mechanism.
+- Expired polls stop being served even if their status remains `active`; an operator may mark them `closed` later.
+- If multiple active polls overlap, the API serves the one with the latest start time (then highest ID).
+- The browser disables all poll choices while a vote request is pending and after a successful vote in that browser. This is a usability safeguard, not server-side duplicate-vote prevention.
+
 ## D1 schema and migration
 
 Fresh databases receive `polls` and `poll_options` from `worker/schema.sql`. Existing databases require the additive `worker/poll-schedule-migration.sql` migration.
