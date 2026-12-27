@@ -165,6 +165,7 @@ The following source-backed drafts have been added under `docs/launch-drafts/`:
 | `14-training-arc-earned-growth.md` | Analysis | First draft; source verification and editorial review pending | Unpublished |
 | `15-fictional-world-politics.md` | Analysis | Worldbuilding scholarship and practical editorial sources identified; source-link and editorial review pending | Unpublished |
 | `16-power-creep-escalation.md` | Analysis | Writing-craft sources include the publisher's book page, author lecture notes and Writing Excuses discussion; source-link and editorial review pending | Unpublished |
+| `17-mystery-anime-watchlist.md` | Watchlist | Five spoiler-light recommendations; official title/episode pages and India catalogue checks recorded; recheck availability before publication | Unpublished |
 
 The supporting source and fact-check queue is `docs/research/NEWS_QUEUE_2026-12-27.md`. The seasonal guide distinguishes titles whose official availability field explicitly names India/Indian Subcontinent from broad “worldwide excluding …” territory statements. It does not treat every Winter 2027 title as India-confirmed.
 
