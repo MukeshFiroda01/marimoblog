@@ -283,13 +283,13 @@ The branch graph was rechecked directly using GitHub commit comparisons:
 | Publishing | `main` → `feature/signed-studio-publishing-bridge` (PR #2) | 29 | 0 | Cleanly based on main |
 | Publishing | `feature/signed-studio-publishing-bridge` → `feature/privacy-first-analytics-api` (PR #4) | 8 | 0 | PR #4 is stacked on PR #2 |
 | Publishing | `feature/privacy-first-analytics-api` → `perf/d1-comment-pagination-index` (PR #7) | 8 | 0 | PR #7 is stacked on PR #4; GitHub reports mergeable |
-| Documentation | `feature/media-hub-local-library` → `research/scaling-and-cost-audit-2026-12-27` (PR #8) | 1 | 36 | PR #8 is a one-file docs branch based on an earlier PR #6 head. The current compare shows it is 36 commits behind, and GitHub currently reports `mergeable=false`; refresh/rebase it onto the current PR #6 head before integration. |
+| Documentation | `feature/media-hub-local-library` → `research/scaling-and-cost-audit-2026-12-27` (PR #8) | 1 | 0 | PR #8's one-file docs branch has been safely refreshed onto the current PR #6 head; GitHub now reports it mergeable. |
 
 ### Latest validation
 
 - PR #6 latest-head site-quality runs `52051646715` and `52051717704` passed. They include the poll end-race guard, Media Hub title labels, account-free library import checks, article renderer/security checks, and editorial validation of **11 drafts / 16 original SVG assets**.
 - PR #7 Worker quality run `52013381438` passed syntax and 21/21 Worker tests, including both query-plan regressions.
-- PR #8 is documentation-only and contains no runtime change. It is mergeable but 36 commits behind the moving PR #6 base; update its branch before integrating it.
+- PR #8 is documentation-only and contains no runtime change. Its branch was rebased onto the latest PR #6 head and is now mergeable.
 - PR #3's branch comparison shows four commits behind PR #1, but GitHub reports the PR mergeable. This is not a fast-forward stack; review the merge result and rerun the site checks on the combined head before integration.
 
 ### Current Studio branch ancestry
