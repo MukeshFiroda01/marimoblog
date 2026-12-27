@@ -105,3 +105,21 @@ The current working branch contains the newer static-data shim, publication rend
 3. Measure article/comment row counts and use `EXPLAIN QUERY PLAN` on real query shapes before adding indexes.
 4. If live AI features are added, instrument token usage and cache hit rate before selecting daily quotas or model routing.
 5. Keep static asset requests off the Worker path and avoid introducing paid services until a measured limit requires them.
+
+
+## Tracked static source footprint — 2026-12-27
+
+A recursive Git tree inspection of the validated public PR #6 head `784dd96d5a1d5b8878143f767554d0f0a53eeec0` found 40 tracked files under `site/`, totalling **185,405 bytes (0.18 MiB)** before compression. The largest tracked sources were:
+
+| File | Bytes |
+|---|---:|
+| `site/index.html` | 71,069 |
+| `site/quizzes/index.html` | 15,033 |
+| `site/nx-shim.js` | 12,244 |
+| `site/media/index.html` | 9,170 |
+| `site/library/index.html` | 6,802 |
+| `site/privacy.html` | 4,660 |
+| `site/article-images.js` | 3,620 |
+| `site/legal.css` | 2,255 |
+
+The 18+ original editorial SVGs are compact vector assets; all tracked SVGs together were 44,336 bytes in that tree. This is a **tracked-source footprint only**, not the complete deployed artifact or real per-session transfer. Generated `site/data/` JSON, generated article pages, runtime AniList cover/banner images, third-party fonts, and embedded media are not included in that measurement. The site shell itself is lightweight; external images and media are likely to dominate actual transfer. Measure the generated Pages artifact and browser network transfer on representative article, anime, Media Hub and quiz journeys before making a bandwidth-capacity claim.
