@@ -93,8 +93,8 @@ These are product areas, not merely article categories:
 
 The article body supports standalone Markdown image blocks. Keep each image on its own block, separated from prose by a blank line:
 
-- Lead cover: `![cover: Descriptive alt text](https://.../cover.webp "Caption · Credit: Creator · License/permission: basis")`
-- Section image: `![Descriptive alt text](https://.../section.webp "Caption · Credit: Creator · License/permission: basis")`
+- Lead cover: `![cover: Descriptive alt text](https://.../cover.webp "Caption · Credit: Creator · License/permission: basis"){width=1200 height=630}`
+- Section image: `![Descriptive alt text](https://.../section.webp "Caption · Credit: Creator · License/permission: basis"){width=1200 height=630}`
 - Grouped gallery: use two or more consecutive blocks beginning with `gallery:` in the alt text. They render together as one responsive gallery rather than splitting the reading flow.
 - Ordinary text paragraphs remain separate. Do not put an image inside a paragraph or add images as filler.
 - Only HTTPS image URLs without embedded credentials are rendered as images. Other markup remains escaped text.
@@ -105,7 +105,7 @@ The article body supports standalone Markdown image blocks. Keep each image on i
 - Informative images need meaningful alt text; decorative images use empty alt text.
 - Captions identify what is shown; credits/licensing are available to readers.
 - Lazy-load below-the-fold images; eager-load only the actual lead image when appropriate.
-- Set intrinsic dimensions or aspect ratio to prevent layout shift.
+- Set intrinsic `width` and `height` in the supported image-block suffix (or an equivalent aspect ratio) to reserve layout space and prevent layout shift. Dimensions must be positive integers from 1 to 8192.
 - Use responsive image sizes, modern formats where supported, compression and sensible file-size budgets.
 - Keep mobile data use low; avoid huge originals and unstable third-party hotlinks.
 - No autoplay video, intrusive popup or interstitial.
