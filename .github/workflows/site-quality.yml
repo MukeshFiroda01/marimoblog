@@ -30,6 +30,8 @@ jobs:
         run: python3 tests/publication-readiness.test.py
       - name: Test static article rendering and sitemap generation
         run: python3 tests/render-publication.test.py
+      - name: Test article hash-route dispatch at runtime
+        run: node --test tests/article-route-dispatch.test.mjs
       - name: Test resilient article-list loading fallbacks
         run: python3 tests/article-list-fallback.test.py
       - name: Exercise article-list fallbacks at runtime
