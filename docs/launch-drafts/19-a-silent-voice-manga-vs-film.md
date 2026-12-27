@@ -60,7 +60,7 @@ The film preserves the central emotional concerns—communication, responsibilit
 
 The manga's breadth and the film's concentration are different creative strengths. The film can feel more immediate; the manga can feel more expansive. Neither format makes the other unnecessary.
 
-<diagram-placeholder/>
+![A side-by-side comparison of the manga reader-controlled pace and the film focused cinematic rhythm](assets/editorial/silent-voice-manga-film-map.svg "Original MarimoBlog diagram · Created in-house · No third-party material"){width=1200 height=700}
 
 ## Which version should you choose first?
 
