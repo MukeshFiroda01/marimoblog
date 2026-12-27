@@ -105,29 +105,6 @@ class PublicationRendererTests(unittest.TestCase):
             data = site / "data" / "a"
             data.mkdir(parents=True)
             body = (
-                "Opening paragraph.\\n\\n"
-                "![cover: Original cover](assets/editorial/cover.svg \\"Original artwork\\"){width=1200 height=630}\\n\\n"
-                "![Diagram](https://images.example.test/diagram.webp \\"Original diagram\\"){width=1200 height=700}\\n\\n"
-                "![Invalid dimensions](https://images.example.test/bad.webp){width=0 height=700}"
-            )
-            (data / "19.json").write_text(json.dumps({
-                "article": {"id": 19, "kind": "Analysis", "title": "Image dimensions",
-                            "body": body, "created": "2026-12-27 10:30:00"},
-                "comments": []
-            }), encoding="utf-8")
-            render_publication(site, [{"id": 19}], "https://example.test/marimoblog")
-            page = (site / "articles" / "19" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('alt="Original cover" width="1200" height="630"', page)
-            self.assertIn('alt="Diagram" width="1200" height="700"', page)
-            self.assertNotIn('src="https://images.example.test/bad.webp"', page)
-            self.assertIn('width=0 height=700', page)
-
-    def test_intrinsic_image_dimensions_reserve_layout_space(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            site = pathlib.Path(tmp) / "site"
-            data = site / "data" / "a"
-            data.mkdir(parents=True)
-            body = (
                 "Opening paragraph.\n\n"
                 "![cover: Original cover](assets/editorial/cover.svg \"Original artwork\"){width=1200 height=630}\n\n"
                 "![Diagram](https://images.example.test/diagram.webp \"Original diagram\"){width=1200 height=700}\n\n"
