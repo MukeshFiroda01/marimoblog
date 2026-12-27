@@ -19,7 +19,7 @@ function make(extra={},lat=0){
     const q={bind(...a){args=a;return q},async first(){await wait();ops.reads++;return st.get(...values())??null},async all(){await wait();ops.reads++;return{results:st.all(...values())}},async run(){await wait();ops.writes++;const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}},_run(){const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}}};
     return q;
   };
-  const env={ADMIN_KEY:'legacy-admin-key',STUDIO_BRIDGE_SECRET:'bridge-test-secret',DB:{prepare,async batch(list){db.exec('BEGIN');try{const r=list.map(q=>q._run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},...extra};
+  const env={ADMIN_KEY:'legacy-admin-key',STUDIO_BRIDGE_SECRET:'bridge-test-secret',ANALYTICS_HASH_SECRET:'analytics-test-secret-at-least-32-bytes',DB:{prepare,async batch(list){db.exec('BEGIN');try{const r=list.map(q=>q._run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},...extra};
   let ip=0;
   const call=async(method,path,body,headers={},raw)=>{
     const payload=raw!==undefined?raw:(body===undefined?undefined:JSON.stringify(body));
@@ -66,6 +66,10 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
   for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  assert.match(hitPlan,/hits_by_time/,'recent-hit analytics should use the timestamp index');
+  assert.match(cleanupPlan,/hits_by_time/,'age-based hit cleanup should use the timestamp index');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
@@ -136,6 +140,19 @@ test('poll management supports scheduled creation, active voting, history and ov
   [s,j]=await x2.call('GET','/api/polls/history');assert.equal(s,200);assert.ok(j.some(p=>p.id===1));
 });
 
+test('poll history and Studio poll listing load options in one bounded batch query',async()=>{
+  const x=make();
+  const now=nowS();
+  const a=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current A','Monthly',now-20,now+3600,'active',now,now).lastInsertRowid;
+  const b=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current B','Monthly',now-10,now+3600,'active',now,now).lastInsertRowid;
+  for(const id of [a,b])for(const label of ['Nominee 1','Nominee 2'])x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,?)').run(id,label,image(label),3);
+  let before=x.ops.reads;let [s,j]=await bridge(x,{action:'list_polls'});assert.equal(s,200);assert.ok(x.ops.reads-before<=3,'poll listing must use a fixed, bounded number of reads');
+  assert.ok(j.length>=2);assert.equal(j.find(p=>p.id===a).options.length,2);assert.equal(j.find(p=>p.id===b).options[0].votes,3);
+  x.db.prepare("UPDATE polls SET status='closed',ends_at=? WHERE id IN (?,?)").run(now-1,a,b);
+  before=x.ops.reads;[s,j]=await x.call('GET','/api/polls/history');assert.equal(s,200);assert.ok(x.ops.reads-before<=2,'poll history must use one poll read and one batched options read');
+  assert.ok(j.length>=2);assert.equal(j.find(p=>p.id===a).options.length,2);assert.equal(j.find(p=>p.id===b).options.length,2);
+});
+
 test('community integrations validate HTTPS/platform and appear in the public directory',async()=>{
   const x=make();let [s,j]=await bridge(x,{action:'save_community',platform:'discord',title:'Official community',description:'Join the discussion',join_url:'https://discord.gg/example',embed_url:'https://discord.com/widget?id=123',section:'community',sort_order:10,is_featured:true,is_active:true});
   assert.equal(s,201);const id=j.id;
@@ -179,6 +196,9 @@ test('pageview endpoint validates route data and stores only a monthly network h
   const row=x.db.prepare('SELECT route,content_id,referrer_host,visitor_hash,created_at FROM page_views').get();
   assert.equal(row.route,'article');assert.equal(row.content_id,42);assert.equal(row.referrer_host,'www.google.com');
   assert.equal(row.visitor_hash.length,64);assert.notEqual(row.visitor_hash,'198.51.100.42');
+  const month=new Date().toISOString().slice(0,7);
+  const expected=crypto.createHmac('sha256','analytics-test-secret-at-least-32-bytes').update('198.51.100.42|'+month+'|marimoblog-pageview').digest('hex');
+  assert.equal(row.visitor_hash,expected,'network identifier must be a keyed HMAC, not a publicly reversible plain hash');
   assert.equal(typeof row.created_at,'number');
   [s]=await x.call('POST','/api/analytics/pageview',{route:'unknown'});
   assert.equal(s,400);
@@ -189,6 +209,14 @@ test('pageview endpoint validates route data and stores only a monthly network h
   [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});
   assert.equal(s,202,'anime browse route may omit a specific anime ID');
   assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+});
+
+test('pageview analytics fails closed without a dedicated secret',async()=>{
+  const x=make({ANALYTICS_HASH_SECRET:''});
+  const [s]=await x.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':'198.51.100.9'});
+  assert.equal(s,503);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,0);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM hits WHERE what=\'pageview\'').get().n,0);
 });
 
 test('pageview endpoint rate-limits repeated requests from one network',async()=>{
