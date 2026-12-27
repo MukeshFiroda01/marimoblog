@@ -49,8 +49,8 @@ async function worker(workerId) {
         const data = JSON.parse(body);
         if (!Array.isArray(data)) throw new Error('Unexpected /api/articles response shape.');
       } else if (response.ok && path === '/api/poll') {
-        // Older staging deployments may return null when no poll is configured;
-        // current Worker code returns an array. Accept either, but reject primitives.
+        // The deployed staging Worker returns null when no poll is active;
+        // other supported poll implementations may return a collection. Reject primitives.
         const data = JSON.parse(body);
         if (data !== null && !Array.isArray(data) && typeof data !== 'object') {
           throw new Error('Unexpected /api/poll response shape.');
@@ -59,7 +59,7 @@ async function worker(workerId) {
     } catch (err) {
       error = String(err?.name || err?.message || 'request_error').slice(0, 120);
     }
-    results.push({ status, ms: performance.now() - started, error, workerId });
+    results.push({ path, status, ms: performance.now() - started, error, workerId });
   }
 }
 
@@ -68,31 +68,41 @@ console.log(`Load: ${concurrency} virtual users for up to ${durationSeconds}s; r
 const wallStart = performance.now();
 await Promise.all(Array.from({ length: concurrency }, (_, i) => worker(i + 1)));
 const elapsed = (performance.now() - wallStart) / 1000;
-const latencies = results.map(x => x.ms).sort((a, b) => a - b);
-const percentile = p => latencies.length ? latencies[Math.min(latencies.length - 1, Math.ceil(p * latencies.length) - 1)] : 0;
-const statuses = {};
-for (const item of results) {
-  const key = item.status ? String(item.status) : 'network_error';
-  statuses[key] = (statuses[key] || 0) + 1;
-}
-const errors = results.filter(x => x.error);
+const summarize = items => {
+  const latencies = items.map(x => x.ms).sort((a, b) => a - b);
+  const percentile = p => latencies.length ? latencies[Math.min(latencies.length - 1, Math.ceil(p * latencies.length) - 1)] : 0;
+  const statuses = {};
+  for (const item of items) {
+    const key = item.status ? String(item.status) : 'network_error';
+    statuses[key] = (statuses[key] || 0) + 1;
+  }
+  return {
+    requests: items.length,
+    requests_per_second: Number((items.length / elapsed).toFixed(2)),
+    latency_ms: {
+      p50: Number(percentile(0.50).toFixed(1)),
+      p95: Number(percentile(0.95).toFixed(1)),
+      p99: Number(percentile(0.99).toFixed(1)),
+      max: Number((latencies.at(-1) || 0).toFixed(1))
+    },
+    status_counts: statuses,
+    network_or_shape_errors: items.filter(x => x.error).length
+  };
+};
+const totals = summarize(results);
 const summary = {
   target: base.origin + base.pathname,
   method: 'GET only',
   elapsed_seconds: Number(elapsed.toFixed(2)),
   virtual_users: concurrency,
-  requests: results.length,
-  requests_per_second: Number((results.length / elapsed).toFixed(2)),
-  latency_ms: {
-    p50: Number(percentile(0.50).toFixed(1)),
-    p95: Number(percentile(0.95).toFixed(1)),
-    p99: Number(percentile(0.99).toFixed(1)),
-    max: Number((latencies.at(-1) || 0).toFixed(1))
-  },
-  status_counts: statuses,
-  network_or_shape_errors: errors.length
+  ...totals,
+  per_endpoint: Object.fromEntries(endpoints.map(path => [
+    path,
+    summarize(results.filter(item => item.path === path))
+  ]))
 };
+const errors = results.filter(x => x.error);
 console.log(JSON.stringify(summary, null, 2));
-if (errors.length || Object.entries(statuses).some(([code]) => code === 'network_error' || Number(code) < 200 || Number(code) >= 300)) {
+if (errors.length || Object.entries(totals.status_counts).some(([code]) => code === 'network_error' || Number(code) < 200 || Number(code) >= 300)) {
   process.exitCode = 1;
 }

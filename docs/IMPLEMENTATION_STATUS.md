@@ -464,9 +464,17 @@ No PR was merged or closed, no migration was applied, no Worker or Pages deploym
 No production or staging migration, Worker deployment, OAuth provisioning, secret change, PR merge, article publication or production write occurred. The 1,000-daily-visitor target remains unverified; human editorial review and the remaining launch collection work are still required.
 
 
-## 35. Current-head auth and performance documentation integration — 2026-12-27
+## 35. Staging Worker source reconciliation — 2026-12-27
 
-- The prior documentation PR #18 was based on an older PR #6 snapshot and diverged from the current feature/media-hub-local-library head. Its three changes were documentation-only; no source implementation was missing from the current branch.
-- A clean documentation branch, docs/auth-growth-performance-current, was created directly from PR #6 head b289dd07b6de9c63229bd2bc330b373e559f207b. It carries forward the optional guest-first Supabase Auth plan and the performance/cost audit without importing the stale workflow/test copies from the old branch.
-- The performance audit is explicitly a source-level assessment. The static-site footprint, provider quotas, and individual staging endpoint timings are not evidence of 1,000-daily-visitor capacity. The actual bounded concurrency run and full generated-site transfer measurement remain outstanding.
-- No OAuth project, credential, D1 schema, secret, migration, deployment, PR merge or publication was created or changed by this documentation integration.
+- Cloudflare read-only inspection identified the 100%-traffic staging deployment as Worker version 3, ID f71de909-bbf2-4b19-9fea-9132da1c1337. The deployed script was downloaded and byte-compared against Studio repository cloudflare-public/worker.js at blob e7b7d85e95cc473a6ca21d366b286417b635c82b: 23,848 bytes, exact match, SHA-256 b023b7e103b0aad24240877bc558020ac16bbc42479adffdb8a1b59f7dafd003.
+- The /api/poll JSON null response is intentional when no poll is active: the deployed Studio-integrated Worker activePoll() returns null in that case. MarimoBlog PR #6 worker/worker.js is a separate legacy poll implementation returning a collection. This is a source-tree/version contract difference, not evidence of an unexplained stale deployment.
+- The staging-only harness accepts null, arrays and objects for /api/poll while rejecting primitive JSON. Its comments and capacity documentation now describe the actual deployed behavior.
+- The deployed staging Worker remains bound to the isolated marimoblog-staging D1 database. The 10-VU/30-second load run remains outstanding; the source match and single-request probes do not establish capacity or certify all routes.
+- No Worker deployment, D1 migration, secret change, production write, merge or publication was performed.
+
+
+## 36. Auth and performance documentation carried forward — 2026-12-27
+
+- Current-head authentication and performance planning documents are retained in PR #19 on top of the latest public site branch.
+- The auth design remains optional and guest-first; the performance audit remains a planning and source-review document, not a capacity certification.
+- No OAuth credentials, secrets, database changes, migrations, Worker deployments, production writes, PR merges or article publications are included.
