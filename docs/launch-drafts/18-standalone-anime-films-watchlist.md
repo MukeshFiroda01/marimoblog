@@ -93,7 +93,7 @@ This is the least straightforward recommendation here. It does not explain every
 
 ## Choose by mood, not by ranking
 
-<diagram-placeholder/>
+![Five viewing moods mapped to five standalone film recommendations](assets/editorial/standalone-anime-films-map.svg "Original MarimoBlog diagram · Created in-house · No third-party material"){width=1200 height=760}
 
 | If tonight's mood is… | Start with |
 |---|---|
