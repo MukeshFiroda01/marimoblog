@@ -8,12 +8,12 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 |---|---:|---:|---|
 | In-depth analysis | 10 | 10 first drafts | All 10 need human editorial review |
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
-| Watchlists and recommendations | 4 | 3 guides | 1 more; verify runtimes, episode counts and regional availability at publication |
+| Watchlists and recommendations | 4 | 4 guides | Complete; recheck runtimes, episode counts and regional availability at publication |
 | Reviews and comparisons | 3 | 2 drafts | 1 more; all drafts need human editorial review |
 | Character and universe profiles | 3 | 0 | 3 |
 | Timelines and watch-order guides | 2 | 0 | 2 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **22 prepared pieces** | **8 remaining** |
+| **Total** | **30** | **23 prepared pieces** | **7 remaining** |
 
 **Prepared count:** 20 unpublished article drafts + 2 usable quizzes = 22/30 (73.3%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
 
@@ -41,6 +41,7 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `18-standalone-anime-films-watchlist.md` | Watchlist | Five standalone films; official production/distributor pages and film database runtime records checked 27 Dec 2026; human review pending |
 | `19-a-silent-voice-manga-vs-film.md` | Review | Spoiler-free seven-volume manga vs 129-minute film comparison; Kodansha, Kyoto Animation, JFDB and creator/screenwriter interviews checked; human review pending |
 | `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
+| `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
 
 ## Interactive inventory
 
