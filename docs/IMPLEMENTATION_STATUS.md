@@ -508,3 +508,12 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Added a migration-upgrade regression from the earlier `polls_active_window` schema: the migration replaces the old index, remains repeatable and preserves legacy poll vote rows.
 - The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
 - The migration remains unapplied. No staging or production database was changed.
+
+
+## 41. Existing public D1 poll schema compatibility recheck — 2026-12-27
+
+- Read-only Cloudflare D1 inspection confirmed both public production and public staging already contain `polls` and `poll_options`. Their existing schemas include extra Studio-managed fields (including `created_at`, `updated_at` and required `image_url`) beyond the standalone PR #6 fresh schema; the PR #6 Worker only reads/writes the shared fields it needs.
+- Both databases currently have `polls_schedule(status, starts_at, ends_at)`. Live `EXPLAIN QUERY PLAN` on both databases reproduced the same plan: search via `polls_schedule` plus `USE TEMP B-TREE FOR LAST TERM OF ORDER BY`.
+- Updated the additive poll migration to create `polls_active_order(status, starts_at DESC, id DESC, ends_at)` and drop both historical index names (`polls_active_window` and `polls_schedule`). Existing poll tables and extra columns are not rebuilt or altered.
+- The migration-upgrade regression now simulates both prior index names and verifies the new index replaces them while preserving legacy poll votes. Worker suite passed 63/63 on commit `6452f1610c533e73a12acf326278f4af1be967e8` (run 52082755777).
+- These were read-only schema/query-plan checks. The updated migration remains unapplied to both databases; no staging or production write/deployment occurred.
