@@ -49,8 +49,12 @@ async function worker(workerId) {
         const data = JSON.parse(body);
         if (!Array.isArray(data)) throw new Error('Unexpected /api/articles response shape.');
       } else if (response.ok && path === '/api/poll') {
+        // Older staging deployments may return null when no poll is configured;
+        // current Worker code returns an array. Accept either, but reject primitives.
         const data = JSON.parse(body);
-        if (!Array.isArray(data)) throw new Error('Unexpected /api/poll response shape.');
+        if (data !== null && !Array.isArray(data) && typeof data !== 'object') {
+          throw new Error('Unexpected /api/poll response shape.');
+        }
       }
     } catch (err) {
       error = String(err?.name || err?.message || 'request_error').slice(0, 120);
