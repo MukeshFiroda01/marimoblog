@@ -78,6 +78,10 @@ Before deploying, add a Worker secret named `ANALYTICS_HASH_SECRET` containing a
 
 For an existing public D1 database, apply worker/page-analytics-migration.sql once before deploying the analytics-enabled Worker. It is additive and repeatable. It creates the page_views table and indexes; it does not change article, comment, poll or community data. A fresh database receives the table from worker/schema.sql.
 
-The public site records only a fixed route category, an optional numeric article/anime ID, the external referrer hostname (not the full referrer URL), and a timestamp. It does not store raw IP addresses, full URLs, query strings or cookies for pageview analytics. A month-rotating SHA-256 hash of the Cloudflare network address is stored to estimate distinct networks; this can merge multiple readers behind the same network and is not a precise person count. Pageview records older than 90 days are eligible for cleanup. The endpoint is rate-limited.
+The public site records only a fixed route category, an optional numeric article/anime ID, the external referrer hostname (not the full referrer URL), and a timestamp. It does not store raw IP addresses, full URLs, query strings or cookies for pageview analytics. A month-rotating HMAC-SHA-256 pseudonym of the Cloudflare network address is stored, keyed with ANALYTICS_HASH_SECRET; this can merge multiple readers behind the same network and is not a precise person count. Pageview records older than 90 days are eligible for cleanup. The endpoint is rate-limited.
 
 Studio analytics reports aggregate views and top routes/referrers. Do not treat network hashes as unique people or as an advertising billing metric.
+
+
+INTEGRATED WORKER INPUT AND QUOTA HARDENING
+The signed Studio bridge and public site share one Worker. JSON request limits are enforced against streamed UTF-8 bytes, not JavaScript character counts. Poll votes validate the active poll and option before consuming a vote allowance; comments validate the article before consuming a comment allowance. Pageview routes, content IDs and referrer hostnames are validated before a record is written. These protections are covered by the Worker regression suite.
