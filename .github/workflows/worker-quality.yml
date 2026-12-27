@@ -9,7 +9,7 @@ on:
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
   push:
-    branches: [main]
+    branches: [main, perf/d1-comment-pagination-index]
     paths:
       - 'worker/**'
       - 'tests/worker.test.mjs'
