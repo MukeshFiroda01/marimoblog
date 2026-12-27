@@ -532,3 +532,11 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Added a regression that sends five requests to a nonexistent article from one IP, verifies all return 404, then confirms that the same IP can still submit a valid comment.
 - Latest PR #6 site-quality run [52087822207](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52087822207) passed. Worker regression suite: **77 passed, 0 failed**; publication renderer tests and the rest of the site-quality checks also passed.
 - These changes are branch/CI-only. No Worker deployment, D1 migration, merge, production write or publication occurred.
+
+
+## 44. Admin authentication fail-closed behavior — 2026-12-27
+
+- Security audit found that `same(requestHeader, env.ADMIN_KEY || '')` treated two empty strings as a successful credential match. If the Worker secret were absent or empty, article create/delete routes could be accessed without authentication.
+- The Worker now authorizes only when a non-empty configured secret exists and the supplied header matches it. Missing/empty configuration is denied and follows the normal failed-attempt rate limit.
+- Added regression tests for both an absent secret and an explicitly empty secret; each verifies HTTP 403 and no article insertion.
+- This is a branch-only code fix. Verify that a strong `ADMIN_KEY` secret is configured in both Worker environments before deployment; never expose or print its value.
