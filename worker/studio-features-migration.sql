@@ -12,6 +12,9 @@ CREATE INDEX IF NOT EXISTS studio_nonces_created ON studio_nonces(created_at);
 CREATE TABLE IF NOT EXISTS site_rev (id INTEGER PRIMARY KEY CHECK(id=1), n INTEGER NOT NULL DEFAULT 0);
 INSERT OR IGNORE INTO site_rev(id,n) VALUES(1,0);
 
+-- Supports recent-hit analytics and age-based hit cleanup without scanning the full table.
+CREATE INDEX IF NOT EXISTS hits_by_time ON hits(t);
+
 -- 2) Image polls. The old text-only "poll" table is kept untouched; its current results are copied
 --    into one archived "Previous community poll" so they stay visible under "Previous polls".
 CREATE TABLE IF NOT EXISTS polls (
