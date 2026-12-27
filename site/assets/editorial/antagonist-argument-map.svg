@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+<title id="title">A framework for ideological conflict</title>
+<desc id="desc">Four connected stages: shared problem, competing diagnosis, competing method, and visible consequence.</desc>
+<rect width="1200" height="520" rx="28" fill="#111c1b"/>
+<text x="600" y="65" text-anchor="middle" fill="#f3e6c9" font-family="Georgia,serif" font-size="32">The argument beneath the conflict</text>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+<rect x="55" y="160" width="235" height="210" rx="18" fill="#213b34" stroke="#8db5a0" stroke-width="3"/>
+<text x="172" y="220" fill="#f5e9d1" font-size="21" font-weight="bold">1 · SHARED</text><text x="172" y="250" fill="#f5e9d1" font-size="21" font-weight="bold">PROBLEM</text><text x="172" y="300" fill="#bfd5c9" font-size="16">What must change?</text>
+<rect x="345" y="160" width="235" height="210" rx="18" fill="#26372f" stroke="#c6a15d" stroke-width="3"/>
+<text x="462" y="220" fill="#f5e9d1" font-size="21" font-weight="bold">2 · COMPETING</text><text x="462" y="250" fill="#f5e9d1" font-size="21" font-weight="bold">DIAGNOSIS</text><text x="462" y="300" fill="#d9c69e" font-size="16">Why is it happening?</text>
+<rect x="635" y="160" width="235" height="210" rx="18" fill="#26372f" stroke="#c6a15d" stroke-width="3"/>
+<text x="752" y="220" fill="#f5e9d1" font-size="21" font-weight="bold">3 · COMPETING</text><text x="752" y="250" fill="#f5e9d1" font-size="21" font-weight="bold">METHOD</text><text x="752" y="300" fill="#d9c69e" font-size="16">What should be done?</text>
+<rect x="925" y="160" width="220" height="210" rx="18" fill="#213b34" stroke="#8db5a0" stroke-width="3"/>
+<text x="1035" y="220" fill="#f5e9d1" font-size="21" font-weight="bold">4 · VISIBLE</text><text x="1035" y="250" fill="#f5e9d1" font-size="21" font-weight="bold">CONSEQUENCE</text><text x="1035" y="300" fill="#bfd5c9" font-size="16">Who pays the cost?</text>
+<g stroke="#e9d3a4" stroke-width="4" fill="none"><path d="M290 265 H335 l-12 -10 m12 10 l-12 10"/><path d="M580 265 H625 l-12 -10 m12 10 l-12 10"/><path d="M870 265 H915 l-12 -10 m12 10 l-12 10"/></g>
+</g>
+<text x="600" y="445" text-anchor="middle" fill="#aebfb5" font-family="Arial,sans-serif" font-size="17">A convincing antagonist makes the reasoning legible and the consequences visible.</text>
+</svg>
