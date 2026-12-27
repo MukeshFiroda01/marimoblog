@@ -13,7 +13,7 @@ visual_assets:
     rights: "Original MarimoBlog vector artwork"
 ---
 
-![cover: An abstract sound waveform breaks into three layers labelled voice, effects and music, with a deliberate quiet space at the centre](assets/editorial/anime-sound-design-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
+![cover: An abstract sound waveform breaks into three layers labelled voice, effects and music, with a deliberate quiet space at the centre](assets/editorial/anime-sound-design-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery"){width=1200 height=630}
 
 # How Sound Design and Silence Change an Anime Scene
 
@@ -79,7 +79,7 @@ This method is useful for viewers, reviewers and creators. It replaces the vague
 
 ## A practical sound map
 
-![A sound-design map showing dialogue, effects and music feeding into scene meaning, with silence represented as deliberate subtraction](assets/editorial/anime-sound-design-map.svg "Original MarimoBlog diagram · Created in-house · No third-party franchise imagery")
+![A sound-design map showing dialogue, effects and music feeding into scene meaning, with silence represented as deliberate subtraction](assets/editorial/anime-sound-design-map.svg "Original MarimoBlog diagram · Created in-house · No third-party franchise imagery"){width=1200 height=700}
 
 A simple test for any major sound choice is to ask four questions:
 
