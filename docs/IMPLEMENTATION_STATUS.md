@@ -441,3 +441,24 @@ The draft sequence is now unique and continuous: `12-found-family-stories.md`, `
 - Remaining release work: reconcile stacked PR ancestry; run current combined public/Studio CI; validate staging-only schema/migrations and matching Worker deployments after explicit approval; exercise signed publishing, poll, analytics and recovery end-to-end; complete the remaining 14 launch pieces and review the 14 drafts; run mobile/desktop accessibility, performance, security, backup/restore and load tests (including the planned 1,000/day scenario); then obtain explicit production-release approval.
 
 No PR was merged or closed, no migration was applied, no Worker or Pages deployment occurred, no source/research/publishing control was activated, and no article was published.
+
+
+## 34. Staging probe and importer verification update — 2026-12-27
+
+### Public site / capacity
+
+- Public PR #6 remains open and draft. Its current head is `860b65fb6830fb8b36ab6c69fb463bc9358fa8ad`; GitHub reports the PR mergeable, with 271 commits ahead and 0 behind its base branch `feature/publication-readiness-foundation`. No merge or deployment was performed.
+- The GET-only staging load harness is in `scripts/staging-readonly-load-test.mjs`; CI safety checks passed in site-quality run `52066969523` on commit `afda11736236ff68b9d31a69bccb3d8d5137cded`. The later adjustment to accept a `null` poll response is committed after that run and does not yet have a fresh CI result. Treat the harness's latest revision as pending CI.
+- Cloudflare architecture inspection confirmed that `marimoblog-api-staging` is bound to the separate `marimoblog-staging` D1 database. A one-request-per-endpoint probe returned HTTP 200: articles in about 291 ms and poll in about 1,383 ms. The poll body was JSON `null`, whereas the current reviewed Worker source returns a query result array. The harness now accepts either null or a JSON collection; reconcile deployed Worker version/source before drawing conclusions.
+- These two isolated fetch times are not percentiles or load results. The bounded 10-VU/30-second test has not been run. The container could not resolve the staging hostname. No 1,000-daily-visitor capacity claim is supported yet.
+
+### Studio Markdown import
+
+- Studio PR #56 head `3047f5b801f1fa6abc7118cdaf1281642a05c0df` passed CI run `52066253225`: 183 tests passed, 0 failed.
+- Studio PR #59 head `753d20a9b100b9252957319b7b194db7eedf1e2d` passed CI run `52066282231`: 185 tests passed, 0 failed, including Markdown importer runtime tests, regression tests and deterministic browser-bundle equality.
+- PR #59 includes the bulk importer branch plus the front-matter preservation work (29 commits beyond PR #56's branch). PR #56 is therefore functionally superseded by #59, but both PRs remain open pending deliberate PR housekeeping; neither was merged or closed.
+- The source-frontmatter migration remains unapplied. It targets private Studio D1 only and must precede deployment of the updated Studio Worker.
+
+### Release constraints unchanged
+
+No production or staging migration, Worker deployment, OAuth provisioning, secret change, PR merge, article publication or production write occurred. The 1,000-daily-visitor target remains unverified; human editorial review and the remaining launch collection work are still required.
