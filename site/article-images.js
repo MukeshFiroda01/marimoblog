@@ -14,7 +14,7 @@ window.NX_articleImages = function(body) {
     }
     try { url = new URL(match[2], document.baseURI); } catch (error) { return null; }
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
-    if (localAsset && (url.origin !== location.origin || !url.pathname.includes("/assets/") || !url.pathname.includes("/assets/") || !url.pathname.includes("/assets/editorial/") || url.search || url.hash)) return null;
+    if (localAsset && (url.origin !== location.origin || !url.pathname.includes("/assets/") || !url.pathname.includes("/assets/editorial/") || url.search || url.hash)) return null;
     const mode = /^(cover|gallery):\s*/i.exec(match[1]);
     return {
       mode: mode ? mode[1].toLowerCase() : "figure",
