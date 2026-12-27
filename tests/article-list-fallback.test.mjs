@@ -69,3 +69,38 @@ test('invalid IDs and non-string titles are rejected in every source',async()=>{
   assert.equal(result.length,0);
   assert.deepEqual(h.calls,{static:1,remote:1});
 });
+
+
+test('malformed embedded boot data falls through to a valid static article list',async()=>{
+  const h=makeArticleList({
+    boot:{articles:[article('bad','Invalid boot item')]},
+    staticResult:{list:[article(6,'Static recovery')]}
+  });
+  assert.deepEqual(await h.run(),[article(6,'Static recovery')]);
+  assert.deepEqual(h.calls,{static:1,remote:0});
+});
+
+test('valid static articles remain available when the Worker is unavailable',async()=>{
+  const h=makeArticleList({
+    staticResult:{list:[article(7,'Offline-safe article')]},
+    remoteError:new Error('Worker unavailable')
+  });
+  assert.deepEqual(await h.run(),[article(7,'Offline-safe article')]);
+  assert.deepEqual(h.calls,{static:1,remote:1});
+});
+
+test('article API helper prefixes the public Worker route with /api',async()=>{
+  const shim=fs.readFileSync(new URL('../site/nx-shim.js',import.meta.url),'utf8');
+  const start=shim.indexOf('async function worker(p,o){');
+  const end=shim.indexOf('\n}',start);
+  assert.ok(start>=0&&end>start,'Worker request helper must exist');
+  const implementation=shim.slice(start,end+2);
+  let requested='';
+  const context={
+    API:'https://marimoblog-api.example.workers.dev',
+    fetch:async url=>{requested=url;return{ok:true,json:async()=>[]};}
+  };
+  vm.runInNewContext(implementation+'\nglobalThis.__worker=worker;',context);
+  await context.__worker('/articles');
+  assert.equal(requested,'https://marimoblog-api.example.workers.dev/api/articles');
+});
