@@ -33,6 +33,7 @@ async function activePoll(env){
   const t=now(),p=await env.DB.prepare("select id,title,category,ends_at from polls where status='active' and starts_at<=? and ends_at>? order by starts_at desc,id desc limit 1").bind(t,t).first();
   if(!p)return null;
   const options=(await env.DB.prepare('select id,label,votes from poll_options where poll_id=? order by position,id').bind(p.id).all()).results;
+  if(!options.length)return null;
   return {...p,options};
 }
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
@@ -70,9 +71,10 @@ export default{async fetch(req,env,ctx){
       const t=now(),active=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,t,t).first();
       if(!active)return R({detail:'poll is not active'},409);
       if(await hit(env,req,'vote',3,60))return R({detail:'slow down'},429);
-      const r=await env.DB.prepare("update poll_options set votes=votes+1 where id=? and poll_id=? and exists(select 1 from polls where id=? and status='active' and starts_at<=? and ends_at>?)").bind(optionId,pollId,pollId,t,t).run();
+      const voteAt=now();
+      const r=await env.DB.prepare("update poll_options set votes=votes+1 where id=? and poll_id=? and exists(select 1 from polls where id=? and status='active' and starts_at<=? and ends_at>?)").bind(optionId,pollId,pollId,voteAt,voteAt).run();
       if(!r.meta.changes){
-        const stillActive=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,t,t).first();
+        const recheckAt=now(),stillActive=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,recheckAt,recheckAt).first();
         return stillActive?R({detail:'unknown option'},404):R({detail:'poll is not active'},409);
       }
       return R(await activePoll(env));
