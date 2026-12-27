@@ -84,7 +84,7 @@ If the only answer is that the latest opponent is stronger, the escalation may b
 
 ## A healthier escalation curve
 
-<diagram-placeholder/>
+![Narrative escalation through new capability, greater cost, harder choices and lasting consequences](assets/editorial/power-creep-escalation-map.svg "Original MarimoBlog diagram · Created in-house · No third-party material"){width=1200 height=760}
 
 Think of escalation as widening the story's choices and consequences, not just increasing a character's maximum output. The strongest progression often combines new capability with new responsibility, uncertainty and cost.
 
