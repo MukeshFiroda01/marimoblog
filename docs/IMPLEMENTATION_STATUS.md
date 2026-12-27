@@ -517,3 +517,18 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Updated the additive poll migration to create `polls_active_order(status, starts_at DESC, id DESC, ends_at)` and drop both historical index names (`polls_active_window` and `polls_schedule`). Existing poll tables and extra columns are not rebuilt or altered.
 - The migration-upgrade regression now simulates both prior index names and verifies the new index replaces them while preserving legacy poll votes. Worker suite passed 63/63 on commit `6452f1610c533e73a12acf326278f4af1be967e8` (run 52082755777).
 - These were read-only schema/query-plan checks. The updated migration remains unapplied to both databases; no staging or production write/deployment occurred.
+
+
+## 42. Publication base URL validation — 2026-12-27
+
+- The static article renderer previously accepted any string beginning with `https://` as `SITE_BASE_URL`. Credentials, query strings, fragments, malformed ports and backslashes could therefore produce malformed canonical links, sitemap entries or generated asset URLs.
+- Validation now parses the configured URL, requires HTTPS and a hostname, rejects embedded credentials/query/fragment, rejects whitespace and backslashes, and forces port validation. Valid GitHub Pages subpaths remain supported.
+- Added negative tests for malformed inputs and a positive test for `https://example.test/marimoblog/`.
+
+## 43. Comment target validation before rate limiting — 2026-12-27
+
+- The comment endpoint previously consumed the visitor's five-per-minute quota before checking whether the target article existed. Repeated requests to nonexistent article IDs could therefore exhaust the visitor's quota without a valid comment attempt.
+- The Worker now verifies article existence before recording a rate-limit hit. The conditional INSERT remains as a race guard if the article is deleted between the check and write.
+- Added a regression that sends five requests to a nonexistent article from one IP, verifies all return 404, then confirms that the same IP can still submit a valid comment.
+- Latest PR #6 site-quality run [52087822207](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52087822207) passed. Worker regression suite: **77 passed, 0 failed**; publication renderer tests and the rest of the site-quality checks also passed.
+- These changes are branch/CI-only. No Worker deployment, D1 migration, merge, production write or publication occurred.
