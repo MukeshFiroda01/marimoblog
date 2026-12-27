@@ -2,8 +2,8 @@
 /**
  * Read-only staging smoke/load test for MarimoBlog's public Worker.
  * Safety: HTTPS only, explicit STAGING_API_URL, hostname must contain "staging",
- * and requests are restricted to GET /api/articles, /api/poll and (when available)
- * GET /api/articles/:id/comments. Never calls /api/export or any write endpoint.
+ * and requests are restricted to GET /api/articles and GET /api/poll.
+ * Never calls /api/export or any write endpoint.
  */
 import { performance } from 'node:perf_hooks';
 
@@ -13,8 +13,8 @@ const base = new URL(raw);
 if (base.protocol !== 'https:' || !base.hostname.toLowerCase().includes('staging')) {
   throw new Error('Refusing target: STAGING_API_URL must use HTTPS and a hostname containing "staging".');
 }
-if (base.username || base.password || base.search || base.hash) {
-  throw new Error('STAGING_API_URL must not contain credentials, query parameters or a fragment.');
+if (base.pathname !== '/' || base.username || base.password || base.search || base.hash) {
+  throw new Error('STAGING_API_URL must be a Worker origin only, without a path, credentials, query parameters or a fragment.');
 }
 base.pathname = base.pathname.replace(/\/+$/, '');
 const concurrency = Number(process.env.VUS || 10);
@@ -37,7 +37,7 @@ async function worker(workerId) {
     const started = performance.now();
     let status = 0, error = '';
     try {
-      const response = await fetch(new URL(base.origin + base.pathname + path), {
+      const response = await fetch(new URL(base.origin + path), {
         method: 'GET',
         redirect: 'error',
         headers: { accept: 'application/json' },
@@ -89,6 +89,6 @@ const summary = {
   network_or_shape_errors: errors.length
 };
 console.log(JSON.stringify(summary, null, 2));
-if (errors.length || Object.entries(statuses).some(([code, count]) => code === 'network_error' || Number(code) >= 500 || Number(code) === 429)) {
+if (errors.length || Object.entries(statuses).some(([code]) => code === 'network_error' || Number(code) < 200 || Number(code) >= 300)) {
   process.exitCode = 1;
 }
