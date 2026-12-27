@@ -47,6 +47,18 @@ class RelatedCoverageTests(unittest.TestCase):
         result = MODULE.annotate_related_coverage(items)
         self.assertTrue(all("relatedCoverageCount" not in x for x in result))
 
+    def test_static_build_pipeline_applies_annotations_before_export(self):
+        build = (ROOT / "scripts" / "build_data.py").read_text(encoding="utf-8")
+        self.assertIn("from news_quality import annotate_related_coverage", build)
+        self.assertIn("items = annotate_related_coverage(items)", build)
+        self.assertLess(build.index("items = annotate_related_coverage(items)"),
+                        build.index('core = {"items": items'))
+
+    def test_news_cards_show_a_non_destructive_related_coverage_label(self):
+        page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("n.relatedCoverageCount>1", page)
+        self.assertIn("Related coverage", page)
+
     def test_result_is_deterministic_and_does_not_mutate_inputs(self):
         items = [
             {"id": "b", "kind": "news", "title": "Horror Manga Creator Hideshi Hino Dies at 80"},
