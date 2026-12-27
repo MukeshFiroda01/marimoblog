@@ -498,3 +498,12 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Read-only EXPLAIN QUERY PLAN on staging: article list scans articles while the correlated comment count uses covering index comments_by_article. Active-poll lookup scans polls and uses a temporary B-tree for ORDER BY; polls_schedule was not selected. poll_options_poll is present and the article Studio draft-link/anime indexes are present.
 - The staging D1 is only 118,784 bytes, with 1 article and 0 active polls. SQL duration was under 0.2 ms on these tiny tables; this is not a measured bottleneck. Do not add indexes speculatively; benchmark realistic poll history and article/comment counts before changing schema.
 - All findings are read-only. No migration or D1 write occurred.
+
+
+## 40. Active-poll query-plan optimization — 2026-12-27
+
+- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
+- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
+- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
+- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
+- The migration remains unapplied. No staging or production database was changed.
