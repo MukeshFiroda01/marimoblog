@@ -5,10 +5,16 @@ window.NX_articleImages = function(body) {
     if (!match) return null;
     let url;
     const localAsset = match[2].startsWith("assets/");
-    if (localAsset && match[2].split("/").includes("..")) return null;
+    if (localAsset) {
+      const localPath = match[2].slice("assets/".length);
+      const segments = localPath.split("/");
+      if (!/^editorial\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(localPath)) return null;
+      if (segments.some(function(segment) { return !segment || segment === "." || segment === ".."; })) return null;
+      if (/[\\\\?#%]/.test(match[2])) return null;
+    }
     try { url = new URL(match[2], document.baseURI); } catch (error) { return null; }
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
-    if (localAsset && (url.origin !== location.origin || !url.pathname.includes("/assets/"))) return null;
+    if (localAsset && (url.origin !== location.origin || !url.pathname.includes("/assets/editorial/") || url.search || url.hash)) return null;
     const mode = /^(cover|gallery):\s*/i.exec(match[1]);
     return {
       mode: mode ? mode[1].toLowerCase() : "figure",
