@@ -1,39 +1,48 @@
 # Phase 1 launch production tracker
 
-This folder contains editorial drafts, not public articles. Nothing in this folder is approved or published automatically.
+This folder contains editorial drafts, not public articles. Nothing in this folder is approved, scheduled or published automatically.
 
-## Current progress
+## Current progress — 2026-12-27
 
-| Workstream | Target | Current state |
-|---|---:|---|
-| In-depth analysis | 10 | 6 complete first drafts; human review pending |
-| Anime news and explainers | 5 | 5 source-checked drafts; human review and time-sensitive rechecks pending |
-| Watchlists and recommendations | 4 | 0 drafted; verify availability/episode data at publication |
-| Reviews and comparisons | 3 | 0 drafted |
-| Character and universe profiles | 3 | 0 drafted |
-| Timelines and watch-order guides | 2 | 0 drafted |
-| Interactive quizzes and polls | 3 | 2 quizzes and 1 poll experience implemented; API-connected poll still needs live smoke test |
-| **Total** | **30** | **12 article drafts + 2 quizzes implemented; poll UI awaits backend integration** |
+| Workstream | Target | Prepared | Remaining / qualification |
+|---|---:|---:|---|
+| In-depth analysis | 10 | 8 first drafts | 2 more; all 8 need human editorial review |
+| Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
+| Watchlists and recommendations | 4 | 1 guide | 3 more; verify episode counts and Indian availability at publication |
+| Reviews and comparisons | 3 | 0 | 3 |
+| Character and universe profiles | 3 | 0 | 3 |
+| Timelines and watch-order guides | 2 | 0 | 2 |
+| Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
+| **Total** | **30** | **16 prepared pieces** | **14 remaining** |
 
-## Draft 12
+**Prepared count:** 14 unpublished article drafts + 2 usable quizzes = 16/30 (53.3%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published.
 
-- File: `12-found-family-stories.md`
-- Format: source-backed analysis of chosen kinship, practical care and earned belonging across genres
-- Status: first draft complete; human review, source-link verification and accessibility review pending
-- Visuals: original cover SVG and original relationship diagram in `site/assets/editorial/`
-- Third-party imagery: none
-- Publication: not approved; not published
+### Article inventory
 
-## Draft 01
+| File | Format | Editorial state |
+|---|---|---|
+| `01-power-systems.md` | Analysis | First draft; review pending |
+| `02-kagurabachi-april-2027.md` | News | Source-backed draft; time-sensitive recheck pending |
+| `03-lona-spring-2027.md` | News | Source-backed draft; territory/availability recheck pending |
+| `04-winter-2027-india-guide.md` | Guide | Source-backed draft; seasonal availability recheck pending |
+| `05-crunchyroll-manga-india.md` | News | Source-backed draft; service/territory recheck pending |
+| `06-railgun-f-season-4.md` | News | Source-backed draft; announcement recheck pending |
+| `07-gundam-rg-xarx-zero-april-2027.md` | News | Source-backed draft; announcement recheck pending |
+| `08-character-transformation.md` | Analysis | First draft; review pending |
+| `09-foreshadowing.md` | Analysis | First draft; review pending |
+| `10-antagonist-argument.md` | Analysis | First draft; review pending |
+| `11-mystery-suspense-surprise.md` | Analysis | First draft; review pending |
+| `12-found-family-stories.md` | Analysis | First draft; review pending |
+| `13-anime-sound-design-silence.md` | Analysis | First draft; source and editorial review pending |
+| `14-training-arc-earned-growth.md` | Analysis | First draft; source and editorial review pending |
 
-- File: `01-power-systems.md`
-- Format: spoiler-free original analysis
-- Status: first draft complete; editorial review, final proofread and Studio workflow handoff pending
-- Visuals: original cover SVG and original explanatory diagram in `site/assets/editorial/`
-- Third-party imagery: none
-- Publication: not approved; not published
+## Interactive inventory
 
-## Image authoring convention
+- **Story Sense:** 5 questions, four choices each, explanations and score state.
+- **Behind the Screen:** 5 questions, four choices each, explanations and score state.
+- **Community spotlight poll:** accessible UI and current poll ID/option ID request contract are covered by tests. A live end-to-end test against the deployed Worker remains outstanding; do not claim one-person-one-vote.
+
+## Visual authoring convention
 
 The public renderer supports standalone image blocks separated from prose by blank lines:
 
@@ -41,7 +50,7 @@ The public renderer supports standalone image blocks separated from prose by bla
 - `![Descriptive alt text](assets/editorial/file.webp "Caption · Credit: creator · License/permission: basis")`
 - Consecutive `gallery:` image blocks render together as one responsive gallery.
 
-First-party assets must live under `site/assets/`. External images must use HTTPS and have documented reuse rights. The caption is for reader-facing attribution; it does not replace the editorial rights record. Never use unlicensed anime screenshots, posters, key visuals or fan art.
+First-party assets must live under `site/assets/editorial/`. External images must use HTTPS and have documented reuse rights. Captions provide reader-facing attribution; they do not replace the editorial rights record. Never use unlicensed anime screenshots, posters, key visuals or fan art.
 
 ## Completion definition
 
