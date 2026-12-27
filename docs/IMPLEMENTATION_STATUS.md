@@ -473,8 +473,18 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - No Worker deployment, D1 migration, secret change, production write, merge or publication was performed.
 
 
-## 36. Auth and performance documentation carried forward — 2026-12-27
+## 36. Bounded staging load test completed — 2026-12-27
 
-- Current-head authentication and performance planning documents are retained in PR #19 on top of the latest public site branch.
-- The auth design remains optional and guest-first; the performance audit remains a planning and source-review document, not a capacity certification.
-- No OAuth credentials, secrets, database changes, migrations, Worker deployments, production writes, PR merges or article publications are included.
+- Added .github/workflows/staging-readonly-load-test.yml: fixed 10-VU/30-second run against the confirmed staging Worker only, GET-only on /api/articles and /api/poll, with workflow_dispatch for later repeat runs. No secrets or production endpoints are used.
+- First execution (run 52069639605) completed 2,221 requests with all HTTP 200 and zero request/shape errors, but exited 1 due to a ReferenceError in the final summary status aggregation after the per-endpoint metrics refactor. The harness was corrected to use totals.status_counts and a regression assertion was added.
+- Successful rerun: run 52069734131; 1,529 requests in 30.16 seconds (50.69 requests/s); 10 VUs; all 1,529 HTTP 200; zero network/shape errors. Combined p50 191.7 ms, p95 216.1 ms, p99 321.2 ms, max 477.7 ms. /api/articles: 765 requests, p95 217.7 ms; /api/poll: 764 requests, p95 214.3 ms.
+- Latest site-quality run for the corrected harness and safety regression checks passed (run 52069734069).
+- Result applies only to two read-only endpoints on the Studio-integrated staging Worker, not to the PR #6 legacy Worker source, static image transfer, write paths, analytics, OAuth, Studio, or a 1,000-daily-reader traffic profile. It is a useful staging baseline, not capacity certification.
+- No Worker deployment, D1 migration, secret change, production write, PR merge or publication was performed.
+
+
+## 37. Documentation branch synchronized with staging test results — 2026-12-27
+
+- PR #19 is synchronized with the current public site branch, including the verified staging Worker source identity and the successful bounded read-only load test result.
+- Authentication remains optional and guest-first. The capacity audit records the 10-VU/30-second staging result as a baseline, not a 1,000-daily-reader certification.
+- This documentation-only PR does not add credentials, secrets, database changes, migrations, deployments, production writes, merges or article publications.
