@@ -86,7 +86,7 @@ test('valid static articles remain available when the Worker is unavailable',asy
     remoteError:new Error('Worker unavailable')
   });
   assert.deepEqual(await h.run(),[article(7,'Offline-safe article')]);
-  assert.deepEqual(h.calls,{static:1,remote:1});
+  assert.deepEqual(h.calls,{static:1,remote:0});
 });
 
 test('article API helper prefixes the public Worker route with /api',async()=>{
