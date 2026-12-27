@@ -1,4 +1,4 @@
-import pathlib, re, unittest
+import pathlib, re, subprocess, unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "site"
 class MediaHubTests(unittest.TestCase):
     def test_media_hub_uses_official_provider_hosts_only(self):
@@ -44,6 +44,33 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn('class="article-gallery"',renderer)
         self.assertIn('loading="lazy"',renderer)
         self.assertIn('referrerpolicy="no-referrer"',renderer)
+    def test_browser_article_renderer_reserves_valid_image_dimensions(self):
+        script = r"""
+const fs = require('node:fs');
+const vm = require('node:vm');
+const context = {
+  window: {},
+  document: { baseURI: 'https://example.test/marimoblog/index.html' },
+  location: { origin: 'https://example.test' }
+};
+vm.runInNewContext(fs.readFileSync('site/article-images.js', 'utf8'), context);
+const body = [
+  '![cover: Original cover](assets/editorial/cover.svg "Original artwork"){width=1200 height=630}',
+  '',
+  '![Diagram](https://images.example.test/diagram.webp "Original diagram"){width=1200 height=700}',
+  '',
+  '![Invalid dimensions](https://images.example.test/bad.webp){width=0 height=700}'
+].join('\\n\\n');
+const result = context.window.NX_articleImages(body);
+if (!result.cover.includes('width="1200" height="630"')) throw new Error('cover dimensions missing');
+if (!result.body.includes('width="1200" height="700"')) throw new Error('figure dimensions missing');
+if (result.body.includes('src="https://images.example.test/bad.webp"')) throw new Error('invalid dimensions rendered');
+if (!result.body.includes('width=0 height=700')) throw new Error('invalid source block should remain escaped text');
+"""
+        result = subprocess.run(["node", "-e", script], cwd=ROOT.parent, capture_output=True, text=True)
+        if result.returncode:
+            raise AssertionError(result.stderr or result.stdout)
+
     def test_quizzes_are_account_free_and_include_two_interactive_quizzes(self):
         page=(ROOT/"quizzes"/"index.html").read_text()
         self.assertIn("Story Sense",page)
