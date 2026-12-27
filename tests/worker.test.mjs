@@ -69,7 +69,7 @@ async function suite(name,repo){
     let ex;[s,ex]=await call('GET','/api/export');ok(s===200&&ex.fp&&ex.articles.length===2&&ex.comments[P].length===30&&ex.articles.find(a=>a.id===P).comments===35&&ex.poll.length===3,'export shape');
     [s,j]=await call('GET','/api/export?fp='+ex.fp);ok(j.unchanged===true,'unchanged fingerprint short-circuits');
     await call('POST','/api/articles/'+P+'/comments',{name:'n',text:'new'},{'CF-Connecting-IP':'12.0.0.1'});[s,j]=await call('GET','/api/export?fp='+ex.fp);ok(!j.unchanged,'new comment changes fingerprint');
-    let fp2=j.fp;await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'12.0.0.2'});[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'vote changes fingerprint');
+    let fp2=j.fp;const ts2=Math.floor(Date.now()/1000),pollId2=Number(db.prepare("insert into polls(title,starts_at,ends_at,status) values('Fingerprint test',?,?,'active')").run(ts2-60,ts2+3600).lastInsertRowid),optionId3=Number(db.prepare("insert into poll_options(poll_id,label) values(?, 'Fingerprint option')").run(pollId2).lastInsertRowid);await call('POST','/api/poll/vote',{poll_id:pollId2,option_id:optionId3},{'CF-Connecting-IP':'12.0.0.2'});[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'scheduled poll vote changes export fingerprint');
     fp2=j.fp;[s,j]=await call('POST','/api/articles',{title:'Q',body:'q'},A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'new article changes fingerprint');
     fp2=j.fp;await call('DELETE','/api/articles/'+P,null,A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'delete changes fingerprint');
     [s,j]=await call('GET','/api/articles/'+P+'/comments');ok(j.length===0,'delete removed comments');
