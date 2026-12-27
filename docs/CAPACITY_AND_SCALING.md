@@ -139,3 +139,10 @@ Read-only `EXPLAIN QUERY PLAN` checks were run against the isolated staging D1 d
 - The staging database held one article and zero active polls. SQL execution times were below 0.2 ms in this tiny dataset, so the scan is not currently evidence of a bottleneck.
 
 Do not add an index solely from this empty/small-data plan. Before growing poll history, benchmark a representative staging dataset (including many closed/archived polls), compare a partial ordering index on active/scheduled rows, and measure D1 rows read. The article query also needs representative article/comment volume before drawing conclusions.
+
+
+## Pageview analytics cost and privacy
+
+The site sender makes one `POST /api/analytics/pageview` request per newly tracked SPA route or generated article view. The endpoint is capped at 30 events/minute per Cloudflare network address and inserts one `page_views` row per accepted event. Thus pageview tracking is a direct Worker-request and D1-row-write cost; do not treat it as free or multiply visitor counts by one without accounting for SPA navigation and article-page loads. The sender does not transmit cookies or full URLs. The Worker stores a month-rotating HMAC-SHA-256 pseudonym, a fixed route category, optional numeric content ID, external referrer hostname and timestamp. It requires a dedicated 32-byte-minimum `ANALYTICS_HASH_SECRET`, fails closed if absent, and opportunistically prunes records older than 90 days. Distinct network hashes are not unique people.
+
+For the current PR #6 branch, the endpoint and additive D1 migration are implemented and covered by tests, but the migration has not been applied and the Worker has not been deployed. Pageview collection is not considered live until the reviewed matching Worker, schema migration and secret are all present in the same target environment.
