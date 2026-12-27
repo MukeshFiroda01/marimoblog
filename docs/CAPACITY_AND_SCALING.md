@@ -63,3 +63,18 @@ When a dynamic quota is exhausted, comments, votes, analytics or other API-backe
 ## Bottom line
 
 MarimoBlog is not limited to 100,000 readers/day. The 100,000 figure is the Cloudflare Worker request quota, not the static site's visitor cap. With the current free GitHub Pages + Worker + D1 design, plan around roughly **1,000 daily sessions initially** and validate toward **3,000/day** through image optimization and real measurements. Higher traffic may be possible, but the site needs measured bandwidth, API-request and D1-usage data before making a reliable claim.
+
+
+## Staging-only read-only load check
+
+A bounded harness is available at `scripts/staging-readonly-load-test.mjs`. It is deliberately restricted to HTTPS URLs whose hostname contains `staging`, requires an explicit `STAGING_API_URL`, rejects redirects, and issues only GET requests to `/api/articles` and `/api/poll`. It does not call the heavier `/api/export` route or any POST/DELETE endpoint.
+
+Run from the repository root against the isolated staging Worker only:
+
+```sh
+STAGING_API_URL=https://marimoblog-api-staging.example.workers.dev VUS=10 DURATION_SECONDS=30 node scripts/staging-readonly-load-test.mjs
+```
+
+The example hostname is illustrative: replace it with the actual staging Worker URL shown in Cloudflare. Defaults are 10 virtual users and 30 seconds; hard limits are 20 users and 120 seconds. The report includes request rate, p50/p95/p99/max latency, status counts and network/response-shape errors. A 429, 5xx or network/shape error returns a failing exit code. This is a low-impact API smoke/load check, not a simulation of 1,000 distinct daily readers, a full browser test, or a production capacity guarantee.
+
+Do not run it against production. Confirm the staging Worker is bound to the staging D1 database before testing. No staging test is claimed until the actual staging URL is confirmed and a run is recorded.
