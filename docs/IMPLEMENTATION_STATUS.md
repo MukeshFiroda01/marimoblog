@@ -427,3 +427,8 @@ This section records the latest verified implementation batch. It does not super
 - D1 migrations remain unapplied; production currently lacks the proposed `hits_by_time(t)` index and `page_views` table.
 - Browser-level reproduction of the original production article issue remains outstanding. The new fallback has CI coverage, but staging/browser verification is still required.
 - No 1,000-session/day load test has been completed; that capacity target remains unverified.
+
+
+## Runtime article-list fallback regression — 2026-12-27
+
+The public-site article-list fallback is now exercised by a Node VM runtime test against the actual `articleList()` implementation, in addition to the existing Python source-contract checks. Seven cases cover boot-list preference, static fallback, Worker fallback, malformed payloads, empty-cache retention, static-fetch failure, and invalid IDs/titles. The matching test and CI step are mirrored from public PR #6 into this stacked branch; they validate the fallback function in isolation, not a live browser session or deployed API.
