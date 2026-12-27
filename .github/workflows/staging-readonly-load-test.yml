@@ -1,0 +1,28 @@
+name: staging-readonly-load-test
+on:
+  push:
+    branches: [feature/media-hub-local-library]
+    paths:
+      - scripts/staging-readonly-load-test.mjs
+      - .github/workflows/staging-readonly-load-test.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: marimoblog-staging-readonly-load
+  cancel-in-progress: false
+jobs:
+  staging-readonly-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      STAGING_API_URL: https://marimoblog-api-staging.mukeshfiroda24.workers.dev
+      VUS: "10"
+      DURATION_SECONDS: "30"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run bounded GET-only staging test
+        run: node scripts/staging-readonly-load-test.mjs
