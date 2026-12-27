@@ -500,20 +500,15 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - All findings are read-only. No migration or D1 write occurred.
 
 
-## 39. Auth/performance documentation synchronized with D1 query-plan audit — 2026-12-27
-
-- PR #19 now carries the latest D1 query-plan notes alongside the bounded 10-VU and 20-VU staging results.
-- The current staging database is tiny (one article, zero active polls); the observed poll table scan is a follow-up benchmark item, not a confirmed performance defect.
-- Authentication remains optional and guest-first. No credentials, secrets, schema changes, migrations, deployments, production writes, merges or publications are included.
-
-
 ## 40. Active-poll query-plan optimization — 2026-12-27
 
-- Reproduced the temporary-sort plan with 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the earlier `(status, starts_at, ends_at)` index still required a temporary B-tree for `ORDER BY starts_at DESC, id DESC`.
-- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops both historical index names, `polls_active_window` and `polls_schedule`; the fresh schema uses the same index.
-- Regression tests verify the active-poll lookup uses the ordered index without a temporary sort and that migration from either previous index name is repeatable and preserves legacy poll rows.
-- CI worker regression suite passed 63/63 on commit `6452f1610c533e73a12acf326278f4af1be967e8` (run 52082755777). This is query-plan evidence in CI SQLite, not a measured D1 latency improvement or DAU capacity result.
+- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
+- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
+- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
+- Added a migration-upgrade regression from the earlier `polls_active_window` schema: the migration replaces the old index, remains repeatable and preserves legacy poll vote rows.
+- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
 - The migration remains unapplied. No staging or production database was changed.
+
 
 ## 41. Existing public D1 poll schema compatibility recheck — 2026-12-27
 
@@ -524,19 +519,34 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - These were read-only schema/query-plan checks. The updated migration remains unapplied to both databases; no staging or production write/deployment occurred.
 
 
-## 42. Poll vote rate-limit correctness — 2026-12-27
+## 42. Publication base URL validation — 2026-12-27
 
-- Code review found that unknown option IDs returned HTTP 404 only after the request had already consumed one of the visitor's three vote attempts per 60 seconds.
-- The Worker now confirms that the option belongs to the active poll before recording a rate-limit hit. The final vote update still rechecks poll activity to reject a poll that expires during the request.
-- Added regression coverage proving three invalid option attempts do not consume the allowance, three subsequent valid votes are accepted, and the fourth valid vote is rate-limited.
-- Latest PR #6 site-quality run [52085922112](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52085922112) passed; the Worker regression suite reported 71 passed, 0 failed. This is source/CI validation only; the migration and deployment remain approval-gated.
-- A separate request-body audit found the AniList GraphQL proxy still used `req.text()` and a JavaScript character-count check, bypassing the Worker helper's streamed UTF-8 byte cap. It now uses the shared streamed body parser with the 20,000-byte limit; regression coverage rejects a multibyte payload that would have passed a naive character-count check. The latest-head site-quality run [52086143700](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52086143700) passed; Worker regression suite: 71 passed, 0 failed.
+- The static article renderer previously accepted any string beginning with `https://` as `SITE_BASE_URL`. Credentials, query strings, fragments, malformed ports and backslashes could therefore produce malformed canonical links, sitemap entries or generated asset URLs.
+- Validation now parses the configured URL, requires HTTPS and a hostname, rejects embedded credentials/query/fragment, rejects whitespace and backslashes, and forces port validation. Valid GitHub Pages subpaths remain supported.
+- Added negative tests for malformed inputs and a positive test for `https://example.test/marimoblog/`.
+
+## 43. Comment target validation before rate limiting — 2026-12-27
+
+- The comment endpoint previously consumed the visitor's five-per-minute quota before checking whether the target article existed. Repeated requests to nonexistent article IDs could therefore exhaust the visitor's quota without a valid comment attempt.
+- The Worker now verifies article existence before recording a rate-limit hit. The conditional INSERT remains as a race guard if the article is deleted between the check and write.
+- Added a regression that sends five requests to a nonexistent article from one IP, verifies all return 404, then confirms that the same IP can still submit a valid comment.
+- Latest PR #6 site-quality run [52087822207](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52087822207) passed. Worker regression suite: **77 passed, 0 failed**; publication renderer tests and the rest of the site-quality checks also passed.
+- These changes are branch/CI-only. No Worker deployment, D1 migration, merge, production write or publication occurred.
 
 
-## 43. GraphQL proxy request-body hardening — 2026-12-27
+## 44. Admin authentication fail-closed behavior — 2026-12-27
 
-- The AniList GraphQL proxy previously called `req.text()` before checking a JavaScript string-length limit. That was not a streamed request cap and did not enforce the intended UTF-8 byte budget.
-- Replaced it with the shared Worker body parser, which streams the request and enforces the 20,000-byte limit before JSON parsing. The validated object is re-serialized for the cache key and upstream POST.
-- Added a regression using 6,000 emoji characters to verify that a multibyte payload exceeding the byte limit is rejected with HTTP 413.
-- Latest-head site-quality run [52086143700](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52086143700) passed; Worker regression suite: **71 passed, 0 failed**.
-- No deployment, migration, production write or upstream live call was performed by this test.
+- Security audit found that `same(requestHeader, env.ADMIN_KEY || '')` treated two empty strings as a successful credential match. If the Worker secret were absent or empty, article create/delete routes could be accessed without authentication.
+- The Worker now authorizes only when a non-empty configured secret exists and the supplied header matches it. Missing/empty configuration is denied and follows the normal failed-attempt rate limit.
+- Added regression tests for both an absent secret and an explicitly empty secret; each verifies HTTP 403 and no article insertion.
+- This is a branch-only code fix. Verify that a strong `ADMIN_KEY` secret is configured in both Worker environments before deployment; never expose or print its value.
+
+
+## 45. Privacy-first pageview API integration — 2026-12-27
+
+- The static SPA and generated article pages already send a constrained `POST /api/analytics/pageview` event, but the PR #6 Worker did not implement that route. Pageview collection was therefore not end-to-end functional on this Worker revision.
+- Added the endpoint with a fixed route allowlist, numeric article/anime content IDs only, hostname-only external referrers, a 512-byte request cap, and a 30-events/minute atomic per-network limit.
+- The Worker requires a dedicated `ANALYTICS_HASH_SECRET` of at least 32 UTF-8 bytes and returns HTTP 503 without recording an event if it is absent/weak. It stores a monthly HMAC-SHA-256 network pseudonym, not the raw IP address; old events are opportunistically deleted after 90 days.
+- Added `page_views` and its time/route/referrer indexes to the fresh schema, plus additive/idempotent `worker/page-analytics-migration.sql` for an existing D1 database. The migration also adds `hits_by_time` for bounded time-based hit queries/cleanup.
+- Regression coverage includes valid/invalid routes, content IDs, hostname syntax, HMAC output, missing-secret fail-closed behavior, concurrent rate limiting, and applying the migration twice to a legacy schema.
+- **Rollout is not complete:** migration is not applied and Worker is not deployed. Set the secret in the target Worker and apply the matching migration only after explicit approval; the site sender will otherwise receive 503 until the matching API/schema/secret are live.

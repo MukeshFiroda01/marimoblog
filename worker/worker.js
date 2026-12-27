@@ -10,6 +10,8 @@ function cors(req,env){
 }
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
 const now=()=>Math.floor(Date.now()/1000);
+const enc=new TextEncoder();
+const hmacHex=async(secret,value)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('')};
 async function body(req,max){ // null = too big; enforce the limit on streamed UTF-8 bytes, not JS characters
   const declared=Number(req.headers.get('content-length'));
   if(Number.isFinite(declared)&&declared>max)return null;
@@ -38,8 +40,10 @@ async function hit(env,req,what,max,secs){
   if(Math.random()<0.02)await env.DB.prepare('delete from hits where t<?').bind(t-3600).run();
   return !r.meta.changes;
 }
-async function adminCheck(req,env){ // 0 = ok, 403 = wrong key, 429 = too many wrong tries from this visitor
-  if(same(req.headers.get('x-admin-key')||'',env.ADMIN_KEY||''))return 0;
+async function adminCheck(req,env){ // 0 = ok, 403 = wrong/unconfigured key, 429 = too many wrong tries from this visitor
+  // Fail closed: an absent/empty secret must never make an empty request header valid.
+  const configured=typeof env.ADMIN_KEY==='string'?env.ADMIN_KEY:'';
+  if(configured&&same(req.headers.get('x-admin-key')||'',configured))return 0;
   return(await hit(env,req,'adminfail',10,60))?429:403;
 }
 const legacyPoll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
@@ -56,6 +60,31 @@ export default{async fetch(req,env,ctx){
   const R=(d,s,cc)=>new Response(JSON.stringify(d),{status:s||200,headers:{'Content-Type':'application/json','Cache-Control':cc||'no-store',...h}});
   if(M==='OPTIONS')return new Response(null,{status:204,headers:h});
   try{
+    if(p==='/api/analytics/pageview'&&M==='POST'){
+      const d=await body(req,512);if(d===null)return R({detail:'too big'},413);
+      const allowed=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);
+      const route=String(d.route||'').trim().toLowerCase();
+      const contentId=d.content_id==null?null:Number(d.content_id);
+      const referrer=String(d.referrer_host||'').trim().toLowerCase();
+      const validHost=!referrer||(
+        referrer.length<=253&&
+        /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer)
+      );
+      if(!allowed.has(route))return R({detail:'invalid route'},400);
+      if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
+      if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
+      if(contentId!==null&&!['article','anime'].includes(route))return R({detail:'content id not allowed for this route'},400);
+      if(!validHost)return R({detail:'invalid referrer host'},400);
+      const analyticsSecret=typeof env.ANALYTICS_HASH_SECRET==='string'?env.ANALYTICS_HASH_SECRET:'';
+      if(enc.encode(analyticsSecret).byteLength<32)return R({detail:'analytics unavailable'},503);
+      if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
+      const network=req.headers.get('CF-Connecting-IP')||'?';
+      const month=new Date().toISOString().slice(0,7);
+      const visitorHash=await hmacHex(analyticsSecret,network+'|'+month+'|marimoblog-pageview');
+      await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
+      if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
+      return R({ok:true},202);
+    }
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const q=await body(req,LIM.gql);if(q===null)return R({detail:'too big'},413);
       if(!q||typeof q.query!=='string'||q.query.length>6000||/\bmutation\b/i.test(q.query))return R({detail:'bad request'},400);

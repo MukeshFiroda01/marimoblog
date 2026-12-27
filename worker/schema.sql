@@ -26,3 +26,15 @@ create table if not exists poll_options(
 );
 create index if not exists polls_active_order on polls(status,starts_at desc,id desc,ends_at);
 create index if not exists poll_options_by_poll on poll_options(poll_id,position,id);
+create table if not exists page_views(
+  id integer primary key autoincrement,
+  route text not null check(route in ('home','articles','article','news','anime','season','trending','listen','social','community')),
+  content_id integer,
+  referrer_host text not null default '',
+  visitor_hash text not null,
+  created_at integer not null
+);
+create index if not exists page_views_created on page_views(created_at);
+create index if not exists page_views_route_created on page_views(route,content_id,created_at);
+create index if not exists page_views_referrer_created on page_views(referrer_host,created_at);
+create index if not exists hits_by_time on hits(t);

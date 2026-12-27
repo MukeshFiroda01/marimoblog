@@ -67,3 +67,11 @@ FREE LIMITS
 - Cloudflare Worker: 100,000 requests a day. A visit costs about 0 to 2 of them. If it runs out, posting, voting and live
   comments pause until the next day. The rest of the site keeps working.
 - GitHub Pages: about 100 GB of traffic a month (soft limit).
+
+
+PRIVACY-FIRST PAGEVIEW ANALYTICS (OPTIONAL; REVIEWED WORKER REQUIRED)
+The site sends one small pageview event when a visitor changes SPA route or opens a generated article page. The matching Worker accepts only a fixed route category, an optional numeric article/anime ID and an external referrer hostname. It does not store raw IP addresses, full URLs, query strings or cookies for pageview analytics.
+
+For analytics to work, the target Worker must have a secret named ANALYTICS_HASH_SECRET with at least 32 random bytes. Keep it private; never put it in site/config.js or browser code. For an existing D1 database, apply worker/page-analytics-migration.sql once before deploying the matching Worker. A new database receives the page_views table from worker/schema.sql. The endpoint fails closed with HTTP 503 if the secret is missing/too short or the D1 table is absent; it does not fall back to a plain IP hash.
+
+The stored visitor_hash is a month-rotating HMAC-SHA-256 pseudonym of the Cloudflare network address. It is an estimate of distinct networks, not people; households, offices and mobile carrier NAT can combine many readers. Events older than 90 days are eligible for opportunistic cleanup. The endpoint rate-limits each network to 30 events per minute. These pageview writes consume Cloudflare Worker and D1 quotas. Do not apply the migration or deploy the Worker until the reviewed release is explicitly approved.
