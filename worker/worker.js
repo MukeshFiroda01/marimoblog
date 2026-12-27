@@ -38,8 +38,10 @@ async function hit(env,req,what,max,secs){
   if(Math.random()<0.02)await env.DB.prepare('delete from hits where t<?').bind(t-3600).run();
   return !r.meta.changes;
 }
-async function adminCheck(req,env){ // 0 = ok, 403 = wrong key, 429 = too many wrong tries from this visitor
-  if(same(req.headers.get('x-admin-key')||'',env.ADMIN_KEY||''))return 0;
+async function adminCheck(req,env){ // 0 = ok, 403 = wrong/unconfigured key, 429 = too many wrong tries from this visitor
+  // Fail closed: an absent/empty secret must never make an empty request header valid.
+  const configured=typeof env.ADMIN_KEY==='string'?env.ADMIN_KEY:'';
+  if(configured&&same(req.headers.get('x-admin-key')||'',configured))return 0;
   return(await hit(env,req,'adminfail',10,60))?429:403;
 }
 const legacyPoll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
