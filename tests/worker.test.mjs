@@ -19,7 +19,7 @@ function make(extra={},lat=0){
     const q={bind(...a){args=a;return q},async first(){await wait();ops.reads++;return st.get(...values())??null},async all(){await wait();ops.reads++;return{results:st.all(...values())}},async run(){await wait();ops.writes++;const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}},_run(){const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}}};
     return q;
   };
-  const env={ADMIN_KEY:'legacy-admin-key',STUDIO_BRIDGE_SECRET:'bridge-test-secret',DB:{prepare,async batch(list){db.exec('BEGIN');try{const r=list.map(q=>q._run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},...extra};
+  const env={ADMIN_KEY:'legacy-admin-key',STUDIO_BRIDGE_SECRET:'bridge-test-secret',ANALYTICS_HASH_SECRET:'analytics-test-secret-at-least-32-bytes',DB:{prepare,async batch(list){db.exec('BEGIN');try{const r=list.map(q=>q._run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},...extra};
   let ip=0;
   const call=async(method,path,body,headers={},raw)=>{
     const payload=raw!==undefined?raw:(body===undefined?undefined:JSON.stringify(body));
@@ -196,6 +196,9 @@ test('pageview endpoint validates route data and stores only a monthly network h
   const row=x.db.prepare('SELECT route,content_id,referrer_host,visitor_hash,created_at FROM page_views').get();
   assert.equal(row.route,'article');assert.equal(row.content_id,42);assert.equal(row.referrer_host,'www.google.com');
   assert.equal(row.visitor_hash.length,64);assert.notEqual(row.visitor_hash,'198.51.100.42');
+  const month=new Date().toISOString().slice(0,7);
+  const expected=crypto.createHmac('sha256','analytics-test-secret-at-least-32-bytes').update('198.51.100.42|'+month+'|marimoblog-pageview').digest('hex');
+  assert.equal(row.visitor_hash,expected,'network identifier must be a keyed HMAC, not a publicly reversible plain hash');
   assert.equal(typeof row.created_at,'number');
   [s]=await x.call('POST','/api/analytics/pageview',{route:'unknown'});
   assert.equal(s,400);
@@ -206,6 +209,14 @@ test('pageview endpoint validates route data and stores only a monthly network h
   [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});
   assert.equal(s,202,'anime browse route may omit a specific anime ID');
   assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+});
+
+test('pageview analytics fails closed without a dedicated secret',async()=>{
+  const x=make({ANALYTICS_HASH_SECRET:''});
+  const [s]=await x.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':'198.51.100.9'});
+  assert.equal(s,503);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,0);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM hits WHERE what=\'pageview\'').get().n,0);
 });
 
 test('pageview endpoint rate-limits repeated requests from one network',async()=>{
