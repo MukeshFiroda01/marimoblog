@@ -363,3 +363,12 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Additional poll resilience: if a poll closes between a successful vote and the follow-up active-poll read, the quiz page now handles a null response without throwing a JavaScript error. The quiz/poll contract test asserts this case.
 - Latest pre-change site-quality run `52014462242` passed all steps and reported nine drafts/twelve SVGs. The current commits trigger a fresh CI run; final result is pending.
 - No production merge, migration, deployment, publication, secret change or production write occurred.
+
+
+## 28. Media Hub library-label UX improvement — 2026-12-27
+
+- The Media Hub previously saved every link with the generic page title `MarimoBlog Media Hub`, making a reader's local library difficult to scan.
+- Added an optional 120-character title/note field. When blank, the saved entry derives a compact fallback label from the validated URL's hostname and path. Values are rendered as text in the library, not HTML.
+- Added a regression test for the label field, length cap, fallback and removal of the generic document-title behaviour.
+- Current site-quality CI run `52051364466` is queued on the updated PR #6 head; result pending.
+- No backend, account, API, storage migration or production change was introduced.
