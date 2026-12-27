@@ -44,6 +44,10 @@ class ArticleImageSecurityTests(unittest.TestCase):
             self.assertNotIn('src="javascript:', page)
             self.assertNotIn('src="data:', page)
             self.assertNotIn('src="https://example.test/marimoblog/assets/../private.svg"', page)
+            self.assertNotIn('/assets/editorial/%2e%2e/', page)
+            self.assertNotIn('/assets/editorial/..\\\\private.svg', page)
+            self.assertNotIn('/assets/private/config.json', page)
+            self.assertNotIn('/assets/editorial/cover.svg?raw=1', page)
             self.assertIn('&lt;img src=x onerror=alert(1)&gt;', page)
 
 
