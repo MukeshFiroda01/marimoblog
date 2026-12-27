@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, feature/media-hub-local-library]
   pull_request:
-    branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation]
+    branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation, feature/media-hub-local-library]
 permissions:
   contents: read
 jobs:
