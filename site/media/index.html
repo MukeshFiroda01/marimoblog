@@ -58,8 +58,10 @@ function safeEmbed(provider,raw){
  }
  if(provider==='soundcloud'&&['soundcloud.com','m.soundcloud.com'].includes(host)){
   const p=u.pathname.split('/').filter(Boolean);
-  if(p.length>=2&&p.every(x=>/^[A-Za-z0-9_-]+$/.test(x)))const permalink='https://soundcloud.com'+u.pathname; // Do not forward tracking or token-like query parameters to the third-party player.
+  if(p.length>=2&&p.every(x=>/^[A-Za-z0-9_-]+$/.test(x))){
+  const permalink='https://soundcloud.com'+u.pathname; // Do not forward tracking or token-like query parameters to the third-party player.
   return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(permalink)+'&color=%2379b49a&auto_play=false';
+  }
  }
  if(provider==='twitch'&&['twitch.tv','m.twitch.tv'].includes(host)){
   const p=u.pathname.split('/').filter(Boolean),parent=location.hostname;
