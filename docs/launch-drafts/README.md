@@ -39,7 +39,8 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `16-power-creep-escalation.md` | Analysis | Original narrative framework; sources and editorial review pending |
 | `17-mystery-anime-watchlist.md` | Watchlist | Five spoiler-light mystery picks; India catalogue checked 27 Dec 2026; pre-publication recheck pending |
 | `18-standalone-anime-films-watchlist.md` | Watchlist | Five standalone films; official production/distributor pages and film database runtime records checked 27 Dec 2026; human review pending |
-| `19-a-silent-voice-manga-vs-film.md` | Review | Spoiler-free seven-volume manga vs 129-minute film comparison; Kodansha, Kyoto Animation, JFDB and creator/screenwriter interviews checked; human review pending |\n| `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
+| `19-a-silent-voice-manga-vs-film.md` | Review | Spoiler-free seven-volume manga vs 129-minute film comparison; Kodansha, Kyoto Animation, JFDB and creator/screenwriter interviews checked; human review pending |
+| `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
 
 ## Interactive inventory
 
