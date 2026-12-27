@@ -540,3 +540,13 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - The Worker now authorizes only when a non-empty configured secret exists and the supplied header matches it. Missing/empty configuration is denied and follows the normal failed-attempt rate limit.
 - Added regression tests for both an absent secret and an explicitly empty secret; each verifies HTTP 403 and no article insertion.
 - This is a branch-only code fix. Verify that a strong `ADMIN_KEY` secret is configured in both Worker environments before deployment; never expose or print its value.
+
+
+## 45. Privacy-first pageview API integration — 2026-12-27
+
+- The static SPA and generated article pages already send a constrained `POST /api/analytics/pageview` event, but the PR #6 Worker did not implement that route. Pageview collection was therefore not end-to-end functional on this Worker revision.
+- Added the endpoint with a fixed route allowlist, numeric article/anime content IDs only, hostname-only external referrers, a 512-byte request cap, and a 30-events/minute atomic per-network limit.
+- The Worker requires a dedicated `ANALYTICS_HASH_SECRET` of at least 32 UTF-8 bytes and returns HTTP 503 without recording an event if it is absent/weak. It stores a monthly HMAC-SHA-256 network pseudonym, not the raw IP address; old events are opportunistically deleted after 90 days.
+- Added `page_views` and its time/route/referrer indexes to the fresh schema, plus additive/idempotent `worker/page-analytics-migration.sql` for an existing D1 database. The migration also adds `hits_by_time` for bounded time-based hit queries/cleanup.
+- Regression coverage includes valid/invalid routes, content IDs, hostname syntax, HMAC output, missing-secret fail-closed behavior, concurrent rate limiting, and applying the migration twice to a legacy schema.
+- **Rollout is not complete:** migration is not applied and Worker is not deployed. Set the secret in the target Worker and apply the matching migration only after explicit approval; the site sender will otherwise receive 503 until the matching API/schema/secret are live.
