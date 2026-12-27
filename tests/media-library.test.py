@@ -12,6 +12,14 @@ class MediaHubTests(unittest.TestCase):
         self.assertIn("if(!src)",page)
         self.assertIn("That URL is not supported",page)
         self.assertIn("referrerPolicy='strict-origin-when-cross-origin'",page)
+
+    def test_saved_media_can_have_a_useful_reader_label(self):
+        page=(ROOT/"media"/"index.html").read_text()
+        self.assertIn('id="media-title"',page)
+        self.assertIn('maxlength="120"',page)
+        self.assertIn("title.slice(0,240)",page)
+        self.assertIn("u.hostname.replace(/^www\\./,'')+u.pathname",page)
+        self.assertNotIn("title:document.title",page)
     def test_local_library_has_no_auth_or_api_dependency(self):
         page=(ROOT/"library"/"index.html").read_text()
         self.assertIn("localStorage",page)
