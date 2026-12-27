@@ -46,6 +46,15 @@ async function suite(name,repo){
   const{env,call,ops,all,db}=await mk(repo);let s,j,h;
   [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
   [s]=await call('POST','/api/articles',{title:'t',body:'b'});ok(s===403,'publish needs key');
+  // An absent or empty admin secret must never authorize an empty header.
+  for(const secret of ['',undefined]){
+    const extra=secret===undefined?{}:{ADMIN_KEY:secret};
+    const unconfigured=await mk(repo,extra);
+    [s]=await unconfigured.call('POST','/api/articles',{title:'must stay private',body:'x'});
+    ok(s===403,'unconfigured admin secret fails closed ('+(secret===undefined?'missing':'empty')+')');
+    const rows=unconfigured.db.prepare('select count(*) n from articles').get().n;
+    ok(rows===1,'unconfigured admin secret cannot create an article');
+  }
   [s,j]=await call('POST','/api/articles',{title:'Hello',body:'Body',kind:'Review',anime_id:'5'},A);ok(s===200,'publish with numeric string anime_id');const ID=j.id;
   [s,j]=await call('GET','/api/articles');ok(j.find(a=>a.id===ID).anime_id==5,'anime id stored');
   if(true){[s]=await call('POST','/api/articles',{title:'t',body:'b',anime_id:'x"><script>'},A);ok(s===400,'anime_id must be a number');[s]=await call('POST','/api/articles',{title:' ',body:'b'},A);ok(s===400,'empty title')}
