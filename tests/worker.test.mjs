@@ -35,7 +35,7 @@ async function suite(name,repo){
   upgradedDb.exec("create table poll(option text primary key,votes integer default 0); insert into poll values('legacy option',7);");
   const priorScheduleSchema=fullSchema.slice(fullSchema.indexOf('create table if not exists polls('))
     .replace('create index if not exists polls_active_order on polls(status,starts_at desc,id desc,ends_at);','create index if not exists polls_active_window on polls(status,starts_at,ends_at);')
-    .replace('create index if not exists poll_options_by_poll on poll_options(poll_id,position,id);','create index if not exists polls_schedule on polls(status,starts_at,ends_at);\\ncreate index if not exists poll_options_by_poll on poll_options(poll_id,position,id);');
+    .replace('create index if not exists poll_options_by_poll on poll_options(poll_id,position,id);','create index if not exists polls_schedule on polls(status,starts_at,ends_at);\ncreate index if not exists poll_options_by_poll on poll_options(poll_id,position,id);');
   upgradedDb.exec(priorScheduleSchema);
   upgradedDb.exec(migration);upgradedDb.exec(migration);
   const indexNames=upgradedDb.prepare("select name from sqlite_master where type='index'").all().map(x=>x.name);
