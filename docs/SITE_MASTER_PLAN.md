@@ -826,3 +826,17 @@ Before every substantial implementation batch:
 **Truth rule:** A roadmap item is not an implementation. A commit is not a passing test. A passing test is not a staging deployment. A staging deployment is not production approval. A draft is not an approved article. A public link is not proof of rights.
 
 This document should prevent scope drift and unsupported claims; it does not replace inspection of the live code, data, external provider terms or editorial sources.
+
+
+## 25. Progress refresh — 2026-12-27
+
+The implementation status register is the dated evidence ledger; the following estimates must not be interpreted as release approval.
+
+- Public product implementation: approximately **60%**; Studio implementation: approximately **70%**. These are rough scope-completion estimates that include unmerged PR work, not launch-readiness scores.
+- Launch collection: **16/30 (53.3%) prepared or implemented** — 14 unpublished article drafts and two quizzes. Fourteen pieces remain: two analyses, three watchlists/recommendation guides, three reviews/comparisons, three character/universe profiles, two timelines/watch-order guides and one poll experience/backend. All 14 current article drafts still need human editorial review and final source/rights checks.
+- Read-only browser QA found two Hideshi Hino reports from different publishers and multiple related Black Clover/Kaguya announcement headlines. PR #6 now adds non-destructive related-coverage labels; it retains all publisher reports and source links. The latest CI run for PR #6 is 52063220247 and passed.
+- Studio PR #56 adds a preview-first Markdown importer that creates private drafts only; CI run 52062246488 passed 182 tests. It is not deployed.
+- Integration remains the critical path: PR #17 is four commits behind its PR #6 base; public PR #7 is not mergeable and is 24 commits behind its base; Studio's consolidated base and stacked branches need refreshed ancestry/CI. Staging still needs current-head deployment and end-to-end verification after approval.
+- Release gates still outstanding include current combined staging smoke tests, signed Studio-to-public publishing, poll scheduling/results, analytics migration and privacy checks, 1,000/day load testing, accessibility/performance/security checks, backup/restore, human editorial sign-off and explicit production approval.
+
+No production deployment, D1 migration, PR merge, publication, or secret/control change is authorised by this progress refresh.
