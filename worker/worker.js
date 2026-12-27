@@ -1,5 +1,5 @@
 // marimoblog API on Cloudflare Workers + D1.
-// Public pages are static files; this Worker only handles writes, optional live comments, the build export and an AniList fallback.
+// Public pages are static files; this Worker handles the public API, scheduled polls, comments, build export and an AniList fallback.
 const LIM={comment:4096,article:60000,vote:1024,gql:20000};
 function cors(req,env){
   const list=String(env.ALLOWED_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean),o=req.headers.get('Origin');
@@ -53,7 +53,7 @@ export default{async fetch(req,env,ctx){
       return new Response(t,{status:r.status,headers:{'Content-Type':'application/json',...h}});
     }
     if(p==='/api/export'&&M==='GET'){ // read by the 15-minute GitHub job; ?fp= lets it skip all the heavy reads when nothing changed
-      const f=await env.DB.prepare("select (select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll) fp").first();
+      const f=await env.DB.prepare("select (select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll)||'.'||(select coalesce(sum(votes),0) from poll_options) fp").first();
       if(u.searchParams.get('fp')===f.fp)return R({unchanged:true,fp:f.fp});
       const last='where article_id in (select id from articles order by id desc limit 60)';
       const A=(await env.DB.prepare('select id,kind,title,body,anime_id,created from articles order by id desc limit 60').all()).results;
