@@ -352,3 +352,14 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Added `tests/quizzes.test.py` to validate all ten quiz questions/explanations and the current Worker poll contract; wired it into `site-quality.yml`.
 - Latest site-quality run `52014342508` passed, including the new quiz/poll contract test, image-security test, renderer tests and editorial validator. Editorial validator reported **9 drafts, 12 original SVG assets**.
 - PR #6 remains open/draft/mergeable. The poll page is still not live until the matching Worker/poll migration is deployed through the approved integration sequence; no deployment or D1 migration was performed.
+
+
+## 27. Tenth launch article and poll race-condition hardening — 2026-12-27
+
+- Added `docs/launch-drafts/10-antagonist-argument.md`, an analysis of ideological conflict using *Vinland Saga*. Evidence includes official anime-production interviews with Makoto Yukimura and Shuhei Yabuta, Kodansha's editorial retrospective and a creator interview covering the contrast between Thorfinn and Canute.
+- Added two original, franchise-free SVG assets: `antagonist-argument-cover.svg` and `antagonist-argument-map.svg`. No screenshots, character art, logos or third-party images are used.
+- Current article portfolio: **10 drafts** — four analyses, five news reports and one seasonal guide — with **14 original SVG assets**. All ten remain unpublished and require human review.
+- The 30-piece launch target also includes three interactive experiences. Two quizzes are implemented. The community poll UI is implemented, but its scheduled-poll API/schema depends on public PR #2. Thus 12 of 30 pieces are prepared/implemented and 18 remain: six analyses, three watchlists, three reviews, three profiles, two timelines and poll backend integration.
+- Additional poll resilience: if a poll closes between a successful vote and the follow-up active-poll read, the quiz page now handles a null response without throwing a JavaScript error. The quiz/poll contract test asserts this case.
+- Latest pre-change site-quality run `52014462242` passed all steps and reported nine drafts/twelve SVGs. The current commits trigger a fresh CI run; final result is pending.
+- No production merge, migration, deployment, publication, secret change or production write occurred.
