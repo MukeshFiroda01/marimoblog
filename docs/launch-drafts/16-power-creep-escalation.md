@@ -100,9 +100,9 @@ A stronger attack is an event. A harder choice is a story.
 
 ## Sources
 
-- Timothy Hickson, *On Writing and Worldbuilding, Volume II* (chapter on power escalation and power creep): https://studylib.es/doc/9273787/on-writing-and-worldbuilding-volume-ii--timothy-hickson--...
+- Timothy Hickson, *On Writing and Worldbuilding, Volume II* (chapter on power escalation and power creep): https://touchebooks.com/on-writing-and-worldbuilding-volume-ii-timothy-hickson/
 - Brandon Sanderson, “2025 Overview of Story Structure (Lecture #3)”: https://www.brandonsanderson.com/blogs/blog/brandon-sandersons-2025-overview-of-story-structure-lecture-3
-- Screen Australia, “Story Documents – Drama”: https://www.screenaustralia.gov.au/wp-content/uploads/2025/08/Story-Documents-Drama-1.pdf
+- Writing Excuses, “12.43: Serialized Storytelling” (discussion includes the difficulty of keeping long-running characters dramatically interesting as their abilities and knowledge grow): https://writingexcuses.com/12-43-serialized-storytelling/\n- Screen Australia, “Story Documents – Drama”: https://www.screenaustralia.gov.au/wp-content/uploads/2025/08/Story-Documents-Drama-1.pdf
 
 ## Editorial notes
 
