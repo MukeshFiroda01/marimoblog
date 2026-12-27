@@ -44,6 +44,9 @@ test('Spotify accepts only exact supported resource paths', () => {
 test('SoundCloud embeds retain only valid HTTPS provider links', () => {
   const result = safeEmbed('soundcloud', 'https://soundcloud.com/artist/track');
   assert.ok(result.startsWith('https://w.soundcloud.com/player/?url='));
+  const withTracking = safeEmbed('soundcloud', 'https://soundcloud.com/artist/track?auth_token=secret&utm_source=private#fragment');
+  const forwarded = new URL(withTracking).searchParams.get('url');
+  assert.equal(forwarded, 'https://soundcloud.com/artist/track', 'tracking and token-like query values must not reach the third-party player');
   assert.equal(safeEmbed('soundcloud', 'https://soundcloud.com/artist/track/unsafe%2Fsegment'), null);
 });
 
