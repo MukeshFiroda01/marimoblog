@@ -456,7 +456,7 @@ No PR was merged or closed, no migration was applied, no Worker or Pages deploym
 
 - Studio PR #56 head `3047f5b801f1fa6abc7118cdaf1281642a05c0df` passed CI run `52066253225`: 183 tests passed, 0 failed.
 - Studio PR #59 head `753d20a9b100b9252957319b7b194db7eedf1e2d` passed CI run `52066282231`: 185 tests passed, 0 failed, including Markdown importer runtime tests, regression tests and deterministic browser-bundle equality.
-- PR #59 includes the bulk importer branch plus the front-matter preservation work (29 commits beyond PR #56's branch). PR #56 is therefore functionally superseded by #59, but both PRs remain open pending deliberate PR housekeeping; neither was merged or closed.
+- PR #59 is deliberately stacked on PR #56: its base is `feature/bulk-markdown-draft-import`, and it adds 29 commits for front-matter preservation on top of the bulk importer. PR #56 is the prerequisite layer, not a duplicate; merge order must be #56 first and then #59 (or retarget/rebuild the follow-on only after an approved integration). Neither PR was merged or closed.
 - The source-frontmatter migration remains unapplied. It targets private Studio D1 only and must precede deployment of the updated Studio Worker.
 
 ### Release constraints unchanged
