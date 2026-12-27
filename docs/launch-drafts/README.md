@@ -9,13 +9,13 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | In-depth analysis | 10 | 10 first drafts | All 10 need human editorial review |
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
 | Watchlists and recommendations | 4 | 4 guides | Complete; recheck runtimes, episode counts and regional availability at publication |
-| Reviews and comparisons | 3 | 2 drafts | 1 more; all drafts need human editorial review |
+| Reviews and comparisons | 3 | 3 drafts | Complete; all drafts need human editorial review |
 | Character and universe profiles | 3 | 2 | 1 |
 | Timelines and watch-order guides | 2 | 1 | 1 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **26 prepared pieces** | **4 remaining** |
+| **Total** | **30** | **27 prepared pieces** | **3 remaining** |
 
-**Prepared count:** 24 unpublished article drafts + 2 usable quizzes = 26/30 (86.7%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
+**Prepared count:** 25 unpublished article drafts + 2 usable quizzes = 27/30 (90%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
 
 ### Article inventory
 
@@ -43,7 +43,9 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `20-weekly-vs-binge-releases.md` | Review | Research-backed comparison of release strategies; platform field experiment and narrative-engagement studies; source and editorial review pending |
 | `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
 | `22-himmel-character-profile.md` | Profile | Spoiler-light character analysis based on official studio material and director/sound-director interview; editorial review pending |
-| `21-five-short-anime-series-india.md` | Watchlist | Five compact series; India streaming and episode-count snapshot checked 27 Dec 2026; pre-publication recheck pending |
+| `23-stark-character-profile.md` | Profile | Spoiler-light analysis of fear, competence and courage; official studio/distributor sources; editorial review pending |
+| `24-gundam-universal-century-watch-order.md` | Timeline | Beginner core continuity route; official Gundam/Sunrise sources; editorial review pending |
+| `25-mobile-suit-gundam-tv-vs-movie-trilogy.md` | Review | Original TV series vs theatrical compilation; Sunrise and Bandai Namco production records; editorial review pending |
 
 ## Interactive inventory
 
