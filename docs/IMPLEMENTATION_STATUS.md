@@ -419,8 +419,8 @@ The draft sequence is now unique and continuous: `12-found-family-stories.md`, `
 - Added the helper to `scripts/build_data.py` before static feed export and content fingerprinting.
 - News cards now display a **Related coverage · N** label when a card belongs to a cluster. Every original card, publisher name and source URL is retained; this does not merge, suppress or rewrite reports.
 - The clustering is a review aid based on normalized headline overlap, not proof that two articles contain identical reporting. It is intentionally limited to news items.
-- Added seven tests covering exact Hideshi Hino duplicate headlines, the four Black Clover titles, the two Kaguya titles, unrelated topics, non-news exclusion, deterministic IDs, no input mutation, build-pipeline wiring and card-label wiring.
-- Latest public PR #6 head: `9d5b0f71ad4fe875274d93d5b2fffb59c186123a`. Site-quality run **52063220247 passed**; every workflow step succeeded, including the new clustering tests, article-list runtime fallback, image security, Media Hub/library, quiz/poll contract, pageview privacy contract and editorial asset validation.
+- Added seven tests covering exact Hideshi Hino duplicate headlines, the exact four Black Clover titles and two Kaguya titles observed in the live feed, unrelated topics, non-news exclusion, deterministic IDs, no input mutation, build-pipeline wiring and card-label wiring.
+- Latest public PR #6 head: `9d5b0f71ad4fe875274d93d5b2fffb59c186123a`. Site-quality run **52063430479 passed**; every workflow step succeeded, including the new clustering tests, article-list runtime fallback, image security, Media Hub/library, quiz/poll contract, pageview privacy contract and editorial asset validation.
 - This code is on the unmerged PR branch. The production news feed has not received the new label because no deployment or merge occurred.
 
 ### Current PR and integration snapshot
