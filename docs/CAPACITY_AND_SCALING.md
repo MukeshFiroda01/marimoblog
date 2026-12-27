@@ -113,3 +113,17 @@ Successful run: https://github.com/MukeshFiroda01/marimoblog/actions/runs/520697
 - `/api/poll`: 764 requests; p50 192.0 ms, p95 214.3 ms, p99 325.2 ms, maximum 401.7 ms; all HTTP 200.
 
 Interpretation: this is a successful bounded concurrency smoke/load result for two read-only API endpoints on the currently deployed staging Worker. It is not a 1,000-daily-reader simulation or certification. It does not exercise the static site and image transfer, write routes, comments, votes, analytics, OAuth, Studio, or the PR #6 Worker source (the staging Worker is the separately verified Studio-integrated public Worker). A larger traffic profile, static asset bandwidth measurement and D1 usage observation remain necessary before capacity claims.
+
+
+### Higher-concurrency staging stress result — 2026-12-27
+
+Successful run: https://github.com/MukeshFiroda01/marimoblog/actions/runs/52069986777
+
+- Target: isolated staging Worker only; 20 virtual users; 120-second duration; GET-only requests to `/api/articles` and `/api/poll`.
+- 15,452 requests in 120.15 seconds (128.60 requests/second); all 15,452 returned HTTP 200; zero network or response-shape errors.
+- Combined latency: p50 152.2 ms, p95 167.6 ms, p99 202.0 ms, maximum 489.3 ms.
+- `/api/articles`: 7,726 requests (64.30/s); p50 152.3 ms, p95 167.7 ms, p99 193.0 ms, max 489.3 ms; all HTTP 200.
+- `/api/poll`: 7,726 requests (64.30/s); p50 152.1 ms, p95 167.4 ms, p99 207.9 ms, max 431.1 ms; all HTTP 200.
+- Read-only D1 inspection at the time of validation found 1 article and 0 currently active polls. The low row count means this does not test large article catalogues or growing comment/poll tables.
+
+Interpretation: the two staging read endpoints sustained a bounded 20-VU test for two minutes without observed HTTP, network or response-shape failures. This is a useful stress baseline, not a guarantee of 1,000 daily unique readers. It excludes static site delivery and image bytes, all writes, comments/votes, analytics, OAuth, Studio UI, real visitor think-time and larger production-sized data. The staging Worker is the verified Studio-integrated Worker source, not the separate legacy Worker file in public PR #6. Repeat with representative seeded staging data and measure static asset transfer before any capacity certification.
