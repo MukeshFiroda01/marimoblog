@@ -6,16 +6,16 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 
 | Workstream | Target | Prepared | Remaining / qualification |
 |---|---:|---:|---|
-| In-depth analysis | 10 | 8 first drafts | 2 more; all 8 need human editorial review |
+| In-depth analysis | 10 | 10 first drafts | All 10 need human editorial review |
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
 | Watchlists and recommendations | 4 | 1 guide | 3 more; verify episode counts and Indian availability at publication |
 | Reviews and comparisons | 3 | 0 | 3 |
 | Character and universe profiles | 3 | 0 | 3 |
 | Timelines and watch-order guides | 2 | 0 | 2 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **16 prepared pieces** | **14 remaining** |
+| **Total** | **30** | **18 prepared pieces** | **12 remaining** |
 
-**Prepared count:** 14 unpublished article drafts + 2 usable quizzes = 16/30 (53.3%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published.
+**Prepared count:** 16 unpublished article drafts + 2 usable quizzes = 18/30 (60%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published.
 
 ### Article inventory
 
@@ -34,7 +34,7 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `11-mystery-suspense-surprise.md` | Analysis | First draft; review pending |
 | `12-found-family-stories.md` | Analysis | First draft; review pending |
 | `13-anime-sound-design-silence.md` | Analysis | First draft; source and editorial review pending |
-| `14-training-arc-earned-growth.md` | Analysis | First draft; source and editorial review pending |
+| `14-training-arc-earned-growth.md` | Analysis | First draft; source and editorial review pending |\n| `15-fictional-world-politics.md` | Analysis | Original systems framework; sources and editorial review pending |\n| `16-power-creep-escalation.md` | Analysis | Original narrative framework; sources and editorial review pending |
 
 ## Interactive inventory
 
