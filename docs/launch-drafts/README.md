@@ -10,12 +10,12 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
 | Watchlists and recommendations | 4 | 4 guides | Complete; recheck runtimes, episode counts and regional availability at publication |
 | Reviews and comparisons | 3 | 2 drafts | 1 more; all drafts need human editorial review |
-| Character and universe profiles | 3 | 1 | 2 |
-| Timelines and watch-order guides | 2 | 0 | 2 |
+| Character and universe profiles | 3 | 2 | 1 |
+| Timelines and watch-order guides | 2 | 1 | 1 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **24 prepared pieces** | **6 remaining** |
+| **Total** | **30** | **26 prepared pieces** | **4 remaining** |
 
-**Prepared count:** 22 unpublished article drafts + 2 usable quizzes = 24/30 (80%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
+**Prepared count:** 24 unpublished article drafts + 2 usable quizzes = 26/30 (86.7%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published. The winter seasonal guide is counted within the four-piece recommendation/guide workstream.
 
 ### Article inventory
 
