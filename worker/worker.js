@@ -27,8 +27,8 @@ async function hit(env,req,what,max,secs){
 const pollOptions = async (env, id) => (await env.DB.prepare('SELECT id,label,image_url,votes FROM poll_options WHERE poll_id=? ORDER BY id').bind(id).all()).results;
 async function pollsWithOptions(env, rows) {
   if (!rows.length) return [];
-  const placeholders=rows.map(()=>'?').join(',');
-  const options=(await env.DB.prepare(`SELECT id,poll_id,label,image_url,votes FROM poll_options WHERE poll_id IN (${placeholders}) ORDER BY poll_id,id`).bind(...rows.map(p=>p.id)).all()).results;
+  const ids=JSON.stringify(rows.map(p=>p.id));
+  const options=(await env.DB.prepare('SELECT id,poll_id,label,image_url,votes FROM poll_options WHERE poll_id IN (SELECT value FROM json_each(?1)) ORDER BY poll_id,id').bind(ids).all()).results;
   const grouped=new Map();
   for(const option of options){const list=grouped.get(option.poll_id)||[];list.push({id:option.id,label:option.label,image_url:option.image_url,votes:option.votes});grouped.set(option.poll_id,list);}
   return rows.map(p=>({...p,options:grouped.get(p.id)||[]}));
