@@ -201,7 +201,7 @@ export default{async fetch(req,env,ctx){
       if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
       if(referrer.length>120||(referrer&&!/^[a-z0-9.-]+$/.test(referrer)))return R({detail:'invalid referrer host'},400);
       const analyticsSecret=String(env.ANALYTICS_HASH_SECRET||'');
-      if(analyticsSecret.length<32)return R({detail:'analytics unavailable'},503);
+      if(enc.encode(analyticsSecret).byteLength<32)return R({detail:'analytics unavailable'},503);
       if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
       const ip=req.headers.get('CF-Connecting-IP')||'?';
       const month=new Date().toISOString().slice(0,7);
