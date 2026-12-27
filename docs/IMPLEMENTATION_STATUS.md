@@ -391,3 +391,13 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Public PRs #1, #2, #3, #4, #6, #7 and #8 are open drafts and GitHub currently reports them mergeable. PR #8 is documentation-only; its one-file branch was refreshed onto the current PR #6 head and is now one commit ahead, zero behind. PR #5 is superseded by the pageview sender integrated into PR #6.
 - Studio PRs #23, #25, #26, #53 and #54 are open drafts and currently mergeable; their latest inspected CI runs succeeded. PR #26's test log reports **181 passed, 0 failed**. Older Studio PRs #13–#22 remain open historical/overlapping proposals and must not be merged individually without reconciliation.
 - No PR merge, production/staging migration, Worker/Pages deployment, article publication, editorial-control activation, secret change or production write occurred.
+
+
+## 8. Latest editorial additions — 2026-12-27
+
+Two additional original analysis drafts have been added on the current PR #6 branch:
+
+- `12-anime-sound-design-silence.md`: explains dialogue, sound effects, music and deliberate silence using production interviews.
+- `13-training-arc-earned-growth.md`: explains measurable limitations, practice feedback, setbacks, transfer and changed behaviour using `Haikyu!!` and `Mob Psycho 100` production/interview material.
+
+Four original SVG assets accompany these drafts. Both remain explicitly marked `draft`; neither is scheduled or published. Their sources, visual rights notes and editorial-review requirements are recorded in each draft. The article renderer's image-path allowlist and browser-side contract tests were also extended in this branch; the latest additions still require a fresh CI run before integration.
