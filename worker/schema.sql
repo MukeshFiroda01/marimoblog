@@ -24,5 +24,5 @@ create table if not exists poll_options(
   votes integer not null default 0 check(votes>=0),
   position integer not null default 0
 );
-create index if not exists polls_active_window on polls(status,starts_at,ends_at);
+create index if not exists polls_active_order on polls(status,starts_at desc,id desc,ends_at);
 create index if not exists poll_options_by_poll on poll_options(poll_id,position,id);
