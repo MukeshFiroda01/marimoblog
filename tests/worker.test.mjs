@@ -24,6 +24,11 @@ async function suite(name,repo){
   const migrated=legacyDb.prepare("select name from sqlite_master where type='table' and name in ('polls','poll_options') order by name").all().map(x=>x.name);
   const oldPollRows=legacyDb.prepare('select count(*) n from poll').get().n;
   ok(migrated.join(',')==='poll_options,polls'&&oldPollRows===3,'additive poll migration creates scheduled tables, is idempotent and preserves legacy poll rows');
+  const pollNow=1800000000,seed=legacyDb.prepare("insert into polls(title,category,starts_at,ends_at,status) values(?,?,?,?,?)");
+  for(let i=0;i<5000;i++){const starts=pollNow-i*120;seed.run('Plan '+i,'test',starts,starts+7200,i%4===0?'active':'closed');}
+  legacyDb.exec('ANALYZE');
+  const plan=legacyDb.prepare("EXPLAIN QUERY PLAN select id,title,category,ends_at from polls where status='active' and starts_at<=? and ends_at>? order by starts_at desc,id desc limit 1").all(pollNow,pollNow).map(x=>x.detail).join(' ');
+  ok(plan.includes('polls_active_order')&&!/TEMP B-TREE/i.test(plan),'active poll lookup uses the ordered schedule index without a temporary sort');
   legacyDb.close();
   const{env,call,ops,all,db}=await mk(repo);let s,j,h;
   [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
