@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Found family: belonging built by choice</title><desc id="desc">Four distinct paths meet around a shared table, with warm geometric shapes suggesting connection and care.</desc>
+<rect width="1200" height="675" fill="#101c25"/><circle cx="1020" cy="110" r="180" fill="#263c46"/><circle cx="150" cy="580" r="220" fill="#1d303a"/>
+<path d="M0 470 C180 410 240 500 360 420 S560 300 650 360" fill="none" stroke="#e6a75b" stroke-width="7" stroke-linecap="round"/>
+<path d="M1200 470 C1020 410 960 500 840 420 S640 300 550 360" fill="none" stroke="#80b9aa" stroke-width="7" stroke-linecap="round"/>
+<path d="M600 0 C550 150 650 190 600 330" fill="none" stroke="#d7d7c8" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="600" cy="405" rx="230" ry="94" fill="#e6a75b"/><ellipse cx="600" cy="388" rx="230" ry="94" fill="#f4d7a4"/>
+<circle cx="380" cy="270" r="46" fill="#80b9aa"/><circle cx="820" cy="270" r="46" fill="#d98d72"/><circle cx="600" cy="205" r="46" fill="#e6a75b"/>
+<path d="M350 350 Q380 310 410 350 M790 350 Q820 310 850 350 M570 280 Q600 240 630 280" fill="none" stroke="#f7f2e8" stroke-width="14" stroke-linecap="round"/>
+<g fill="#f7f2e8" font-family="Arial,sans-serif"><text x="600" y="535" text-anchor="middle" font-size="25" letter-spacing="7">BELONGING IS BUILT</text><text x="600" y="590" text-anchor="middle" font-size="48" font-weight="700">Found Family</text></g>
+</svg>
