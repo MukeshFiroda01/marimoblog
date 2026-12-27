@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
+import {createHmac} from 'node:crypto';
 import fs from 'node:fs';
 // Run from the repository root with Node 22 or newer:  node --no-warnings tests/worker.test.mjs
 // Tests worker/worker.js against an in-memory SQLite copy of worker/schema.sql (no network, no Cloudflare account needed).
@@ -21,6 +22,13 @@ async function suite(name,repo){
   legacyDb.exec(fullSchema.slice(0,fullSchema.indexOf('create table if not exists polls(')));
   const migration=fs.readFileSync(repo+'worker/poll-schedule-migration.sql','utf8');
   legacyDb.exec(migration);legacyDb.exec(migration);
+  const analyticsMigration=fs.readFileSync(repo+'worker/page-analytics-migration.sql','utf8');
+  const analyticsDb=new DatabaseSync(':memory:');
+  analyticsDb.exec(fullSchema.slice(0,fullSchema.indexOf('create table if not exists polls(')));
+  analyticsDb.exec(analyticsMigration);analyticsDb.exec(analyticsMigration);
+  const analyticsObjects=analyticsDb.prepare("select name from sqlite_master where type in ('table','index') and name in ('page_views','page_views_created','page_views_route_created','page_views_referrer_created','hits_by_time') order by name").all().map(x=>x.name);
+  ok(analyticsObjects.join(',')==='hits_by_time,page_views,page_views_created,page_views_referrer_created,page_views_route_created','pageview migration creates its table/indexes and is idempotent on the legacy schema');
+  analyticsDb.close();
   const migrated=legacyDb.prepare("select name from sqlite_master where type='table' and name in ('polls','poll_options') order by name").all().map(x=>x.name);
   const oldPollRows=legacyDb.prepare('select count(*) n from poll').get().n;
   ok(migrated.join(',')==='poll_options,polls'&&oldPollRows===3,'additive poll migration creates scheduled tables, is idempotent and preserves legacy poll rows');
@@ -122,6 +130,36 @@ async function suite(name,repo){
     fp2=j.fp;[s,j]=await call('POST','/api/articles',{title:'Q',body:'q'},A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'new article changes fingerprint');
     fp2=j.fp;await call('DELETE','/api/articles/'+P,null,A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'delete changes fingerprint');
     [s,j]=await call('GET','/api/articles/'+P+'/comments');ok(j.length===0,'delete removed comments');
+    // Privacy-first pageview collection: fixed route taxonomy, hostname-only referrer and monthly keyed network identifier.
+    {
+      const secret='analytics-test-secret-at-least-32-bytes',a=await mk(repo,{ANALYTICS_HASH_SECRET:secret});
+      [s,j]=await a.call('POST','/api/analytics/pageview',{route:'article',content_id:42,referrer_host:'www.google.com'},{'CF-Connecting-IP':'198.51.100.42'});
+      ok(s===202&&j.ok===true,'valid pageview accepted');
+      const row=a.db.prepare('select route,content_id,referrer_host,visitor_hash,created_at from page_views').get();
+      const month=new Date().toISOString().slice(0,7);
+      const expected=createHmac('sha256',secret).update('198.51.100.42|'+month+'|marimoblog-pageview').digest('hex');
+      ok(row.route==='article'&&row.content_id===42&&row.referrer_host==='www.google.com','pageview stores only approved route metadata');
+      ok(row.visitor_hash===expected&&row.visitor_hash.length===64&&!row.visitor_hash.includes('198.51.100.42'),'network identifier is a keyed monthly HMAC, not a raw IP or plain hash');
+      ok(typeof row.created_at==='number','pageview timestamp is numeric');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'unknown'});ok(s===400,'unknown pageview route rejected');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'article'});ok(s===400,'article pageview requires a content ID');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'home',content_id:42});ok(s===400,'content ID rejected on a non-content route');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'bad host'});ok(s===400,'referrer containing whitespace rejected');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'..evil.example'});ok(s===400,'malformed referrer hostname rejected');
+      [s]=await a.call('POST','/api/analytics/pageview',{route:'anime'});ok(s===202,'anime browse page may omit a specific anime ID');
+      ok(a.db.prepare('select count(*) n from page_views').get().n===2,'invalid pageview requests do not create records');
+    }
+    {
+      const noSecret=await mk(repo,{ANALYTICS_HASH_SECRET:''});
+      [s]=await noSecret.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':'198.51.100.9'});
+      ok(s===503,'analytics fails closed without dedicated secret');
+      ok(noSecret.db.prepare('select count(*) n from page_views').get().n===0&&noSecret.db.prepare("select count(*) n from hits where what='pageview'").get().n===0,'missing secret stores no event and consumes no quota');
+    }
+    {
+      const a=await mk(repo,{ANALYTICS_HASH_SECRET:'analytics-test-secret-at-least-32-bytes'}),ip='198.51.100.88';
+      const calls=await Promise.all(Array.from({length:32},()=>a.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':ip})));
+      ok(calls.filter(r=>r[0]===202).length===30&&calls.filter(r=>r[0]===429).length===2,'pageview endpoint enforces atomic 30-per-minute network limit');
+    }
     // gql proxy
     [s]=await call('POST','/api/gql',null,{},'nope');ok(s===400,'gql bad json');
     [s]=await call('POST','/api/gql',{query:'mutation{x}'});ok(s===400,'gql mutation refused');
