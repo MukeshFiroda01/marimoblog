@@ -44,6 +44,9 @@ async function suite(name,repo){
    if(true)ok(okc===5,'burst must be capped at exactly 5 (got '+okc+')');else ok(okc>5,'old check-then-insert expected to leak (got '+okc+')');}
   // Scheduled poll contract: the public quiz page expects a poll object with numeric IDs and option rows.
   [s,j]=await call('GET','/api/poll');ok(s===200&&j===null,'no active poll returns null');
+  const emptyTs=Math.floor(Date.now()/1000),emptyPollId=Number(db.prepare("insert into polls(title,starts_at,ends_at,status) values('Empty poll',?,?,'active')").run(emptyTs-60,emptyTs+3600).lastInsertRowid);
+  [s,j]=await call('GET','/api/poll');ok(s===200&&j===null,'active poll without options is not exposed');
+  db.prepare('update polls set status=? where id=?').run('closed',emptyPollId);
   const ts=Math.floor(Date.now()/1000),pollId=Number(db.prepare("insert into polls(title,category,starts_at,ends_at,status) values('Test spotlight','Community poll',?,?, 'active')").run(ts-60,ts+3600).lastInsertRowid);
   const optionId=Number(db.prepare("insert into poll_options(poll_id,label,position) values(?,?,0)").run(pollId,'Horror Collector').lastInsertRowid);
   const optionId2=Number(db.prepare("insert into poll_options(poll_id,label,position) values(?,?,1)").run(pollId,'Another series').lastInsertRowid);
