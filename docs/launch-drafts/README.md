@@ -8,14 +8,14 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 |---|---:|---:|---|
 | In-depth analysis | 10 | 10 first drafts | All 10 need human editorial review |
 | Anime news and explainers | 5 | 5 drafts | Recheck time-sensitive facts and availability immediately before publication |
-| Watchlists and recommendations | 4 | 2 guides | 2 more; verify episode counts and Indian availability at publication |
+| Watchlists and recommendations | 4 | 3 guides | 1 more; verify runtimes, episode counts and regional availability at publication |
 | Reviews and comparisons | 3 | 0 | 3 |
 | Character and universe profiles | 3 | 0 | 3 |
 | Timelines and watch-order guides | 2 | 0 | 2 |
 | Interactive quizzes and polls | 3 | 2 quizzes | Poll UI and API contract exist in source; live end-to-end smoke test is pending |
-| **Total** | **30** | **19 prepared pieces** | **11 remaining** |
+| **Total** | **30** | **20 prepared pieces** | **10 remaining** |
 
-**Prepared count:** 17 unpublished article drafts + 2 usable quizzes = 19/30 (63.3%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published.
+**Prepared count:** 18 unpublished article drafts + 2 usable quizzes = 20/30 (66.7%). The poll shell is not counted as complete until the deployed API journey is verified. Prepared does not mean approved or published.
 
 ### Article inventory
 
@@ -34,7 +34,11 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 | `11-mystery-suspense-surprise.md` | Analysis | First draft; review pending |
 | `12-found-family-stories.md` | Analysis | First draft; review pending |
 | `13-anime-sound-design-silence.md` | Analysis | First draft; source and editorial review pending |
-| `14-training-arc-earned-growth.md` | Analysis | First draft; source and editorial review pending |\n| `15-fictional-world-politics.md` | Analysis | Original systems framework; sources and editorial review pending |\n| `16-power-creep-escalation.md` | Analysis | Original narrative framework; sources and editorial review pending |\n| `17-mystery-anime-watchlist.md` | Watchlist | Five spoiler-light mystery picks; India catalogue checked 27 Dec 2026; pre-publication recheck pending |
+| `14-training-arc-earned-growth.md` | Analysis | First draft; source and editorial review pending |
+| `15-fictional-world-politics.md` | Analysis | Original systems framework; sources and editorial review pending |
+| `16-power-creep-escalation.md` | Analysis | Original narrative framework; sources and editorial review pending |
+| `17-mystery-anime-watchlist.md` | Watchlist | Five spoiler-light mystery picks; India catalogue checked 27 Dec 2026; pre-publication recheck pending |
+| `18-standalone-anime-films-watchlist.md` | Watchlist | Five standalone films; official production/distributor pages and film database runtime records checked 27 Dec 2026; human review pending |
 
 ## Interactive inventory
 
