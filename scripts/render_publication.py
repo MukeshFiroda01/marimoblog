@@ -43,7 +43,7 @@ def _image_dimensions(image):
     return f' width="{width}" height="{height}"'
 
 
-def _article_content(body, base_url="")
+def _article_content(body, base_url=""):
     """Render safe text, one optional lead cover, section figures and contiguous galleries."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
     image_pattern = re.compile(r"^!\[([^\]]*)\]\(((?:https://|assets/)[^\s)]+)(?:\s+\"([^\"]*)\")?\)(?:\{width=(\d{1,4}) height=(\d{1,4})\})?$")
