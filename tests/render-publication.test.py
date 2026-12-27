@@ -108,6 +108,8 @@ class PublicationRendererTests(unittest.TestCase):
                 "Opening paragraph.\n\n"
                 "![cover: Original cover](assets/editorial/cover.svg \"Original artwork\"){width=1200 height=630}\n\n"
                 "![Diagram](https://images.example.test/diagram.webp \"Original diagram\"){width=1200 height=700}\n\n"
+                "![gallery: First tile](https://images.example.test/first.webp){width=800 height=600}\\n\\n"
+                "![gallery: Second tile](https://images.example.test/second.webp){width=800 height=600}\\n\\n"
                 "![Invalid dimensions](https://images.example.test/bad.webp){width=0 height=700}"
             )
             (data / "19.json").write_text(json.dumps({
