@@ -209,9 +209,27 @@ def _article_html(article, canonical, base_url):
 def render_publication(site_dir, articles, base_url):
     """Write static article pages and sitemap; remove stale generated article pages."""
     site = Path(site_dir)
-    base = str(base_url or "").rstrip("/")
-    if not base.startswith("https://"):
-        raise ValueError("SITE_BASE_URL must be an HTTPS origin/base path.")
+    base = str(base_url or "").strip().rstrip("/")
+    try:
+        parsed_base = urlsplit(base)
+        # SITE_BASE_URL is deployment configuration, but malformed values can
+        # silently produce broken canonicals or links in every generated page.
+        # Keep the supported GitHub Pages subpath while rejecting credentials,
+        # query/fragment suffixes, whitespace and invalid ports.
+        valid_base = (
+            parsed_base.scheme == "https"
+            and bool(parsed_base.hostname)
+            and parsed_base.username is None
+            and parsed_base.password is None
+            and not parsed_base.query
+            and not parsed_base.fragment
+            and not any(char.isspace() or char == "\\\\" for char in base)
+        )
+        parsed_base.port  # force validation of a malformed/non-numeric port
+    except ValueError:
+        valid_base = False
+    if not valid_base:
+        raise ValueError("SITE_BASE_URL must be a valid HTTPS origin/base path without credentials, query or fragment.")
     article_root = site / "articles"
     article_root.mkdir(parents=True, exist_ok=True)
     active = set()
