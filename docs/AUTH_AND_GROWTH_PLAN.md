@@ -2,7 +2,7 @@
 
 **Status:** Planned; no Supabase project, OAuth credentials, database, or production configuration has been created or changed.
 **Planning date:** 2026-12-27
-**Parent:** Public site PR #6 (feature/media-hub-local-library).
+**Stacked branch parent:** Public site PR #8 (`research/scaling-and-cost-audit-2026-12-27`), which is based on PR #6 (`feature/media-hub-local-library`).
 
 ## Product decision
 
