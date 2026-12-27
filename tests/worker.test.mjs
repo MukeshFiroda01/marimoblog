@@ -74,6 +74,12 @@ async function suite(name,repo){
   [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'5.5.5.5'});ok(s===429,'4th vote limited');
   [s,j]=await call('GET','/api/poll');ok(j.options.find(x=>x.id===optionId).votes===3,'scheduled poll votes counted');
   [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:999999},{'CF-Connecting-IP':'6.6.6.6'});ok(s===404,'unknown option 404');
+  // Invalid option attempts must not consume the per-visitor allowance.
+  for(let i=0;i<3;i++){[s,j]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:999999},{'CF-Connecting-IP':'6.6.6.8'});ok(s===404,'invalid option does not consume vote allowance '+(i+1))}
+  [s,j]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'6.6.6.8'});ok(s===200,'valid vote accepted after invalid option attempts');
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'6.6.6.8'});ok(s===200,'second valid vote accepted after invalid option attempts');
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'6.6.6.8'});ok(s===200,'third valid vote accepted after invalid option attempts');
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'6.6.6.8'});ok(s===429,'fourth valid vote limited after invalid option attempts');
   db.prepare('update polls set ends_at=? where id=?').run(ts-1,pollId);
   [s,j]=await call('GET','/api/poll');ok(s===200&&j===null,'expired poll is not exposed');
   [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId2},{'CF-Connecting-IP':'6.6.6.7'});ok(s===409,'expired poll rejects votes');
