@@ -30,6 +30,18 @@ async function suite(name,repo){
   const plan=legacyDb.prepare("EXPLAIN QUERY PLAN select id,title,category,ends_at from polls where status='active' and starts_at<=? and ends_at>? order by starts_at desc,id desc limit 1").all(pollNow,pollNow).map(x=>x.detail).join(' ');
   ok(plan.includes('polls_active_order')&&!/TEMP B-TREE/i.test(plan),'active poll lookup uses the ordered schedule index without a temporary sort');
   legacyDb.close();
+
+  const upgradedDb=new DatabaseSync(':memory:');
+  upgradedDb.exec("create table poll(option text primary key,votes integer default 0); insert into poll values('legacy option',7);");
+  const priorScheduleSchema=fullSchema.slice(fullSchema.indexOf('create table if not exists polls('))
+    .replace('create index if not exists polls_active_order on polls(status,starts_at desc,id desc,ends_at);','create index if not exists polls_active_window on polls(status,starts_at,ends_at);');
+  upgradedDb.exec(priorScheduleSchema);
+  upgradedDb.exec(migration);upgradedDb.exec(migration);
+  const indexNames=upgradedDb.prepare("select name from sqlite_master where type='index'").all().map(x=>x.name);
+  const preservedLegacy=upgradedDb.prepare("select votes from poll where option='legacy option'").get()?.votes;
+  ok(indexNames.includes('polls_active_order')&&!indexNames.includes('polls_active_window')&&preservedLegacy===7,
+    'migration upgrades an existing window index to the ordered index, is repeatable and preserves legacy votes');
+  upgradedDb.close();
   const{env,call,ops,all,db}=await mk(repo);let s,j,h;
   [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
   [s]=await call('POST','/api/articles',{title:'t',body:'b'});ok(s===403,'publish needs key');
