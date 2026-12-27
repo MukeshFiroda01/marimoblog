@@ -432,3 +432,13 @@ This section records the latest verified implementation batch. It does not super
 ## Runtime article-list fallback regression — 2026-12-27
 
 The public-site article-list fallback is now exercised by a Node VM runtime test against the actual `articleList()` implementation, in addition to the existing Python source-contract checks. Seven cases cover boot-list preference, static fallback, Worker fallback, malformed payloads, empty-cache retention, static-fetch failure, and invalid IDs/titles. The matching test and CI step are mirrored from public PR #6 into this stacked branch; they validate the fallback function in isolation, not a live browser session or deployed API.
+
+
+## Production content inventory check — 2026-12-27
+
+Read-only Cloudflare D1 inspection of the currently bound production databases found:
+- Public marimoblog D1: **1 article row**, ID 1, titled "Welcome to marimoblog" (118 body characters). The articles table exists; page_views is not present in this production database yet.
+- Studio marimoblog-private D1: **0 rows in drafts**. The database still has the older Studio schema (drafts, automation_* , sessions/audit tables); the newer research-ledger tables are not present there.
+- The 14 editorial Markdown drafts currently held in the repository are not production-published articles and are not rows in the production Studio drafts table.
+
+This strongly explains why the live Articles area has no substantive editorial catalogue yet: the public database currently contains only the welcome placeholder. It does not, by itself, prove a frontend rendering defect. The resilient fallback and seven-case runtime regression test improve recovery when static lists are absent or malformed, but a live browser/API verification is still required to rule out a separate rendering or endpoint issue. No database rows were changed.
