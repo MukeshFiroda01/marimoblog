@@ -33,17 +33,31 @@ def _date(value):
         return ""
 
 
-def _article_content(body, base_url=""):
+def _image_dimensions(image):
+    """Return validated intrinsic dimensions for layout-stable image rendering."""
+    width, height = image.get("width"), image.get("height")
+    if not isinstance(width, int) or not isinstance(height, int):
+        return ""
+    if not (1 <= width <= 8192 and 1 <= height <= 8192):
+        return ""
+    return f' width="{width}" height="{height}"'
+
+
+def _article_content(body, base_url="")
     """Render safe text, one optional lead cover, section figures and contiguous galleries."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
-    image_pattern = re.compile(r"^!\[([^\]]*)\]\(((?:https://|assets/)[^\s)]+)(?:\s+\"([^\"]*)\")?\)$")
+    image_pattern = re.compile(r"^!\[([^\]]*)\]\(((?:https://|assets/)[^\s)]+)(?:\s+\"([^\"]*)\")?\)(?:\{width=(\d{1,4}) height=(\d{1,4})\})?$")
     parsed = []
     for chunk in chunks:
         match = image_pattern.fullmatch(chunk.strip())
         if not match:
             parsed.append(None)
             continue
-        alt, src, caption = match.groups()
+        alt, src, caption, width, height = match.groups()
+        dimensions = (int(width), int(height)) if width and height else None
+        if dimensions and any(value < 1 or value > 8192 for value in dimensions):
+            parsed.append(None)
+            continue
         if src.startswith("assets/"):
             # Editorial assets are deliberately confined to this first-party directory.
             # Reject encoded paths, separators, query strings and dot segments rather than
@@ -70,7 +84,9 @@ def _article_content(body, base_url=""):
         mode = mode_match.group(1).lower() if mode_match else "figure"
         if mode_match:
             alt = alt[mode_match.end():]
-        parsed.append({"mode": mode, "alt": alt, "src": src, "caption": caption or ""})
+        parsed.append({"mode": mode, "alt": alt, "src": src, "caption": caption or "",
+                       "width": dimensions[0] if dimensions else None,
+                       "height": dimensions[1] if dimensions else None})
 
     cover = ""
     rendered = []
@@ -80,7 +96,7 @@ def _article_content(body, base_url=""):
         if item and item["mode"] == "cover" and not cover:
             cover = (
                 f'<img class="article-cover" src="{escape(item["src"], quote=True)}" '
-                f'alt="{escape(item["alt"], quote=True)}" fetchpriority="high" decoding="async" '
+                f'alt="{escape(item["alt"], quote=True)}"{_image_dimensions(item)} fetchpriority="high" decoding="async" '
                 f'referrerpolicy="no-referrer">'
             )
             index += 1
@@ -94,7 +110,7 @@ def _article_content(body, base_url=""):
             for image in gallery:
                 figure = (
                     f'<figure class="article-figure"><img src="{escape(image["src"], quote=True)}" '
-                    f'alt="{escape(image["alt"], quote=True)}" loading="lazy" decoding="async" '
+                    f'alt="{escape(image["alt"], quote=True)}"{_image_dimensions(image)} loading="lazy" decoding="async" '
                     f'referrerpolicy="no-referrer">'
                 )
                 if image["caption"]:
@@ -105,7 +121,7 @@ def _article_content(body, base_url=""):
         if item and item["mode"] == "figure":
             figure = (
                 f'<figure class="article-figure"><img src="{escape(item["src"], quote=True)}" '
-                f'alt="{escape(item["alt"], quote=True)}" loading="lazy" decoding="async" '
+                f'alt="{escape(item["alt"], quote=True)}"{_image_dimensions(item)} loading="lazy" decoding="async" '
                 f'referrerpolicy="no-referrer">'
             )
             if item["caption"]:
@@ -131,7 +147,7 @@ def _article_html(article, canonical, base_url):
     kind = str(article.get("kind") or "Article").strip()
     body = str(article.get("body") or "")
     created = _date(article.get("created"))
-    description_source = re.sub(r"!\[[^\]]*\]\((?:https://|assets/)[^\s)]+(?:\s+\"[^\"]*\")?\)", " ", body)
+    description_source = re.sub(r"!\[[^\]]*\]\((?:https://|assets/)[^\s)]+(?:\s+\"[^\"]*\")?\)(?:\{width=\d{1,4} height=\d{1,4}\})?", " ", body)
     description_source = re.sub(r"(?m)^#{1,6}\s*", "", description_source)
     description_source = re.sub(r"[*_>]", "", description_source)
     description = re.sub(r"\s+", " ", description_source).strip()[:190]
