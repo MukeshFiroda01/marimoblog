@@ -5,6 +5,7 @@ to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible cha
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from render_publication import render_publication
+from news_quality import annotate_related_coverage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://mukeshfiroda01.github.io/marimoblog").rstrip("/")
@@ -49,6 +50,7 @@ for s in srcs:
 old_news = load("news.json")
 if rows: items = [main._pub(r, names) for r in rows]
 else: items = old_news.get("items", [])  # never replace good news with an empty list after a bad run
+items = annotate_related_coverage(items)  # flag overlapping coverage; retain every source item
 
 # 2) AniList lists for the home / trending / seasonal pages (a failed list keeps its previous copy)
 async def home_lists():
