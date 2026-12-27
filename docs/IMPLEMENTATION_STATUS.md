@@ -358,10 +358,10 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 
 - Added `docs/launch-drafts/10-antagonist-argument.md`, an analysis of ideological conflict using *Vinland Saga*. Evidence includes official anime-production interviews with Makoto Yukimura and Shuhei Yabuta, Kodansha's editorial retrospective and a creator interview covering the contrast between Thorfinn and Canute.
 - Added two original, franchise-free SVG assets: `antagonist-argument-cover.svg` and `antagonist-argument-map.svg`. No screenshots, character art, logos or third-party images are used.
-- Current article portfolio: **10 drafts** — four analyses, five news reports and one seasonal guide — with **14 original SVG assets**. All ten remain unpublished and require human review.
-- The 30-piece launch target also includes three interactive experiences. Two quizzes are implemented. The community poll UI is implemented, but its scheduled-poll API/schema depends on public PR #2. Thus 12 of 30 pieces are prepared/implemented and 18 remain: six analyses, three watchlists, three reviews, three profiles, two timelines and poll backend integration.
+- Current article portfolio: **11 drafts** — five analyses, five news reports and one seasonal guide — with **16 original SVG assets**. All eleven remain unpublished and require human review.
+- The 30-piece launch target also includes three interactive experiences. Two quizzes are implemented. The community poll UI is implemented, but its scheduled-poll API/schema depends on public PR #2. Thus 13 of 30 pieces are prepared/implemented and 17 remain: five analyses, three watchlists, three reviews, three profiles, two timelines and poll backend integration.
 - Additional poll resilience: if a poll closes between a successful vote and the follow-up active-poll read, the quiz page now handles a null response without throwing a JavaScript error. The quiz/poll contract test asserts this case.
-- Latest pre-change site-quality run `52014462242` passed all steps and reported nine drafts/twelve SVGs. The current commits trigger a fresh CI run; final result is pending.
+- Site-quality runs `52051646715` and `52051717704` passed with 11 drafts and 16 SVG assets. A later documentation-only integration-audit update has queued run `52051849304`.
 - No production merge, migration, deployment, publication, secret change or production write occurred.
 
 
@@ -386,8 +386,8 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 
 ## 30. Latest integrated source-quality snapshot — 2026-12-27
 
-- Current public PR #6 head: `99516657edbe449518bd8c653a86861c4bb2497d`. Site-quality runs `52051646715` and `52051717704` completed successfully. They validate article routes/rendering, publication pages/sitemap, image safety, Media Hub/local library, all ten quiz questions and poll contract, SPA/static pageview privacy contract, and **11 editorial drafts / 16 original SVG assets**.
+- Latest validated content/code head: `b076141a96e7d34d03b51143f8bc77f7a23b9a87`; site-quality runs `52051646715` and `52051717704` passed. They validate article routes/rendering, publication pages/sitemap, image safety, Media Hub/local library, all ten quiz questions and poll contract, SPA/static pageview privacy contract, and **11 editorial drafts / 16 original SVG assets**. The current PR #6 head is `ffbc89f73841f2f72449e8e667787a0cff3332d8`; subsequent commits are documentation-only, with run `52051849304` queued.
 - The preceding CI run `52051383887` failed only because the newly authored cover SVG contained an unescaped ampersand. That defect was corrected to `&amp;`; the subsequent run `52051500335` passed, and the latest-head run above passed again. The failure was not hidden or waived.
-- Public PRs #1, #2, #3, #4, #6, #7 and #8 are open drafts and GitHub currently reports each mergeable. PR #5 is superseded by the pageview sender integrated into PR #6. PR #8 is documentation-only and has no runtime CI requirement.
+- Public PRs #1, #2, #3, #4, #6 and #7 are open drafts and GitHub currently reports them mergeable. PR #8 is documentation-only but currently reports `mergeable=false`; its branch is 36 commits behind the moving PR #6 base and needs refreshing before integration. PR #5 is superseded by the pageview sender integrated into PR #6.
 - Studio PRs #23, #25, #26, #53 and #54 are open drafts and currently mergeable; their latest inspected CI runs succeeded. PR #26's test log reports **181 passed, 0 failed**. Older Studio PRs #13–#22 remain open historical/overlapping proposals and must not be merged individually without reconciliation.
 - No PR merge, production/staging migration, Worker/Pages deployment, article publication, editorial-control activation, secret change or production write occurred.
