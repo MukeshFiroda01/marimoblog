@@ -48,7 +48,8 @@ test('malformed static data is rejected and a valid Worker response is used',asy
 
 test('malformed Worker data is rejected and valid cached empty list is retained',async()=>{
   const h=makeArticleList({staticResult:{list:[]},remoteResult:{articles:[article(3,'Wrong shape')]}});
-  assert.deepEqual(await h.run(),[]);
+  const result=await h.run();
+  assert.equal(result.length,0);
   assert.deepEqual(h.calls,{static:1,remote:1});
 });
 
