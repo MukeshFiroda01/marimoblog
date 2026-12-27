@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">When an antagonist becomes the story's strongest argument</title>
+<desc id="desc">Two abstract paths meet around a central question, representing competing answers to a shared problem.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101b1b"/><stop offset="1" stop-color="#263b36"/></linearGradient><linearGradient id="gold" x2="1"><stop stop-color="#e9bd68"/><stop offset="1" stop-color="#f5e3b5"/></linearGradient></defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<path d="M0 520 Q260 390 480 430 T900 290 T1200 190" fill="none" stroke="#8db5a0" stroke-width="5" opacity=".65"/>
+<path d="M0 150 Q260 250 480 260 T900 390 T1200 500" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".8"/>
+<g fill="#101b1b" stroke="#8db5a0" stroke-width="4"><circle cx="250" cy="427" r="58"/><circle cx="950" cy="290" r="58"/></g>
+<g fill="#101b1b" stroke="#e9bd68" stroke-width="4"><circle cx="250" cy="250" r="58"/><circle cx="950" cy="390" r="58"/></g>
+<path d="M480 260 L600 338 L480 430 M720 338 L600 338" fill="none" stroke="#f5e3b5" stroke-width="3" stroke-dasharray="8 12"/>
+<circle cx="600" cy="338" r="82" fill="#172723" stroke="#f5e3b5" stroke-width="3"/>
+<text x="600" y="326" fill="#f5e3b5" font-family="Georgia,serif" font-size="22" text-anchor="middle">THE</text>
+<text x="600" y="356" fill="#f5e3b5" font-family="Georgia,serif" font-size="28" text-anchor="middle">QUESTION</text>
+<text x="250" y="565" fill="#b9d3c5" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">PROTAGONIST</text>
+<text x="950" y="565" fill="#f1d9a5" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">ANTAGONIST</text>
+<text x="600" y="620" fill="#d7e1d9" font-family="Arial,sans-serif" font-size="16" text-anchor="middle" letter-spacing="4">MARIMOBLOG · STORY & IDEAS</text>
+</svg>
