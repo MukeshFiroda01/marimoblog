@@ -135,6 +135,19 @@ test('poll management supports scheduled creation, active voting, history and ov
   [s,j]=await x2.call('GET','/api/polls/history');assert.equal(s,200);assert.ok(j.some(p=>p.id===1));
 });
 
+test('poll history and Studio poll listing load options in one bounded batch query',async()=>{
+  const x=make();
+  const now=nowS();
+  const a=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current A','Monthly',now-20,now+3600,'active',now,now).lastInsertRowid;
+  const b=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current B','Monthly',now-10,now+3600,'active',now,now).lastInsertRowid;
+  for(const id of [a,b])for(const label of ['Nominee 1','Nominee 2'])x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,?)').run(id,label,image(label),3);
+  let before=x.ops.reads;let [s,j]=await bridge(x,{action:'list_polls'});assert.equal(s,200);assert.equal(x.ops.reads-before,2);
+  assert.equal(j.length,2);assert.equal(j[0].options.length,2);assert.equal(j[1].options[0].votes,3);
+  x.db.prepare("UPDATE polls SET status='closed',ends_at=? WHERE id IN (?,?)").run(now-1,a,b);
+  before=x.ops.reads;[s,j]=await x.call('GET','/api/polls/history');assert.equal(s,200);assert.equal(x.ops.reads-before,2);
+  assert.equal(j.length,2);assert.equal(j[0].options.length,2);assert.equal(j[1].options.length,2);
+});
+
 test('community integrations validate HTTPS/platform and appear in the public directory',async()=>{
   const x=make();let [s,j]=await bridge(x,{action:'save_community',platform:'discord',title:'Official community',description:'Join the discussion',join_url:'https://discord.gg/example',embed_url:'https://discord.com/widget?id=123',section:'community',sort_order:10,is_featured:true,is_active:true});
   assert.equal(s,201);const id=j.id;
