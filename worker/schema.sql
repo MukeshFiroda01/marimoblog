@@ -5,6 +5,7 @@ create table if not exists hits(ip text, what text, t integer);
 create index if not exists comments_by_article on comments(article_id);
 create index if not exists articles_by_anime on articles(anime_id);
 create index if not exists hits_by_ip on hits(ip, what, t);
+create index if not exists hits_by_time on hits(t);
 insert or ignore into poll(option) values ('Monogatari: Off & Monster Season'),('Liberated from Paradise'),('Horror Collector');
 insert into articles(kind,title,body) select 'News','Welcome to marimoblog','Your first article. Delete it from /admin.html and publish your own.' where not exists(select 1 from articles);
 
