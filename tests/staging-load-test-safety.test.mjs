@@ -31,5 +31,7 @@ test('load is bounded and reports tail latency and status counts', () => {
   assert.ok(source.includes('per_endpoint:'));
   assert.ok(source.includes("results.push({ path, status, ms:"));
   assert.ok(source.includes('status_counts:'));
+  assert.ok(source.includes('Object.entries(totals.status_counts)'));
+  assert.doesNotMatch(source, /Object\.entries\(statuses\)/);
   assert.ok(source.includes('Number(code) < 200 || Number(code) >= 300'));
 });
