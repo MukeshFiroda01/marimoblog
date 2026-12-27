@@ -505,3 +505,12 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - PR #19 now carries the latest D1 query-plan notes alongside the bounded 10-VU and 20-VU staging results.
 - The current staging database is tiny (one article, zero active polls); the observed poll table scan is a follow-up benchmark item, not a confirmed performance defect.
 - Authentication remains optional and guest-first. No credentials, secrets, schema changes, migrations, deployments, production writes, merges or publications are included.
+
+
+## 40. Active-poll query-plan optimization — 2026-12-27
+
+- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
+- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
+- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
+- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
+- The migration remains unapplied. No staging or production database was changed.
