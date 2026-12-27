@@ -91,7 +91,7 @@ The deployed staging hostname was confirmed from the Cloudflare Worker architect
 
 These are individual probe timings, not percentile measurements or a load test. The `null` poll response differs from the current source branch's expected empty-array result, so the harness now accepts either `null` or a JSON array/object for that endpoint while still rejecting primitive response values. This may reflect a deployed Worker/source-version difference; it is not enough evidence to identify the cause. Reconcile the deployed staging Worker version with the reviewed source before relying on it for capacity conclusions.
 
-The bounded load harness itself has not yet been executed: the available container could not resolve the staging hostname, and the public-page fetch tool only provided isolated GET observations. Do not treat the probe latency as p50/p95/p99 or as proof of 1,000-daily-visitor capacity.
+The bounded load harness has now been executed from GitHub Actions against the isolated staging Worker. The first attempt completed its measurements but exited with a harness aggregation bug (a stale variable reference after the per-endpoint reporting refactor); the fix was committed and the test rerun successfully. The successful run is recorded below.
 
 ### Deployed staging Worker source reconciliation — 2026-12-27
 
@@ -100,3 +100,16 @@ The earlier suspected `/api/poll` response-shape mismatch is explained and is no
 That deployed Studio-integrated Worker implements `activePoll()` and deliberately returns JSON `null` when no poll is currently active. The MarimoBlog PR #6 source file `worker/worker.js` is a different, older poll implementation that returns a collection from its legacy `poll` table. The two source trees therefore have different poll contracts; the staging `null` response is expected for its deployed code. The staging harness correctly accepts `null`, arrays or objects for `/api/poll` and still rejects primitive JSON values.
 
 This confirms the staging Worker source identity and explains the observed response; it does not certify the PR #6 Worker deployment, prove parity of all routes, or replace a concurrent load test. Keep staging and public-production Worker/D1 release sequencing explicit.
+
+
+### Bounded staging load result — 2026-12-27
+
+Successful run: https://github.com/MukeshFiroda01/marimoblog/actions/runs/52069734131
+
+- Target: `marimoblog-api-staging.mukeshfiroda24.workers.dev` only; 10 virtual users; 30-second duration; GET-only requests to `/api/articles` and `/api/poll`.
+- 1,529 requests in 30.16 seconds (50.69 requests/second); all 1,529 returned HTTP 200; zero network or response-shape errors.
+- Combined latency: p50 191.7 ms, p95 216.1 ms, p99 321.2 ms, maximum 477.7 ms.
+- `/api/articles`: 765 requests; p50 191.3 ms, p95 217.7 ms, p99 321.2 ms, maximum 477.7 ms; all HTTP 200.
+- `/api/poll`: 764 requests; p50 192.0 ms, p95 214.3 ms, p99 325.2 ms, maximum 401.7 ms; all HTTP 200.
+
+Interpretation: this is a successful bounded concurrency smoke/load result for two read-only API endpoints on the currently deployed staging Worker. It is not a 1,000-daily-reader simulation or certification. It does not exercise the static site and image transfer, write routes, comments, votes, analytics, OAuth, Studio, or the PR #6 Worker source (the staging Worker is the separately verified Studio-integrated public Worker). A larger traffic profile, static asset bandwidth measurement and D1 usage observation remain necessary before capacity claims.
