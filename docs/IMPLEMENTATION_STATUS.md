@@ -491,3 +491,10 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Together with the 10-VU/30-second run, the two read-only staging endpoints have passed bounded concurrency checks. This does not certify 1,000 daily unique visitors or the PR #6 Worker source, static asset/image bandwidth, write routes, analytics, OAuth, Studio UI, or production-sized data. Next capacity validation requires representative staging data and end-to-end static transfer measurements.
 - Latest site-quality CI passed on PR #6 head 82d3f5d04bd0c56f6f09e5ba19a5159091d7ed5f (run 52069986713). PR #19 documentation CI passed on head 96ba21cbe8d2f0e2f7f0402b89943fa9cd21cede (run 52070130723).
 - No Worker deployment, D1 migration, secret change, production write, PR merge or article publication was performed.
+
+
+## 38. Staging D1 query-plan audit — 2026-12-27
+
+- Read-only EXPLAIN QUERY PLAN on staging: article list scans articles while the correlated comment count uses covering index comments_by_article. Active-poll lookup scans polls and uses a temporary B-tree for ORDER BY; polls_schedule was not selected. poll_options_poll is present and the article Studio draft-link/anime indexes are present.
+- The staging D1 is only 118,784 bytes, with 1 article and 0 active polls. SQL duration was under 0.2 ms on these tiny tables; this is not a measured bottleneck. Do not add indexes speculatively; benchmark realistic poll history and article/comment counts before changing schema.
+- All findings are read-only. No migration or D1 write occurred.
