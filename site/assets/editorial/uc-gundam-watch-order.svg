@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">Universal Century essential viewing path</title>
+<desc id="desc">A recommended core Gundam Universal Century viewing sequence from the original Mobile Suit Gundam through Zeta, ZZ, Char's Counterattack, Unicorn, Narrative and Hathaway.</desc>
+<rect width="1200" height="760" rx="28" fill="#fbf7ee"/>
+<text x="72" y="82" font-family="Arial,sans-serif" font-size="40" font-weight="700" fill="#14251d">Universal Century: the essential story path</text>
+<text x="72" y="126" font-family="Arial,sans-serif" font-size="21" fill="#526158">Recommended first-watch order · release/continuity-aware, not every side story</text>
+<path d="M130 205 V655" stroke="#8a978e" stroke-width="5"/>
+<g font-family="Arial,sans-serif">
+<g><circle cx="130" cy="220" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="215" font-size="24" font-weight="700" fill="#14251d">U.C. 0079</text><text x="180" y="248" font-size="22" fill="#14251d">Mobile Suit Gundam</text><text x="180" y="278" font-size="18" fill="#526158">Start here: original TV series or film trilogy</text></g>
+<g><circle cx="130" cy="315" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="310" font-size="24" font-weight="700" fill="#14251d">U.C. 0087</text><text x="180" y="343" font-size="22" fill="#14251d">Mobile Suit Zeta Gundam</text><text x="180" y="373" font-size="18" fill="#526158">The direct next chapter of the core saga</text></g>
+<g><circle cx="130" cy="410" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="405" font-size="24" font-weight="700" fill="#14251d">U.C. 0088</text><text x="180" y="438" font-size="22" fill="#14251d">Mobile Suit Gundam ZZ</text><text x="180" y="468" font-size="18" fill="#526158">Continue the conflict after Zeta</text></g>
+<g><circle cx="130" cy="505" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="500" font-size="24" font-weight="700" fill="#14251d">U.C. 0093</text><text x="180" y="533" font-size="22" fill="#14251d">Char's Counterattack</text><text x="180" y="563" font-size="18" fill="#526158">Major culmination of Amuro and Char's rivalry</text></g>
+<g><circle cx="130" cy="600" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="595" font-size="24" font-weight="700" fill="#14251d">U.C. 0096 → 0105</text><text x="180" y="628" font-size="22" fill="#14251d">Unicorn → Narrative → Hathaway</text><text x="180" y="658" font-size="18" fill="#526158">Later consequences; Narrative follows Unicorn, Hathaway follows CCA</text></g>
+</g>
+<rect x="760" y="205" width="360" height="440" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/>
+<text x="800" y="260" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#14251d">Optional branches</text>
+<text x="800" y="310" font-family="Arial,sans-serif" font-size="20" fill="#526158">• The Origin: prequel material; best after the original if you want to preserve its reveals.</text>
+<text x="800" y="405" font-family="Arial,sans-serif" font-size="20" fill="#526158">• 08th MS Team, 0080 and 0083: side stories around the One Year War and its aftermath.</text>
+<text x="800" y="520" font-family="Arial,sans-serif" font-size="20" fill="#526158">• Thunderbolt: a distinct side-story branch; not required for the core sequence.</text>
+<text x="800" y="610" font-family="Arial,sans-serif" font-size="17" fill="#526158">Original MarimoBlog guide graphic</text>
+<text x="72" y="720" font-family="Arial,sans-serif" font-size="16" fill="#526158">Dates are in-universe U.C. years. This is a curated entry path, not a complete franchise chronology.</text>
+</svg>
