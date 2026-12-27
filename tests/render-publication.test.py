@@ -121,6 +121,8 @@ class PublicationRendererTests(unittest.TestCase):
             page = (site / "articles" / "19" / "index.html").read_text(encoding="utf-8")
             self.assertIn('alt="Original cover" width="1200" height="630"', page)
             self.assertIn('alt="Diagram" width="1200" height="700"', page)
+            self.assertIn('class="article-gallery"', page)
+            self.assertIn('width="800" height="600"', page)
             self.assertNotIn('src="https://images.example.test/bad.webp"', page)
             self.assertIn('width=0 height=700', page)
 
