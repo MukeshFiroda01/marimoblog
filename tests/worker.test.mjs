@@ -184,6 +184,45 @@ test('rate limits comments and keeps CORS restricted to configured origins',asyn
   assert.equal(calls.filter(r=>r[0]===429).length,5);
 });
 
+test('missing article comments do not consume the visitor comment quota',async()=>{
+  const x=make(),ip='203.0.113.44';
+  for(let i=0;i<5;i++){
+    const [status]=await x.call('POST','/api/articles/999999/comments',{name:'Reader',text:'No such article'},{'CF-Connecting-IP':ip});
+    assert.equal(status,404);
+  }
+  const [status]=await x.call('POST','/api/articles/1/comments',{name:'Reader',text:'Valid article comment'},{'CF-Connecting-IP':ip});
+  assert.equal(status,200,'a valid comment still has its full quota after nonexistent targets');
+});
+
+test('invalid poll votes do not consume the visitor vote quota',async()=>{
+  const x=make(),ip='203.0.113.45',now=nowS();
+  const pollId=Number(x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Quota test','Test',now-30,now+3600,'active',now,now).lastInsertRowid);
+  const optionId=Number(x.db.prepare("INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0)").run(pollId,'Valid option',image('valid')).lastInsertRowid);
+  let status;
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:0,option_id:optionId},{'CF-Connecting-IP':ip});
+  assert.equal(status,400,'invalid IDs are rejected before quota consumption');
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:999999},{'CF-Connecting-IP':ip});
+  assert.equal(status,404,'an option belonging to another/nonexistent poll is rejected before quota consumption');
+  for(let i=0;i<3;i++){
+    [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':ip});
+    assert.equal(status,200,'valid vote '+(i+1)+' uses the available quota');
+  }
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':ip});
+  assert.equal(status,429,'only accepted vote attempts consume the visitor quota');
+});
+
+test('JSON request limits count UTF-8 bytes and pageview metadata is strictly validated',async()=>{
+  const x=make();
+  let [status]=await x.call('POST','/api/analytics/pageview',undefined,{},JSON.stringify({route:'home',extra:'界'.repeat(200)}));
+  assert.equal(status,413,'multibyte request bodies cannot bypass the 512-byte cap');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',content_id:42});
+  assert.equal(status,400,'content IDs are rejected on routes that do not accept them');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'..evil.example'});
+  assert.equal(status,400,'referrer host labels must be valid DNS labels');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'-evil.example'});
+  assert.equal(status,400,'referrer host labels cannot start with a hyphen');
+});
+
 test('old bridge requests without a configured secret fail closed',async()=>{
   const x=make({STUDIO_BRIDGE_SECRET:''});const [s]=await bridge(x,{action:'overview'});assert.equal(s,401);
 });
