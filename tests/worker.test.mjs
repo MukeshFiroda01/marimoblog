@@ -114,6 +114,7 @@ async function suite(name,repo){
     [s]=await call('POST','/api/gql',null,{},'nope');ok(s===400,'gql bad json');
     [s]=await call('POST','/api/gql',{query:'mutation{x}'});ok(s===400,'gql mutation refused');
     [s]=await call('POST','/api/gql',null,{},JSON.stringify({query:'x'.repeat(21000)}));ok(s===413,'gql too big');
+    [s]=await call('POST','/api/gql',null,{},JSON.stringify({query:'😀'.repeat(6000)}));ok(s===413,'gql UTF-8 byte limit rejects multibyte payload');
     let calls=0;const store=new Map();globalThis.caches={default:{async match(k){const v=store.get(k.url);return v?v.clone():undefined},async put(k,v){store.set(k.url,v)}}};
     const rf=globalThis.fetch;globalThis.fetch=async()=>{calls++;return new Response('{"data":{"ok":1}}')};
     const wk=(await import(repo+'worker/worker.js?q')).default;const pend=[];const ctx={waitUntil(p){pend.push(p)}};
