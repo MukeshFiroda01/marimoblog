@@ -99,6 +99,10 @@ The migration:
 
 **Deployment dependency:** the migration must be applied to the public MarimoBlog D1 database before deploying the Worker code that queries these tables. Applying the migration or deploying the Worker requires explicit approval and has not been done.
 
+## Active-poll lookup index
+
+The active-poll query filters by status and start/end window, then selects the latest start time with ID as a deterministic tie-breaker. The schedule index is ordered as `(status, starts_at DESC, id DESC, ends_at)`, allowing SQLite to satisfy the ordering from the index instead of building a temporary B-tree. The migration replaces the earlier `polls_active_window` index; the fresh schema uses the same index definition. A regression test seeds representative poll rows, runs `ANALYZE`, and asserts the query plan uses `polls_active_order` without a temporary sort.
+
 ## Export cache invalidation
 
 The `/api/export` fingerprint includes the sum of legacy poll votes and scheduled `poll_options.votes`. A scheduled-poll vote therefore invalidates the cached export fingerprint even though the legacy export payload remains backward-compatible.
