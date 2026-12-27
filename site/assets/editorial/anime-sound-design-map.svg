@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">Sound design layers and scene meaning</title>
+<desc id="desc">Dialogue, effects and music contribute different information, while silence removes or reduces sound to refocus attention.</desc>
+<rect width="1200" height="700" rx="28" fill="#FBF7EE"/>
+<text x="600" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#0D2518">FOUR DECISIONS SHAPE THE SOUND</text>
+<g font-family="Arial,sans-serif">
+<rect x="70" y="140" width="300" height="135" rx="20" fill="#0D2518"/>
+<rect x="450" y="140" width="300" height="135" rx="20" fill="#0D2518"/>
+<rect x="830" y="140" width="300" height="135" rx="20" fill="#0D2518"/>
+<g fill="#FBF7EE" font-size="34" font-weight="700" text-anchor="middle"><text x="220" y="198">DIALOGUE</text><text x="600" y="198">EFFECTS</text><text x="980" y="198">MUSIC</text></g>
+<g fill="#FFC933" font-size="19" text-anchor="middle"><text x="220" y="235">Performance · pauses</text><text x="600" y="235">Space · movement</text><text x="980" y="235">Emotion · continuity</text></g>
+<path d="M220 275v75h380M600 275v75M980 275v75H600" fill="none" stroke="#B56B36" stroke-width="5" stroke-linecap="round"/>
+<path d="M600 350v55" stroke="#B56B36" stroke-width="5"/>
+<path d="M585 390l15 18 15-18" fill="none" stroke="#B56B36" stroke-width="5"/>
+<rect x="350" y="410" width="500" height="115" rx="22" fill="#FFC933"/>
+<text x="600" y="460" text-anchor="middle" font-size="34" font-weight="700" fill="#0D2518">SCENE MEANING</text>
+<text x="600" y="495" text-anchor="middle" font-size="20" fill="#0D2518">Information · emotion · focus</text>
+<path d="M600 525v42" stroke="#0D2518" stroke-width="4" stroke-dasharray="7 9"/>
+<rect x="170" y="575" width="860" height="75" rx="18" fill="#E9E1D2" stroke="#0D2518" stroke-width="2"/>
+<text x="600" y="621" text-anchor="middle" font-size="28" font-weight="700" fill="#0D2518">SILENCE = DELIBERATE SUBTRACTION</text>
+</g>
+</svg>
