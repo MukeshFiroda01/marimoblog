@@ -130,6 +130,11 @@ export default{async fetch(req,env,ctx){
         const d=await body(req,LIM.comment);if(d===null)return R({detail:'too big'},413);
         const name=String(d.name||'').trim().slice(0,40),text=String(d.text||'').trim().slice(0,1000);
         if(!name||!text)return R({detail:'name and text needed'},400);
+        // A nonexistent article must not consume the visitor's comment quota.
+        // Keep the conditional INSERT as a race guard if the article is deleted
+        // between this existence check and the write.
+        const article=await env.DB.prepare('select id from articles where id=?').bind(id).first();
+        if(!article)return R({detail:'not found'},404);
         if(await hit(env,req,'comment',5,60))return R({detail:'slow down'},429);
         const r=await env.DB.prepare('insert into comments(article_id,name,text) select ?1,?2,?3 where exists(select 1 from articles where id=?1)').bind(id,name,text).run();
         return r.meta.changes?R({ok:1}):R({detail:'not found'},404);
