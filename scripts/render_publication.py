@@ -45,7 +45,20 @@ def _article_content(body, base_url=""):
             continue
         alt, src, caption = match.groups()
         if src.startswith("assets/"):
-            if ".." in src.split("/") or not base_url:
+            # Editorial assets are deliberately confined to this first-party directory.
+            # Reject encoded paths, separators, query strings and dot segments rather than
+            # relying on URL normalization after the browser receives the generated page.
+            local_path = src[len("assets/"):]
+            segments = local_path.split("/")
+            safe_local = (
+                bool(base_url)
+                and bool(re.fullmatch(r"editorial/[A-Za-z0-9][A-Za-z0-9._/-]*", local_path))
+                and all(segment not in ("", ".", "..") for segment in segments)
+                and "\\" not in src
+                and "?" not in src
+                and "#" not in src
+            )
+            if not safe_local:
                 parsed.append(None)
                 continue
             src = base_url.rstrip("/") + "/" + src
