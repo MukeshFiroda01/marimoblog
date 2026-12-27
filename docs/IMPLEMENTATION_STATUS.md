@@ -529,5 +529,14 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Code review found that unknown option IDs returned HTTP 404 only after the request had already consumed one of the visitor's three vote attempts per 60 seconds.
 - The Worker now confirms that the option belongs to the active poll before recording a rate-limit hit. The final vote update still rechecks poll activity to reject a poll that expires during the request.
 - Added regression coverage proving three invalid option attempts do not consume the allowance, three subsequent valid votes are accepted, and the fourth valid vote is rate-limited.
-- Latest PR #6 site-quality run [52085922112](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52085922112) passed; the Worker regression suite reported 70 passed, 0 failed. This is source/CI validation only; the migration and deployment remain approval-gated.
-- A separate request-body audit found the AniList GraphQL proxy still used `req.text()` and a JavaScript character-count check, bypassing the Worker helper's streamed UTF-8 byte cap. It now uses the shared streamed body parser with the 20,000-byte limit; regression coverage rejects a multibyte payload that would have passed a naive character-count check. CI for this newest change is queued, so its result is pending.
+- Latest PR #6 site-quality run [52085922112](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52085922112) passed; the Worker regression suite reported 71 passed, 0 failed. This is source/CI validation only; the migration and deployment remain approval-gated.
+- A separate request-body audit found the AniList GraphQL proxy still used `req.text()` and a JavaScript character-count check, bypassing the Worker helper's streamed UTF-8 byte cap. It now uses the shared streamed body parser with the 20,000-byte limit; regression coverage rejects a multibyte payload that would have passed a naive character-count check. The latest-head site-quality run [52086143700](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52086143700) passed; Worker regression suite: 71 passed, 0 failed.
+
+
+## 43. GraphQL proxy request-body hardening — 2026-12-27
+
+- The AniList GraphQL proxy previously called `req.text()` before checking a JavaScript string-length limit. That was not a streamed request cap and did not enforce the intended UTF-8 byte budget.
+- Replaced it with the shared Worker body parser, which streams the request and enforces the 20,000-byte limit before JSON parsing. The validated object is re-serialized for the cache key and upstream POST.
+- Added a regression using 6,000 emoji characters to verify that a multibyte payload exceeding the byte limit is rejected with HTTP 413.
+- Latest-head site-quality run [52086143700](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52086143700) passed; Worker regression suite: **71 passed, 0 failed**.
+- No deployment, migration, production write or upstream live call was performed by this test.
