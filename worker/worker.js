@@ -10,10 +10,24 @@ function cors(req,env){
 }
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
 const now=()=>Math.floor(Date.now()/1000);
-async function body(req,max){ // null = too big
-  const n=+req.headers.get('content-length')||0;if(n>max)return null;
-  const t=await req.text();if(t.length>max)return null;
-  try{const d=JSON.parse(t);return d&&typeof d==='object'?d:{}}catch(e){return {}}
+async function body(req,max){ // null = too big; enforce a streamed UTF-8 byte cap
+  const declared=Number(req.headers.get('content-length')||0);
+  if(Number.isFinite(declared)&&declared>max)return null;
+  if(!req.body)return {};
+  const reader=req.body.getReader(),chunks=[];let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>max){await reader.cancel();return null}
+      chunks.push(value);
+    }
+  }catch(e){try{await reader.cancel()}catch{};throw e}
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+  let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(e){return {}}
+  try{const d=JSON.parse(raw);return d&&typeof d==='object'?d:{}}catch(e){return {}}
 }
 const same=async(a,k)=>{const [x,y]=await Promise.all([digest(String(a||'')),digest(String(k||''))]);let d=0;for(let i=0;i<x.length;i++)d|=x.charCodeAt(i)^y.charCodeAt(i);return d===0};
 // One atomic statement: records the hit only while the visitor is under the limit, so concurrent requests cannot slip past it.
@@ -196,10 +210,12 @@ export default{async fetch(req,env,ctx){
       const route=String(d.route||'').trim().toLowerCase();
       const contentId=d.content_id==null?null:Number(d.content_id);
       const referrer=String(d.referrer_host||'').trim().toLowerCase();
+      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
       if(!allowed.has(route))return R({detail:'invalid route'},400);
       if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
       if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
-      if(referrer.length>120||(referrer&&!/^[a-z0-9.-]+$/.test(referrer)))return R({detail:'invalid referrer host'},400);
+      if(contentId!==null&&!['article','anime'].includes(route))return R({detail:'content id not allowed for this route'},400);
+      if(!validHost)return R({detail:'invalid referrer host'},400);
       const analyticsSecret=String(env.ANALYTICS_HASH_SECRET||'');
       if(enc.encode(analyticsSecret).byteLength<32)return R({detail:'analytics unavailable'},503);
       if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
@@ -236,11 +252,19 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));
     if(p==='/api/poll/vote'&&M==='POST'){
       const d=await body(req,LIM.vote);if(d===null)return R({detail:'too big'},413);
+      const pollId=intOrNull(d.poll_id),optionId=intOrNull(d.option_id);
+      if(!Number.isInteger(pollId)||!Number.isInteger(optionId))return R({detail:'poll_id and option_id must be positive whole numbers'},400);
+      const t=now(),active=await env.DB.prepare("SELECT id FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived')").bind(pollId,t,t).first();
+      if(!active)return R({detail:'poll is not active'},409);
+      const option=await env.DB.prepare('SELECT id FROM poll_options WHERE id=? AND poll_id=?').bind(optionId,pollId).first();
+      if(!option)return R({detail:'unknown option'},404);
       if(await hit(env,req,'vote',3,60))return R({detail:'slow down'},429);
-      const pollId=Number(d.poll_id),optionId=Number(d.option_id),t=now();
-      if(!Number.isInteger(pollId)||!Number.isInteger(optionId))return R({detail:'invalid vote'},400);
-      const r=await env.DB.prepare(`UPDATE poll_options SET votes=votes+1 WHERE id=? AND poll_id=? AND EXISTS(SELECT 1 FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived'))`).bind(optionId,pollId,pollId,t,t).run();
-      if(!r.meta.changes)return R({detail:'poll is closed or option not found'},409);
+      const voteAt=now();
+      const r=await env.DB.prepare("UPDATE poll_options SET votes=votes+1 WHERE id=? AND poll_id=? AND EXISTS(SELECT 1 FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived'))").bind(optionId,pollId,pollId,voteAt,voteAt).run();
+      if(!r.meta.changes){
+        const recheckAt=now(),stillActive=await env.DB.prepare("SELECT id FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived')").bind(pollId,recheckAt,recheckAt).first();
+        return stillActive?R({detail:'unknown option'},404):R({detail:'poll is not active'},409);
+      }
       return R(await activePoll(env));
     }
     if(p==='/api/articles'){
@@ -267,6 +291,8 @@ export default{async fetch(req,env,ctx){
         const d=await body(req,LIM.comment);if(d===null)return R({detail:'too big'},413);
         const name=String(d.name||'').trim().slice(0,40),text=String(d.text||'').trim().slice(0,1000);
         if(!name||!text)return R({detail:'name and text needed'},400);
+        const article=await env.DB.prepare('SELECT id FROM articles WHERE id=?').bind(id).first();
+        if(!article)return R({detail:'not found'},404);
         if(await hit(env,req,'comment',5,60))return R({detail:'slow down'},429);
         const r=await env.DB.prepare('insert into comments(article_id,name,text) select ?1,?2,?3 where exists(select 1 from articles where id=?1)').bind(id,name,text).run();
         return r.meta.changes?R({ok:1}):R({detail:'not found'},404);
