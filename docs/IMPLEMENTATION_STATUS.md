@@ -483,8 +483,8 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - No Worker deployment, D1 migration, secret change, production write, PR merge or publication was performed.
 
 
-## 37. Documentation branch synchronized with staging test results — 2026-12-27
+## 37. Higher-concurrency staging validation queued — 2026-12-27
 
-- PR #19 is synchronized with the current public site branch, including the verified staging Worker source identity and the successful bounded read-only load test result.
-- Authentication remains optional and guest-first. The capacity audit records the 10-VU/30-second staging result as a baseline, not a 1,000-daily-reader certification.
-- This documentation-only PR does not add credentials, secrets, database changes, migrations, deployments, production writes, merges or article publications.
+- Added a separate capped 20-VU/120-second GET-only staging workflow, serialized with the 10-VU workflow and hard-wired to the isolated staging Worker. Run 52069986777 is in progress; its measurements will be recorded after completion.
+- The lower-intensity 10-VU/30-second run passed with 1,529 successful HTTP 200 responses and zero network/shape errors. Neither run exercises static asset transfer or write routes; no 1,000-daily-visitor certification is claimed.
+- No deployment, migration, secret change, production write, merge or publication was performed.
