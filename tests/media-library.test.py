@@ -60,7 +60,7 @@ const body = [
   '![Diagram](https://images.example.test/diagram.webp "Original diagram"){width=1200 height=700}',
   '',
   '![Invalid dimensions](https://images.example.test/bad.webp){width=0 height=700}'
-].join('\\n\\n');
+].join('\n\n');
 const result = context.window.NX_articleImages(body);
 if (!result.cover.includes('width="1200" height="630"')) throw new Error('cover dimensions missing');
 if (!result.body.includes('width="1200" height="700"')) throw new Error('figure dimensions missing');
