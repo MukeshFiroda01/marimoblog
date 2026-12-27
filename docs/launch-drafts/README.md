@@ -6,14 +6,23 @@ This folder contains editorial drafts, not public articles. Nothing in this fold
 
 | Workstream | Target | Current state |
 |---|---:|---|
-| In-depth analysis | 10 | 1 complete first draft; human review pending |
-| Anime news and explainers | 5 | 0 drafted; needs current primary-source research |
+| In-depth analysis | 10 | 6 complete first drafts; human review pending |
+| Anime news and explainers | 5 | 5 source-checked drafts; human review and time-sensitive rechecks pending |
 | Watchlists and recommendations | 4 | 0 drafted; verify availability/episode data at publication |
 | Reviews and comparisons | 3 | 0 drafted |
 | Character and universe profiles | 3 | 0 drafted |
 | Timelines and watch-order guides | 2 | 0 drafted |
 | Interactive quizzes and polls | 3 | 2 quizzes and 1 poll experience implemented; API-connected poll still needs live smoke test |
-| **Total** | **30** | **3 interactive experiences built + 1 article draft** |
+| **Total** | **30** | **12 article drafts + 2 quizzes implemented; poll UI awaits backend integration** |
+
+## Draft 12
+
+- File: `12-found-family-stories.md`
+- Format: source-backed analysis of chosen kinship, practical care and earned belonging across genres
+- Status: first draft complete; human review, source-link verification and accessibility review pending
+- Visuals: original cover SVG and original relationship diagram in `site/assets/editorial/`
+- Third-party imagery: none
+- Publication: not approved; not published
 
 ## Draft 01
 
