@@ -223,7 +223,7 @@ def render_publication(site_dir, articles, base_url):
             and parsed_base.password is None
             and not parsed_base.query
             and not parsed_base.fragment
-            and not any(char.isspace() or char == "\\\\" for char in base)
+            and not any(char.isspace() or char == "\\" for char in base)
         )
         parsed_base.port  # force validation of a malformed/non-numeric port
     except ValueError:
