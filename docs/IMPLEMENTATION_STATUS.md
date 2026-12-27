@@ -442,3 +442,18 @@ Read-only Cloudflare D1 inspection of the currently bound production databases f
 - The 14 editorial Markdown drafts currently held in the repository are not production-published articles and are not rows in the production Studio drafts table.
 
 This strongly explains why the live Articles area has no substantive editorial catalogue yet: the public database currently contains only the welcome placeholder. It does not, by itself, prove a frontend rendering defect. The resilient fallback and seven-case runtime regression test improve recovery when static lists are absent or malformed, but a live browser/API verification is still required to rule out a separate rendering or endpoint issue. No database rows were changed.
+
+
+## Live browser verification of the Articles flow — 2026-12-27
+
+A read-only live browser run inspected the deployed GitHub Pages site at `https://mukeshfiroda01.github.io/marimoblog/`:
+- Articles navigation loaded twice consistently, without visible blank states or error messages.
+- "Latest Articles" showed exactly one card: "Welcome to marimoblog" (Oct 27, 0 comments). "Most Discussed" repeated that same sole article. The separate "From around the web" section showed 12 external news/video cards; these are not original MarimoBlog articles.
+- Opening the article card navigated to the SPA route `/#/article/1` and rendered its title, category, body, reading-time metadata and comments UI correctly.
+- Console/network logs were not exposed by the browser runner, so no claim is made about absence of hidden console errors or failed requests.
+
+Independent read-only HTTP checks confirmed the deployed `/data/articles.json` static list and the production Worker `/api/articles` endpoint both return the same single article ID 1. The Worker detail endpoint `/api/articles/1` also returns the matching body.
+
+**Updated diagnosis:** the current production Articles route is not failing to render in the tested path. The confirmed problem is that the production content catalogue contains only one article, causing the "Most Discussed" section to repeat it and leaving the editorial list effectively empty. The 14 repository Markdown drafts are not yet in the production articles table. This is a content/publishing pipeline gap, not evidence of a broken article renderer. The clean `/articles/1/` path is not the live app's SPA route; the supported tested route is `/#/article/1`.
+
+No production records were changed, and no article was published during this verification.
