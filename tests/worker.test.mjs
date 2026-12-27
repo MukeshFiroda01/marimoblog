@@ -16,7 +16,7 @@ function mk(repo,extra={},LAT=0){const lat=()=>LAT?new Promise(r=>setTimeout(r,L
 }
 const A={'x-admin-key':'sekret'};
 async function suite(name,repo){
-  console.log('\n== '+name);const{env,call,ops,all}=await mk(repo);let s,j,h;
+  console.log('\n== '+name);const{env,call,ops,all,db}=await mk(repo);let s,j,h;
   [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
   [s]=await call('POST','/api/articles',{title:'t',body:'b'});ok(s===403,'publish needs key');
   [s,j]=await call('POST','/api/articles',{title:'Hello',body:'Body',kind:'Review',anime_id:'5'},A);ok(s===200,'publish with numeric string anime_id');const ID=j.id;
@@ -33,17 +33,26 @@ async function suite(name,repo){
    const res=await Promise.all(Array.from({length:20},(_,i)=>c2.call('POST','/api/articles/1/comments',{name:'c',text:'burst'+i},{'CF-Connecting-IP':'7.7.7.7'})));
    const okc=res.filter(r=>r[0]===200).length;console.log('  20 simultaneous comments from one visitor (2 ms per query): '+okc+' accepted, limit is 5');
    if(true)ok(okc===5,'burst must be capped at exactly 5 (got '+okc+')');else ok(okc>5,'old check-then-insert expected to leak (got '+okc+')');}
-  // votes
-  for(let i=0;i<3;i++)await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'5.5.5.5'});
-  [s]=await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'5.5.5.5'});ok(s===429,'4th vote limited');
-  [s,j]=await call('GET','/api/poll');ok(j.find(x=>x.option==='Horror Collector').votes===3,'votes counted');
+  // Scheduled poll contract: the public quiz page expects a poll object with numeric IDs and option rows.
+  [s,j]=await call('GET','/api/poll');ok(s===200&&j===null,'no active poll returns null');
+  const ts=Math.floor(Date.now()/1000),pollId=Number(db.prepare("insert into polls(title,category,starts_at,ends_at,status) values('Test spotlight','Community poll',?,?, 'active')").run(ts-60,ts+3600).lastInsertRowid);
+  const optionId=Number(db.prepare("insert into poll_options(poll_id,label,position) values(?,?,0)").run(pollId,'Horror Collector').lastInsertRowid);
+  const optionId2=Number(db.prepare("insert into poll_options(poll_id,label,position) values(?,?,1)").run(pollId,'Another series').lastInsertRowid);
+  [s,j]=await call('GET','/api/poll');ok(s===200&&j.id===pollId&&j.title==='Test spotlight'&&j.options.length===2&&j.options[0].id===optionId,'active poll response matches frontend contract');
+  [s]=await call('POST','/api/poll/vote',{poll_id:'bad',option_id:optionId},{'CF-Connecting-IP':'5.5.5.4'});ok(s===400,'invalid poll identifiers rejected');
+  for(let i=0;i<3;i++){[s,j]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'5.5.5.5'});ok(s===200&&j.id===pollId,'valid vote '+(i+1)+' accepted and updated poll returned')}
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'5.5.5.5'});ok(s===429,'4th vote limited');
+  [s,j]=await call('GET','/api/poll');ok(j.options.find(x=>x.id===optionId).votes===3,'scheduled poll votes counted');
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:999999},{'CF-Connecting-IP':'6.6.6.6'});ok(s===404,'unknown option 404');
+  db.prepare('update polls set ends_at=? where id=?').run(ts-1,pollId);
+  [s,j]=await call('GET','/api/poll');ok(s===200&&j===null,'expired poll is not exposed');
+  [s]=await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId2},{'CF-Connecting-IP':'6.6.6.7'});ok(s===409,'expired poll rejects votes');
   if(true){
-    [s]=await call('POST','/api/poll/vote',{option:'nope'},{'CF-Connecting-IP':'6.6.6.6'});ok(s===404,'unknown option 404');
     for(let i=0;i<6;i++)await call('POST','/api/articles/'+ID+'/comments',{name:'',text:'x'},{'CF-Connecting-IP':'8.8.8.8'});
     for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'v',text:'ok'+i},{'CF-Connecting-IP':'8.8.8.8'});ok(s===200,'invalid requests do not use up the limit '+i)}
     // body limits
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.3'},JSON.stringify({name:'a',text:'x'.repeat(5000)}));ok(s===413,'oversize comment 413');
-    [s]=await call('POST','/api/poll/vote',null,{'CF-Connecting-IP':'3.3.3.4'},JSON.stringify({option:'x'.repeat(2000)}));ok(s===413,'oversize vote 413');
+    [s]=await call('POST','/api/poll/vote',null,{'CF-Connecting-IP':'3.3.3.4'},JSON.stringify({poll_id:pollId,option_id:optionId,extra:'x'.repeat(2000)}));ok(s===413,'oversize vote 413');
     [s]=await call('POST','/api/articles',null,A,JSON.stringify({title:'t',body:'x'.repeat(70000)}));ok(s===413,'oversize article 413');
     [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.5'},'not json');ok(s===400,'bad json 400');
     // admin brute force
@@ -60,7 +69,7 @@ async function suite(name,repo){
     let ex;[s,ex]=await call('GET','/api/export');ok(s===200&&ex.fp&&ex.articles.length===2&&ex.comments[P].length===30&&ex.articles.find(a=>a.id===P).comments===35&&ex.poll.length===3,'export shape');
     [s,j]=await call('GET','/api/export?fp='+ex.fp);ok(j.unchanged===true,'unchanged fingerprint short-circuits');
     await call('POST','/api/articles/'+P+'/comments',{name:'n',text:'new'},{'CF-Connecting-IP':'12.0.0.1'});[s,j]=await call('GET','/api/export?fp='+ex.fp);ok(!j.unchanged,'new comment changes fingerprint');
-    let fp2=j.fp;await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'12.0.0.2'});[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'vote changes fingerprint');
+    let fp2=j.fp;await call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':'12.0.0.2'});[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'vote changes fingerprint');
     fp2=j.fp;[s,j]=await call('POST','/api/articles',{title:'Q',body:'q'},A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'new article changes fingerprint');
     fp2=j.fp;await call('DELETE','/api/articles/'+P,null,A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'delete changes fingerprint');
     [s,j]=await call('GET','/api/articles/'+P+'/comments');ok(j.length===0,'delete removed comments');
@@ -86,8 +95,8 @@ async function suite(name,repo){
   }
   ok(!all.join('').includes('sekret'),'admin key never appears in any response');
   // D1 operations per request (reads+writes counted as queries)
-  const m2=await mk(repo);await m2.call('POST','/api/articles',{title:'T',body:'B'},A);const cnt=async(f)=>{m2.ops.reads=m2.ops.writes=0;await f();return m2.ops.reads+'r/'+m2.ops.writes+'w'};
-  console.log('  D1 queries per request  comment POST:',await cnt(()=>m2.call('POST','/api/articles/1/comments',{name:'a',text:'b'},{'CF-Connecting-IP':'20.0.0.1'})),'| vote POST:',await cnt(()=>m2.call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'20.0.0.2'})),'| GET comments:',await cnt(()=>m2.call('GET','/api/articles/1/comments')),'| GET poll:',await cnt(()=>m2.call('GET','/api/poll')));
+  const m2=await mk(repo);await m2.call('POST','/api/articles',{title:'T',body:'B'},A);const mt=Math.floor(Date.now()/1000),mp=Number(m2.db.prepare("insert into polls(title,starts_at,ends_at,status) values('Metrics',?,?, 'active')").run(mt-60,mt+3600).lastInsertRowid),mo=Number(m2.db.prepare("insert into poll_options(poll_id,label) values(?, 'Option')").run(mp).lastInsertRowid);const cnt=async(f)=>{m2.ops.reads=m2.ops.writes=0;await f();return m2.ops.reads+'r/'+m2.ops.writes+'w'};
+  console.log('  D1 queries per request  comment POST:',await cnt(()=>m2.call('POST','/api/articles/1/comments',{name:'a',text:'b'},{'CF-Connecting-IP':'20.0.0.1'})),'| vote POST:',await cnt(()=>m2.call('POST','/api/poll/vote',{poll_id:mp,option_id:mo},{'CF-Connecting-IP':'20.0.0.2'})),'| GET comments:',await cnt(()=>m2.call('GET','/api/articles/1/comments')),'| GET poll:',await cnt(()=>m2.call('GET','/api/poll')));
 }
 await suite('worker/worker.js',REPO);
 console.log('\nworker tests: pass',pass,'fail',fail);process.exit(fail?1:0);
