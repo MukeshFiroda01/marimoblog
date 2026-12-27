@@ -391,3 +391,10 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 - Public PRs #1, #2, #3, #4, #6, #7 and #8 are open drafts and GitHub currently reports them mergeable. PR #8 is documentation-only; its one-file branch was refreshed onto the current PR #6 head and is now one commit ahead, zero behind. PR #5 is superseded by the pageview sender integrated into PR #6.
 - Studio PRs #23, #25, #26, #53 and #54 are open drafts and currently mergeable; their latest inspected CI runs succeeded. PR #26's test log reports **181 passed, 0 failed**. Older Studio PRs #13–#22 remain open historical/overlapping proposals and must not be merged individually without reconciliation.
 - No PR merge, production/staging migration, Worker/Pages deployment, article publication, editorial-control activation, secret change or production write occurred.
+
+
+## 9. Editorial tracker correction — 2026-12-27
+
+The launch-draft inventory now contains **14 unpublished article drafts**: 8 analyses, 5 news explainers and 1 seasonal guide. Two interactive quizzes are implemented and their 10 questions/explanations are covered by the current site-quality CI. The community poll UI and current Worker request/response contract are also covered by tests, but a live end-to-end smoke test remains outstanding. The prepared launch count is therefore 16/30 (14 article drafts + 2 quizzes), not 17/30; the poll shell is excluded until its deployed backend journey is verified.
+
+The draft sequence is now unique and continuous: `12-found-family-stories.md`, `13-anime-sound-design-silence.md`, and `14-training-arc-earned-growth.md`. All remain unpublished and require human editorial review.
