@@ -10,9 +10,23 @@ function cors(req,env){
 }
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
 const now=()=>Math.floor(Date.now()/1000);
-async function body(req,max){ // null = too big
-  const n=+req.headers.get('content-length')||0;if(n>max)return null;
-  const t=await req.text();if(t.length>max)return null;
+async function body(req,max){ // null = too big; enforce the limit on streamed UTF-8 bytes, not JS characters
+  const declared=Number(req.headers.get('content-length'));
+  if(Number.isFinite(declared)&&declared>max)return null;
+  if(!req.body)return {};
+  const reader=req.body.getReader(),chunks=[];let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>max){await reader.cancel();return null}
+      chunks.push(value);
+    }
+  }catch(e){try{await reader.cancel()}catch{};throw e}
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(e){return {}}
   try{const d=JSON.parse(t);return d&&typeof d==='object'?d:{}}catch(e){return {}}
 }
 const same=(a,k)=>{if(!k||a.length!==k.length)return false;let d=0;for(let i=0;i<k.length;i++)d|=a.charCodeAt(i)^k.charCodeAt(i);return d===0};
