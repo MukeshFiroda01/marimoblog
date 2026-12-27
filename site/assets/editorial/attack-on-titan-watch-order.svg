@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">Attack on Titan main anime watch order</title>
+<desc id="desc">Main story viewing sequence: Season 1, Season 2, Season 3, Final Season Part 1, Final Season Part 2, Final Chapters Special 1 and Special 2. The Last Attack is an alternative combined film edit of the finale specials.</desc>
+<rect width="1200" height="760" rx="28" fill="#fbf7ee"/>
+<text x="72" y="84" font-family="Arial,sans-serif" font-size="40" font-weight="700" fill="#14251d">Attack on Titan: the clean main-story order</text>
+<text x="72" y="128" font-family="Arial,sans-serif" font-size="21" fill="#526158">Release order is the easiest first watch · OADs are optional extras</text>
+<path d="M130 205 V620" stroke="#8a978e" stroke-width="5"/>
+<g font-family="Arial,sans-serif">
+<g><circle cx="130" cy="220" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="215" font-size="24" font-weight="700" fill="#14251d">1</text><text x="225" y="215" font-size="23" fill="#14251d">Season 1</text><text x="225" y="246" font-size="18" fill="#526158">25 episodes</text></g>
+<g><circle cx="130" cy="300" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="295" font-size="24" font-weight="700" fill="#14251d">2</text><text x="225" y="295" font-size="23" fill="#14251d">Season 2</text><text x="225" y="326" font-size="18" fill="#526158">12 episodes</text></g>
+<g><circle cx="130" cy="380" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="375" font-size="24" font-weight="700" fill="#14251d">3</text><text x="225" y="375" font-size="23" fill="#14251d">Season 3 · Parts 1 and 2</text><text x="225" y="406" font-size="18" fill="#526158">22 episodes total</text></g>
+<g><circle cx="130" cy="460" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="455" font-size="24" font-weight="700" fill="#14251d">4</text><text x="225" y="455" font-size="23" fill="#14251d">The Final Season · Part 1</text><text x="225" y="486" font-size="18" fill="#526158">16 episodes</text></g>
+<g><circle cx="130" cy="540" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="535" font-size="24" font-weight="700" fill="#14251d">5</text><text x="225" y="535" font-size="23" fill="#14251d">The Final Season · Part 2</text><text x="225" y="566" font-size="18" fill="#526158">12 episodes</text></g>
+<g><circle cx="130" cy="620" r="16" fill="#ffc933" stroke="#14251d" stroke-width="3"/><text x="180" y="615" font-size="24" font-weight="700" fill="#14251d">6</text><text x="225" y="615" font-size="23" fill="#14251d">The Final Chapters · Special 1, then Special 2</text><text x="225" y="646" font-size="18" fill="#526158">The two-part finale</text></g>
+</g>
+<rect x="780" y="205" width="350" height="385" rx="22" fill="#fff" stroke="#d8dfd7" stroke-width="3"/>
+<text x="820" y="260" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#14251d">Optional / alternate</text>
+<text x="820" y="315" font-family="Arial,sans-serif" font-size="19" fill="#526158">OADs: optional character side stories. Add them after the relevant season; they are not required to follow the main plot.</text>
+<text x="820" y="440" font-family="Arial,sans-serif" font-size="19" fill="#526158">THE LAST ATTACK: a feature-length combined edit of the two finale specials. Watch it instead of, not in addition to, the specials if you prefer a film presentation.</text>
+<text x="72" y="715" font-family="Arial,sans-serif" font-size="16" fill="#526158">Original MarimoBlog guide graphic · Episode totals refer to the main TV run, excluding OADs and recap films.</text>
+</svg>
