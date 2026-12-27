@@ -44,6 +44,8 @@ jobs:
         run: node --test tests/media-embed-security.test.mjs
       - name: Test quizzes and current poll API contract
         run: python3 tests/quizzes.test.py
+      - name: Test Worker API, D1 schema and scheduled poll lifecycle
+        run: node --no-warnings tests/worker.test.mjs
       - name: Test SPA and static pageview tracking contract
         run: python3 tests/pageview-tracking.test.py
       - name: Validate editorial draft images and original SVG assets

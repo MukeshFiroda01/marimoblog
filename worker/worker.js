@@ -1,5 +1,5 @@
 // marimoblog API on Cloudflare Workers + D1.
-// Public pages are static files; this Worker only handles writes, optional live comments, the build export and an AniList fallback.
+// Public pages are static files; this Worker handles the public API, scheduled polls, comments, build export and an AniList fallback.
 const LIM={comment:4096,article:60000,vote:1024,gql:20000};
 function cors(req,env){
   const list=String(env.ALLOWED_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean),o=req.headers.get('Origin');
@@ -28,7 +28,14 @@ async function adminCheck(req,env){ // 0 = ok, 403 = wrong key, 429 = too many w
   if(same(req.headers.get('x-admin-key')||'',env.ADMIN_KEY||''))return 0;
   return(await hit(env,req,'adminfail',10,60))?429:403;
 }
-const poll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
+const legacyPoll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
+async function activePoll(env){
+  const t=now(),p=await env.DB.prepare("select id,title,category,ends_at from polls where status='active' and starts_at<=? and ends_at>? order by starts_at desc,id desc limit 1").bind(t,t).first();
+  if(!p)return null;
+  const options=(await env.DB.prepare('select id,label,votes from poll_options where poll_id=? order by position,id').bind(p.id).all()).results;
+  if(!options.length)return null;
+  return {...p,options};
+}
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
 export default{async fetch(req,env,ctx){
   const u=new URL(req.url),p=u.pathname,M=req.method,h=cors(req,env);let m;
@@ -47,22 +54,30 @@ export default{async fetch(req,env,ctx){
       return new Response(t,{status:r.status,headers:{'Content-Type':'application/json',...h}});
     }
     if(p==='/api/export'&&M==='GET'){ // read by the 15-minute GitHub job; ?fp= lets it skip all the heavy reads when nothing changed
-      const f=await env.DB.prepare("select (select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll) fp").first();
+      const f=await env.DB.prepare("select (select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll)||'.'||(select coalesce(sum(votes),0) from poll_options) fp").first();
       if(u.searchParams.get('fp')===f.fp)return R({unchanged:true,fp:f.fp});
       const last='where article_id in (select id from articles order by id desc limit 60)';
       const A=(await env.DB.prepare('select id,kind,title,body,anime_id,created from articles order by id desc limit 60').all()).results;
       const N={};(await env.DB.prepare('select article_id,count(*) n from comments '+last+' group by article_id').all()).results.forEach(r=>N[r.article_id]=r.n);
       const C={};(await env.DB.prepare('select article_id,name,text,created from comments '+last+' order by id desc limit 1500').all()).results.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];if(l.length<30)l.push({name:r.name,text:r.text,created:r.created})});
       let size=0;const out=[];for(const a of A){size+=(a.body||'').length;if(out.length&&size>600000)break;out.push({...a,comments:N[a.id]||0})} // keeps the response (and Worker CPU) bounded; older ones fall back to live reads
-      return R({fp:f.fp,articles:out,comments:C,poll:await poll(env)});
+      return R({fp:f.fp,articles:out,comments:C,poll:await legacyPoll(env)});
     }
-    if(p==='/api/poll'&&M==='GET')return R(await poll(env));
+    if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
     if(p==='/api/poll/vote'&&M==='POST'){
       const d=await body(req,LIM.vote);if(d===null)return R({detail:'too big'},413);
+      const pollId=intOrNull(d.poll_id),optionId=intOrNull(d.option_id);
+      if(!Number.isInteger(pollId)||!Number.isInteger(optionId))return R({detail:'poll_id and option_id must be positive whole numbers'},400);
+      const t=now(),active=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,t,t).first();
+      if(!active)return R({detail:'poll is not active'},409);
       if(await hit(env,req,'vote',3,60))return R({detail:'slow down'},429);
-      const r=await env.DB.prepare('update poll set votes=votes+1 where option=?').bind(String(d.option||'').slice(0,100)).run();
-      if(!r.meta.changes)return R({detail:'unknown option'},404);
-      return R(await poll(env));
+      const voteAt=now();
+      const r=await env.DB.prepare("update poll_options set votes=votes+1 where id=? and poll_id=? and exists(select 1 from polls where id=? and status='active' and starts_at<=? and ends_at>?)").bind(optionId,pollId,pollId,voteAt,voteAt).run();
+      if(!r.meta.changes){
+        const recheckAt=now(),stillActive=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,recheckAt,recheckAt).first();
+        return stillActive?R({detail:'unknown option'},404):R({detail:'poll is not active'},409);
+      }
+      return R(await activePoll(env));
     }
     if(p==='/api/articles'){
       if(M==='GET')return R((await env.DB.prepare('select id,kind,title,anime_id,created,substr(body,1,160) excerpt,(select count(*) from comments where article_id=articles.id) comments from articles order by id desc limit 200').all()).results);

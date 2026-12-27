@@ -170,7 +170,7 @@ async function loadPoll(){
   if(!response.ok)throw new Error("Poll unavailable");
   const poll=await response.json();
   if(!poll||!Number.isInteger(Number(poll.id))||!Array.isArray(poll.options)||!poll.options.length){
-   box.textContent="There is no active community poll right now.";
+   showPoll(null,false);
    return;
   }
   const voted=getVote(poll.id);
