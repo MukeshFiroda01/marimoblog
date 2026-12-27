@@ -109,13 +109,15 @@ All five are standalone feature films; no franchise watch order is required to u
 
 The runtime figures are useful planning estimates, not a guarantee that every regional edition has identical timing. The film database lists A Silent Voice at 129 minutes, while other distributors may round it to 130.
 
-## Sources and editorial notes
+## Sources
 
 - CoMix Wave Films, [Your Name.](https://www.cwfilms.jp/en/products/article/kiminona.html) — official synopsis, director, production and 107-minute length.
 - Japan Film Database, [Your Name.](https://jfdb.jp/en/title/6450) — production credits and runtime cross-check.
 - GKIDS, [A Silent Voice](https://gkids.com/films/a-silent-voice/) — official synopsis; Japan Film Database, [film record](https://jfdb.jp/en/title/6474) — director, studio and runtime.
 - GKIDS, [Mamoru Hosoda collection](https://gkids.com/hosoda/) — official synopses and runtimes for Summer Wars and Wolf Children.
 - Studio Ghibli, [The Boy and the Heron](https://www.ghibli.jp/works/kimitachi/) — official director and approximately 124-minute runtime; GKIDS, [English-language synopsis](https://gkids.com/films/the-boy-and-the-heron/).
+
+## Editorial notes
 
 - Runtime and synopsis sources checked: 27 December 2026.
 - This article uses original MarimoBlog diagrams only; no film stills, posters, key visuals or third-party franchise artwork are embedded.
