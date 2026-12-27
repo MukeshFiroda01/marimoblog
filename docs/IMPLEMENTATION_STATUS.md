@@ -483,8 +483,18 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - No Worker deployment, D1 migration, secret change, production write, PR merge or publication was performed.
 
 
-## 37. Higher-concurrency staging validation queued — 2026-12-27
+## 37. Higher-concurrency staging stress test completed — 2026-12-27
 
-- Added a separate capped 20-VU/120-second GET-only staging workflow, serialized with the 10-VU workflow and hard-wired to the isolated staging Worker. Run 52069986777 is in progress; its measurements will be recorded after completion.
-- The lower-intensity 10-VU/30-second run passed with 1,529 successful HTTP 200 responses and zero network/shape errors. Neither run exercises static asset transfer or write routes; no 1,000-daily-visitor certification is claimed.
-- No deployment, migration, secret change, production write, merge or publication was performed.
+- Added a separate workflow .github/workflows/staging-readonly-stress-test.yml, hard-wired to the staging Worker, 20 VUs, 120 seconds, GET-only, sharing a concurrency lock with the 10-VU workflow. Manual workflow_dispatch is available for repeat runs.
+- Successful run 52069986777: 15,452 requests over 120.15 seconds (128.60 requests/s), all HTTP 200, zero network/shape errors. Combined p50 152.2 ms, p95 167.6 ms, p99 202.0 ms, max 489.3 ms. Each endpoint handled 7,726 requests at 64.3/s; /api/articles p95 167.7 ms and /api/poll p95 167.4 ms.
+- Read-only staging D1 checks found 1 article and 0 active polls. This confirms the null poll response and also establishes that the test data volume is very small.
+- Together with the 10-VU/30-second run, the two read-only staging endpoints have passed bounded concurrency checks. This does not certify 1,000 daily unique visitors or the PR #6 Worker source, static asset/image bandwidth, write routes, analytics, OAuth, Studio UI, or production-sized data. Next capacity validation requires representative staging data and end-to-end static transfer measurements.
+- Latest site-quality CI passed on PR #6 head 82d3f5d04bd0c56f6f09e5ba19a5159091d7ed5f (run 52069986713). PR #19 documentation CI passed on head 96ba21cbe8d2f0e2f7f0402b89943fa9cd21cede (run 52070130723).
+- No Worker deployment, D1 migration, secret change, production write, PR merge or article publication was performed.
+
+
+## 38. Documentation branch synchronized with 20-VU staging stress result — 2026-12-27
+
+- The guest-first authentication and performance planning documents are synchronized with the latest site branch and the successful 10-VU/30-second and 20-VU/120-second staging read-only tests.
+- The staging tests cover only two read endpoints against a very small dataset; they are not a 1,000-daily-reader certification. The performance document preserves this limitation and the need for static asset transfer and representative-data testing.
+- No credentials, secrets, database changes, migrations, deployments, production writes, merges or publications are included.
