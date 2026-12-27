@@ -78,3 +78,17 @@ STAGING_API_URL=https://marimoblog-api-staging.example.workers.dev VUS=10 DURATI
 The example hostname is illustrative: replace it with the actual staging Worker URL shown in Cloudflare. Defaults are 10 virtual users and 30 seconds; hard limits are 20 users and 120 seconds. The report includes request rate, p50/p95/p99/max latency, status counts and network/response-shape errors. A 429, 5xx or network/shape error returns a failing exit code. This is a low-impact API smoke/load check, not a simulation of 1,000 distinct daily readers, a full browser test, or a production capacity guarantee.
 
 Do not run it against production. Confirm the staging Worker is bound to the staging D1 database before testing. No staging test is claimed until the actual staging URL is confirmed and a run is recorded.
+
+
+### Initial staging endpoint probe — 2026-12-27
+
+The deployed staging hostname was confirmed from the Cloudflare Worker architecture record: `marimoblog-api-staging.mukeshfiroda24.workers.dev`, with its `DB` binding pointing to the separate `marimoblog-staging` D1 database. A single read-only fetch of each permitted endpoint returned:
+
+| Endpoint | HTTP result | Observed fetch latency | Response observation |
+|---|---:|---:|---|
+| `GET /api/articles` | 200 | 291 ms | JSON array; one starter article returned |
+| `GET /api/poll` | 200 | 1,383 ms | JSON `null` (no active poll in this staging response) |
+
+These are individual probe timings, not percentile measurements or a load test. The `null` poll response differs from the current source branch's expected empty-array result, so the harness now accepts either `null` or a JSON array/object for that endpoint while still rejecting primitive response values. This may reflect a deployed Worker/source-version difference; it is not enough evidence to identify the cause. Reconcile the deployed staging Worker version with the reviewed source before relying on it for capacity conclusions.
+
+The bounded load harness itself has not yet been executed: the available container could not resolve the staging hostname, and the public-page fetch tool only provided isolated GET observations. Do not treat the probe latency as p50/p95/p99 or as proof of 1,000-daily-visitor capacity.
