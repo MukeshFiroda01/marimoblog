@@ -26,7 +26,7 @@ if "route:'article'" not in renderer or "content_id:{int(article['id'])}" not in
     raise SystemExit("Static article pageview tracking is missing.")
 if "referrer_host:referrer" not in renderer or "credentials:'omit'" not in renderer:
     raise SystemExit("Static tracking must send a hostname and omit credentials.")
-for phrase in ("Audience analytics", "fixed page-route category", "external referrer hostname", "month-rotating SHA-256 hash", "90 days", "not a count of individual people"):
+for phrase in ("Audience analytics", "fixed page-route category", "external referrer hostname", "month-rotating HMAC-SHA-256","private server-side secret","fails closed", "90 days", "not a count of individual people"):
     if phrase not in privacy:
         raise SystemExit(f"Privacy notice missing: {phrase}")
 print("Pageview tracking contract passed: SPA routes, static articles and privacy disclosure.")
