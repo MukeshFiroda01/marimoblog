@@ -84,6 +84,10 @@ export default{async fetch(req,env,ctx){
       if(!Number.isInteger(pollId)||!Number.isInteger(optionId))return R({detail:'poll_id and option_id must be positive whole numbers'},400);
       const t=now(),active=await env.DB.prepare("select id from polls where id=? and status='active' and starts_at<=? and ends_at>?").bind(pollId,t,t).first();
       if(!active)return R({detail:'poll is not active'},409);
+      // Reject an option that does not belong to this poll before consuming
+      // the visitor's vote allowance. The UPDATE below rechecks poll activity.
+      const option=await env.DB.prepare('select id from poll_options where id=? and poll_id=?').bind(optionId,pollId).first();
+      if(!option)return R({detail:'unknown option'},404);
       if(await hit(env,req,'vote',3,60))return R({detail:'slow down'},429);
       const voteAt=now();
       const r=await env.DB.prepare("update poll_options set votes=votes+1 where id=? and poll_id=? and exists(select 1 from polls where id=? and status='active' and starts_at<=? and ends_at>?)").bind(optionId,pollId,pollId,voteAt,voteAt).run();
