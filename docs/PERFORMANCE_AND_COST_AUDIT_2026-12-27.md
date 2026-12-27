@@ -145,3 +145,12 @@ Two avoidable database-cost risks were found and addressed in the proposed Worke
 2. **Time-filtered hit scans.** The Worker reports recent hit counts with `WHERE t > ?` and periodically prunes old hits with `WHERE t < ?`. The existing `hits_by_ip(ip, what, t)` index cannot efficiently serve time-only predicates. A new `hits_by_time(t)` index is included in the fresh schema and additive existing-database migrations. Regression tests inspect `EXPLAIN QUERY PLAN` for both the count and cleanup statements and require the timestamp index to be used.
 
 **Production verification:** a read-only query against the connected production `marimoblog` D1 database showed only `hits_by_ip` on the `hits` table; `hits_by_time` is not yet present in production. This is expected because no migration has been applied. Public PR #2's latest Worker CI **52058014643 passed**; public PR #4's refreshed analytics CI **52058077859 passed**; Studio PR #53's mirrored Worker/migration CI **52058155576 passed**. No database writes or migrations were performed.
+
+
+## Privacy review: analytics network identifiers
+
+A further review found that the first analytics draft used a plain SHA-256 digest of the network address plus a public month marker. Because the input space of public IP addresses is enumerable and the marker is in source code, that construction is vulnerable to offline dictionary matching; it should not be described as anonymous or irreversible.
+
+The revised Worker uses **HMAC-SHA-256** with a dedicated server-side `ANALYTICS_HASH_SECRET` of at least 32 bytes. If the secret is absent or too short, the pageview endpoint fails closed with HTTP 503 before recording either a pageview or its pageview rate-limit hit. The key is never sent to browsers. The month marker remains part of the HMAC input so distinct-network estimates naturally rotate monthly; rotating the secret also resets continuity. The setup guide and privacy notice now describe this accurately.
+
+This is still pseudonymous network-level measurement, not individual-person analytics: readers sharing an IP may be grouped, and the operator must protect the secret. The secret has **not** been provisioned and the Worker has **not** been deployed. Validate the latest public Worker CI and then configure the secret through Cloudflare's dashboard before enabling pageview collection.
