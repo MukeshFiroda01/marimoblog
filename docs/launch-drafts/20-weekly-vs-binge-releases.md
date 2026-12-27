@@ -4,6 +4,7 @@ kind: Review
 status: draft
 spoiler_level: none
 visual_assets: none
+visual_assets: none
 source_review: research checked 2026-12-27; editorial review pending
 ---
 
