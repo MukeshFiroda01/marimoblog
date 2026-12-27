@@ -509,32 +509,11 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 
 ## 40. Active-poll query-plan optimization — 2026-12-27
 
-- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
-- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
-- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
-- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
+- Reproduced the temporary-sort plan with 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the earlier `(status, starts_at, ends_at)` index still required a temporary B-tree for `ORDER BY starts_at DESC, id DESC`.
+- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops both historical index names, `polls_active_window` and `polls_schedule`; the fresh schema uses the same index.
+- Regression tests verify the active-poll lookup uses the ordered index without a temporary sort and that migration from either previous index name is repeatable and preserves legacy poll rows.
+- CI worker regression suite passed 63/63 on commit `6452f1610c533e73a12acf326278f4af1be967e8` (run 52082755777). This is query-plan evidence in CI SQLite, not a measured D1 latency improvement or DAU capacity result.
 - The migration remains unapplied. No staging or production database was changed.
-
-
-## 40. Active-poll query-plan optimization — 2026-12-27
-
-- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
-- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
-- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
-- Added a migration-upgrade regression from the earlier `polls_active_window` schema: the migration replaces the old index, remains repeatable and preserves legacy poll vote rows.
-- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
-- The migration remains unapplied. No staging or production database was changed.
-
-
-## 40. Active-poll query-plan optimization — 2026-12-27
-
-- Follow-up reproduced the earlier temporary-sort plan using 5,000 deterministic synthetic poll rows and SQLite `ANALYZE`: the old `(status, starts_at, ends_at)` index still required a temporary B-tree for the `ORDER BY starts_at DESC, id DESC` tie-break.
-- Replaced it with `polls_active_order(status, starts_at DESC, id DESC, ends_at)`. The additive migration creates the ordered index and drops the obsolete `polls_active_window`; the fresh schema uses the same index.
-- Added a regression assertion to the Worker suite: after seeding 5,000 representative rows and running `ANALYZE`, the active-poll query plan must use `polls_active_order` and must not contain a temporary B-tree.
-- Added a migration-upgrade regression from the earlier `polls_active_window` schema: the migration replaces the old index, remains repeatable and preserves legacy poll vote rows.
-- The Worker suite passed 62/62 on the test commit (run 52082197676). This verifies the query-plan property in the CI SQLite runtime; it is not a measured Cloudflare D1 latency improvement or DAU capacity result.
-- The migration remains unapplied. No staging or production database was changed.
-
 
 ## 41. Existing public D1 poll schema compatibility recheck — 2026-12-27
 
@@ -543,3 +522,11 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - Updated the additive poll migration to create `polls_active_order(status, starts_at DESC, id DESC, ends_at)` and drop both historical index names (`polls_active_window` and `polls_schedule`). Existing poll tables and extra columns are not rebuilt or altered.
 - The migration-upgrade regression now simulates both prior index names and verifies the new index replaces them while preserving legacy poll votes. Worker suite passed 63/63 on commit `6452f1610c533e73a12acf326278f4af1be967e8` (run 52082755777).
 - These were read-only schema/query-plan checks. The updated migration remains unapplied to both databases; no staging or production write/deployment occurred.
+
+
+## 42. Poll vote rate-limit correctness — 2026-12-27
+
+- Code review found that unknown option IDs returned HTTP 404 only after the request had already consumed one of the visitor's three vote attempts per 60 seconds.
+- The Worker now confirms that the option belongs to the active poll before recording a rate-limit hit. The final vote update still rechecks poll activity to reject a poll that expires during the request.
+- Added regression coverage proving three invalid option attempts do not consume the allowance, three subsequent valid votes are accepted, and the fourth valid vote is rate-limited.
+- Latest PR #6 site-quality run [52085922112](https://github.com/MukeshFiroda01/marimoblog/actions/runs/52085922112) passed; the Worker regression suite reported 70 passed, 0 failed. This is source/CI validation only; the migration and deployment remain approval-gated.
