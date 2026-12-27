@@ -13,7 +13,7 @@ visual_assets:
     rights: "Original MarimoBlog vector artwork"
 ---
 
-![cover: A character's path climbs through practice, setback, adjustment and earned progress](assets/editorial/training-arc-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery")
+![cover: A character's path climbs through practice, setback, adjustment and earned progress](assets/editorial/training-arc-cover.svg "Original MarimoBlog artwork · Created in-house · No third-party franchise imagery"){width=1200 height=630}
 
 # What Makes a Training Arc Feel Earned Rather Than Repetitive?
 
@@ -76,7 +76,7 @@ If the final test only asks whether the character can hit harder, the arc may be
 
 ## A practical progression map
 
-![A progression diagram connecting limitation, practice, feedback, adjustment and transfer into a new choice](assets/editorial/training-arc-progression.svg "Original MarimoBlog diagram · Created in-house · No third-party franchise imagery")
+![A progression diagram connecting limitation, practice, feedback, adjustment and transfer into a new choice](assets/editorial/training-arc-progression.svg "Original MarimoBlog diagram · Created in-house · No third-party franchise imagery"){width=1200 height=700}
 
 Use five checks when designing or analysing a training arc:
 
