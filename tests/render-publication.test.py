@@ -100,7 +100,7 @@ class PublicationRendererTests(unittest.TestCase):
             "https://example.test/path?preview=1",
             "https://example.test/path#fragment",
             "https://example.test:invalid/path",
-            "https://example.test\\\u005cpath",
+            r"https://example.test\path",
         )
         for base_url in invalid:
             with self.subTest(base_url=base_url), tempfile.TemporaryDirectory() as tmp:
