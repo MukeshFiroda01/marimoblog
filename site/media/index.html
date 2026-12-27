@@ -17,6 +17,7 @@
 <h2>Play something</h2><p class="muted">Paste a public YouTube, Spotify, SoundCloud or Twitch URL. Playback and login requirements are controlled by the original platform.</p>
 <div class="field"><label for="provider">Platform</label><select id="provider"><option value="youtube">YouTube video</option><option value="spotify">Spotify track, album, playlist or podcast</option><option value="soundcloud">SoundCloud track or playlist</option><option value="twitch">Twitch channel or video</option></select></div>
 <div class="field"><label for="media-url">Public URL</label><input id="media-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url"></div>
+<div class="field"><label for="media-title">Title or note (optional)</label><input id="media-title" type="text" maxlength="120" placeholder="e.g. Official trailer · Episode 1"></div>
 <div class="row"><button id="play">Load official player</button><button id="save" class="secondary" type="button">Save to My Library</button></div>
 <div id="player" class="player"><div class="empty">Choose a platform and paste a public link to load its official player.</div></div>
 <p id="status" class="note" role="status" aria-live="polite">Only supported provider URLs are accepted. Some content may require the provider's own login or subscription.</p>
@@ -32,7 +33,7 @@
 <script>
 (()=>{
 const $=id=>document.getElementById(id),KEY='marimoblog.reader-library.v1';
-function record(){return {title:document.title,url:$('media-url').value.trim(),provider:$('provider').value,savedAt:new Date().toISOString()}}
+function record(){const url=$('media-url').value.trim();let title=$('media-title').value.trim();if(!title){try{const u=new URL(url);title=u.hostname.replace(/^www\./,'')+u.pathname}catch{title='Saved media link'}}return {title:title.slice(0,240),url,provider:$('provider').value,savedAt:new Date().toISOString()}}
 function library(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function safeEmbed(provider,raw){
  let u;try{u=new URL(raw)}catch{return null}
