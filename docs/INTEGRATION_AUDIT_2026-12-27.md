@@ -279,18 +279,32 @@ The branch graph was rechecked directly using GitHub commit comparisons:
 |---|---|---:|---:|---|
 | Site | `main` → `feature/article-search-and-sorting` (PR #1) | 13 | 0 | Cleanly based on main |
 | Site | `feature/article-search-and-sorting` → `feature/publication-readiness-foundation` (PR #3) | 22 | 4 | Branch diverged because PR #1 advanced after PR #3's base point; GitHub currently reports PR #3 mergeable. Review the actual 15-file merge diff before integration. |
-| Site | `feature/publication-readiness-foundation` → `feature/media-hub-local-library` (PR #6) | 152 | 0 | PR #6 is stacked on the current PR #3 head |
+| Site | `feature/publication-readiness-foundation` → `feature/media-hub-local-library` (PR #6) | 183 | 0 | PR #6 remains stacked on the current PR #3 head |
 | Publishing | `main` → `feature/signed-studio-publishing-bridge` (PR #2) | 29 | 0 | Cleanly based on main |
 | Publishing | `feature/signed-studio-publishing-bridge` → `feature/privacy-first-analytics-api` (PR #4) | 8 | 0 | PR #4 is stacked on PR #2 |
 | Publishing | `feature/privacy-first-analytics-api` → `perf/d1-comment-pagination-index` (PR #7) | 8 | 0 | PR #7 is stacked on PR #4; GitHub reports mergeable |
-| Documentation | `feature/media-hub-local-library` → `research/scaling-and-cost-audit-2026-12-27` (PR #8) | 1 | 0 | PR #8 branch was refreshed onto the latest PR #6 head; no divergence remains |
+| Documentation | `feature/media-hub-local-library` → `research/scaling-and-cost-audit-2026-12-27` (PR #8) | 1 | 36 | PR #8 is a one-file docs branch based on an earlier PR #6 head. GitHub currently reports it mergeable, but refresh/rebase it onto the current PR #6 head before integration. |
 
 ### Latest validation
 
-- PR #6 site-quality run `52014342508` passed on the code/content head containing the corrected poll UI, nine drafts and twelve SVG assets. The run includes the new quiz/poll contract check; the later status-register-only commit does not change runtime code or test inputs.
+- PR #6 latest-head site-quality runs `52051646715` and `52051717704` passed. They include the poll end-race guard, Media Hub title labels, account-free library import checks, article renderer/security checks, and editorial validation of **11 drafts / 16 original SVG assets**.
 - PR #7 Worker quality run `52013381438` passed syntax and 21/21 Worker tests, including both query-plan regressions.
-- PR #8 is documentation-only and contains no runtime change.
+- PR #8 is documentation-only and contains no runtime change. It is mergeable but 36 commits behind the moving PR #6 base; update its branch before integrating it.
 - PR #3's branch comparison shows four commits behind PR #1, but GitHub reports the PR mergeable. This is not a fast-forward stack; review the merge result and rerun the site checks on the combined head before integration.
+
+### Current Studio branch ancestry
+
+The Studio branch comparisons also show expected stack drift:
+
+| Chain | Ahead | Behind | Interpretation |
+|---|---:|---:|---|
+| `main` → PR #23 (`feature/reviewable-duplicate-candidates`) | 273 | 0 | Consolidated research-ledger base candidate |
+| PR #23 → PR #25 (RSS ingestion regression) | 2 | 3 | Mergeable, but the base advanced after the branch was created; retest after updating |
+| PR #23 → PR #26 (durable duplicate discovery) | 133 | 2 | Mergeable; retest the latest combined base before staging |
+| PR #23 → PR #53 (analytics dashboard) | 13 | 1 | Mergeable; verify against public PR #4/#6 integration |
+| `main` → PR #54 (CI filter) | 1 | 0 | Independent workflow-only improvement |
+
+PR #26's latest inspected CI run passed **181/181 tests** on its current feature head. This does not mean the latest moving PR #23 base has been deployed or that the scanner has been live-smoke-tested. Editorial controls remain OFF; the current staging deployment is the earlier build.
 
 ### Corrected integration order
 
