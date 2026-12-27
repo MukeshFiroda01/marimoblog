@@ -127,3 +127,15 @@ Successful run: https://github.com/MukeshFiroda01/marimoblog/actions/runs/520699
 - Read-only D1 inspection at the time of validation found 1 article and 0 currently active polls. The low row count means this does not test large article catalogues or growing comment/poll tables.
 
 Interpretation: the two staging read endpoints sustained a bounded 20-VU test for two minutes without observed HTTP, network or response-shape failures. This is a useful stress baseline, not a guarantee of 1,000 daily unique readers. It excludes static site delivery and image bytes, all writes, comments/votes, analytics, OAuth, Studio UI, real visitor think-time and larger production-sized data. The staging Worker is the verified Studio-integrated Worker source, not the separate legacy Worker file in public PR #6. Repeat with representative seeded staging data and measure static asset transfer before any capacity certification.
+
+
+### Staging D1 query-plan spot check — 2026-12-27
+
+Read-only `EXPLAIN QUERY PLAN` checks were run against the isolated staging D1 database (database size reported as 118,784 bytes at inspection time):
+
+- The article-list query scans `articles`; its correlated comment-count subquery uses the covering `comments_by_article` index.
+- The active-poll query scans `polls` and builds a temporary B-tree for its `ORDER BY`; the existing `polls_schedule` index was not selected by this plan.
+- `poll_options` has the `poll_options_poll` index. The article table has the unique Studio draft-link index and the anime lookup index.
+- The staging database held one article and zero active polls. SQL execution times were below 0.2 ms in this tiny dataset, so the scan is not currently evidence of a bottleneck.
+
+Do not add an index solely from this empty/small-data plan. Before growing poll history, benchmark a representative staging dataset (including many closed/archived polls), compare a partial ordering index on active/scheduled rows, and measure D1 rows read. The article query also needs representative article/comment volume before drawing conclusions.

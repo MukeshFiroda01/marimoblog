@@ -493,8 +493,15 @@ No production or staging migration, Worker deployment, OAuth provisioning, secre
 - No Worker deployment, D1 migration, secret change, production write, PR merge or article publication was performed.
 
 
-## 38. Documentation branch synchronized with 20-VU staging stress result — 2026-12-27
+## 38. Staging D1 query-plan audit — 2026-12-27
 
-- The guest-first authentication and performance planning documents are synchronized with the latest site branch and the successful 10-VU/30-second and 20-VU/120-second staging read-only tests.
-- The staging tests cover only two read endpoints against a very small dataset; they are not a 1,000-daily-reader certification. The performance document preserves this limitation and the need for static asset transfer and representative-data testing.
-- No credentials, secrets, database changes, migrations, deployments, production writes, merges or publications are included.
+- Read-only EXPLAIN QUERY PLAN on staging: article list scans articles while the correlated comment count uses covering index comments_by_article. Active-poll lookup scans polls and uses a temporary B-tree for ORDER BY; polls_schedule was not selected. poll_options_poll is present and the article Studio draft-link/anime indexes are present.
+- The staging D1 is only 118,784 bytes, with 1 article and 0 active polls. SQL duration was under 0.2 ms on these tiny tables; this is not a measured bottleneck. Do not add indexes speculatively; benchmark realistic poll history and article/comment counts before changing schema.
+- All findings are read-only. No migration or D1 write occurred.
+
+
+## 39. Auth/performance documentation synchronized with D1 query-plan audit — 2026-12-27
+
+- PR #19 now carries the latest D1 query-plan notes alongside the bounded 10-VU and 20-VU staging results.
+- The current staging database is tiny (one article, zero active polls); the observed poll table scan is a follow-up benchmark item, not a confirmed performance defect.
+- Authentication remains optional and guest-first. No credentials, secrets, schema changes, migrations, deployments, production writes, merges or publications are included.
