@@ -51,7 +51,8 @@ const vm = require('node:vm');
 const context = {
   window: {},
   document: { baseURI: 'https://example.test/marimoblog/index.html' },
-  location: { origin: 'https://example.test' }
+  location: { origin: 'https://example.test' },
+  URL: URL
 };
 vm.runInNewContext(fs.readFileSync('site/article-images.js', 'utf8'), context);
 const body = [
