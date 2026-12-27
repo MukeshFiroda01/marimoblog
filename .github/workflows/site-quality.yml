@@ -44,3 +44,7 @@ jobs:
         run: python3 tests/pageview-tracking.test.py
       - name: Validate editorial draft images and original SVG assets
         run: python3 tests/editorial-assets.test.py
+      - name: Check staging load-test harness syntax
+        run: node --check scripts/staging-readonly-load-test.mjs
+      - name: Verify staging load-test safety guards
+        run: node --test tests/staging-load-test-safety.test.mjs
