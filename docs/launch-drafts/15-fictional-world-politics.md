@@ -76,7 +76,7 @@ This is also where worldbuilding can become more than background. The character'
 
 You do not need to design an entire government before writing a scene. Begin with one pressure point and map the relationships around it.
 
-<diagram-placeholder/>
+![A fictional society mapped from a scarce resource through institutions, distribution and incentives to public consequences](assets/editorial/world-politics-incentive-map.svg "Original MarimoBlog diagram · Created in-house · No third-party material"){width=1200 height=760}
 
 For example, if a city controls the only bridge across a river, the bridge authority can collect tolls, merchants need access, workers depend on trade, and nearby villages may organise alternative routes. One decision about tolls can affect prices, employment, political legitimacy and the next election—or rebellion.
 
