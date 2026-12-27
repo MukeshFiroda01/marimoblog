@@ -386,7 +386,7 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 
 ## 30. Latest integrated source-quality snapshot — 2026-12-27
 
-- Current public PR #6 head: `b076141a96e7d34d03b51143f8bc77f7a23b9a87`. Site-quality run `52051646715` completed successfully. It validates article routes/rendering, publication pages/sitemap, image safety, Media Hub/local library, all ten quiz questions and poll contract, SPA/static pageview privacy contract, and **11 editorial drafts / 16 original SVG assets**.
+- Current public PR #6 head: `99516657edbe449518bd8c653a86861c4bb2497d`. Site-quality runs `52051646715` and `52051717704` completed successfully. They validate article routes/rendering, publication pages/sitemap, image safety, Media Hub/local library, all ten quiz questions and poll contract, SPA/static pageview privacy contract, and **11 editorial drafts / 16 original SVG assets**.
 - The preceding CI run `52051383887` failed only because the newly authored cover SVG contained an unescaped ampersand. That defect was corrected to `&amp;`; the subsequent run `52051500335` passed, and the latest-head run above passed again. The failure was not hidden or waived.
 - Public PRs #1, #2, #3, #4, #6, #7 and #8 are open drafts and GitHub currently reports each mergeable. PR #5 is superseded by the pageview sender integrated into PR #6. PR #8 is documentation-only and has no runtime CI requirement.
 - Studio PRs #23, #25, #26, #53 and #54 are open drafts and currently mergeable; their latest inspected CI runs succeeded. PR #26's test log reports **181 passed, 0 failed**. Older Studio PRs #13–#22 remain open historical/overlapping proposals and must not be merged individually without reconciliation.
