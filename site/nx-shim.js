@@ -50,6 +50,14 @@ async function worker(p,o){
   const r=await fetch(API+'/api'+p,o);if(!r.ok)throw new Error(r.status);return r.json();
 }
 const artData=()=>jc('data/articles.json'),aFile=id=>jc('data/a/'+id+'.json');
+async function articleList(){
+  const valid=d=>Array.isArray(d)&&d.every(a=>a&&Number.isSafeInteger(Number(a.id))&&Number(a.id)>0&&typeof a.title==='string');
+  if(B&&valid(B.articles)&&B.articles.length)return B.articles;
+  let cached=[];
+  try{const d=await artData();if(valid(d.list)){cached=d.list;if(cached.length)return cached}}catch(e){}
+  try{const remote=await worker('/articles');if(valid(remote))return remote}catch(e){}
+  return cached;
+}
 const mine=id=>lsget('nx:mine'+id,86400)||[];
 async function comments(id,fresh,force){ // static copy for everyone; live (one Worker call, cached 20 s) only after this visitor posted or pressed Refresh
   if(fresh&&API&&(force||mine(id).length)){
@@ -151,7 +159,8 @@ async function api(p,o){
   if(path==='/sources')return(await newsData()).sources;
   if(path==='/poll'&&isGet(o))return worker('/poll');
   if(path==='/poll/vote'){const d=await worker(p,o);memo.poll=d;return d}
-  if(path==='/articles'&&isGet(o))return(B&&B.articles)||artData().then(d=>d.list,()=>worker('/articles'));
+  if(path==='/articles'&&isGet(o))return articleList();
+
   if((m=path.match(/^\/articles\/(\d+)$/))&&isGet(o))return aFile(m[1]).then(d=>d.article,()=>worker('/articles/'+m[1]));
   if(m=path.match(/^\/articles\/(\d+)\/comments$/))return isGet(o)?comments(m[1],q.get('live')==='1',q.get('force')==='1'):postComment(m[1],o);
   return worker(p,o);
