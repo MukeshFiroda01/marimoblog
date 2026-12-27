@@ -398,3 +398,46 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 The launch-draft inventory now contains **14 unpublished article drafts**: 8 analyses, 5 news explainers and 1 seasonal guide. Two interactive quizzes are implemented and their 10 questions/explanations are covered by the current site-quality CI. The community poll UI and current Worker request/response contract are also covered by tests, but a live end-to-end smoke test remains outstanding. The prepared launch count is therefore 16/30 (14 article drafts + 2 quizzes), not 17/30; the poll shell is excluded until its deployed backend journey is verified.
 
 The draft sequence is now unique and continuous: `12-found-family-stories.md`, `13-anime-sound-design-silence.md`, and `14-training-arc-earned-growth.md`. All remain unpublished and require human editorial review.
+
+
+
+## 32. Live news-feed QA, non-destructive coverage clustering and progress refresh — 2026-12-27
+
+### Browser evidence
+
+- Read-only browser QA navigated the paginated news feed through its own Next control. Both inspected pages rendered 12 cards; no visible loading/empty-state error or card-layout inconsistency was observed.
+- Page 1 contains two cards with the exact headline **“Horror Manga Creator Hideshi Hino Dies at 80”**. Their source URLs are different:
+  - Anime News Network: `https://www.animenewsnetwork.com/news/2026-12-26/horror-manga-creator-hideshi-hino-dies-at-80/.245246`
+  - MyAnimeList News: `https://myanimelist.net/news/75097842?_location=rss`
+- These are separate publisher reports about the same event, not the same source URL. The correct response is to identify related coverage, not silently delete one publisher's report.
+- Page 2 contains four headlines about the Black Clover final-season announcement and two about the Cosmic Princess Kaguya! spinoff. They are potential event-level overlaps; the browser check did not open external sources to verify article-body equivalence.
+- Exact headline duplicates across the two inspected pages were not observed. Browser DevTools console and network-level failures were not available to this inspection.
+
+### Implementation added on public PR #6 branch
+
+- Added `scripts/news_quality.py`, a conservative, deterministic, non-destructive title-clustering helper.
+- Added the helper to `scripts/build_data.py` before static feed export and content fingerprinting.
+- News cards now display a **Related coverage · N** label when a card belongs to a cluster. Every original card, publisher name and source URL is retained; this does not merge, suppress or rewrite reports.
+- The clustering is a review aid based on normalized headline overlap, not proof that two articles contain identical reporting. It is intentionally limited to news items.
+- Added seven tests covering exact Hideshi Hino duplicate headlines, the four Black Clover titles, the two Kaguya titles, unrelated topics, non-news exclusion, deterministic IDs, no input mutation, build-pipeline wiring and card-label wiring.
+- Latest public PR #6 head: `9d5b0f71ad4fe875274d93d5b2fffb59c186123a`. Site-quality run **52063220247 passed**; every workflow step succeeded, including the new clustering tests, article-list runtime fallback, image security, Media Hub/library, quiz/poll contract, pageview privacy contract and editorial asset validation.
+- This code is on the unmerged PR branch. The production news feed has not received the new label because no deployment or merge occurred.
+
+### Current PR and integration snapshot
+
+- Public PR #6: open draft, GitHub mergeable; 246 commits ahead / 0 behind its base at inspection. Latest site-quality CI above passed.
+- Public PR #17: open draft, mergeable; 23 ahead / 4 behind its base. Refresh it against the latest PR #6 branch before integration.
+- Public PR #7: open draft, **not mergeable**; 8 ahead / 24 behind its base. Its D1 pagination optimization is not a release blocker but needs ancestry reconciliation and fresh CI.
+- Public PR #1 and #2 each show 3 commits behind their base but are reported mergeable; PR #3 remains based on PR #1 (23 ahead / 0 behind), and PR #4 remains based on PR #2 (22 ahead / 0 behind). Validate the combined dependency chains rather than merging isolated PR heads.
+- Studio PR #26: open draft, mergeable; 141 ahead / 0 behind PR #23 at inspection. Studio PR #53: 18 ahead / 0 behind; PR #55: 2 ahead / 0 behind. PR #23 itself is 273 ahead / 2 behind its base and requires a fresh base review.
+- Studio PR #56 adds preview-first bulk Markdown import, based on PR #26. Its inspected head `6f6af1e42247ec1fc50a41f8120f5f305c42e412` passed CI run **52062246488** (182 tests, zero failures). The importer creates private drafts only; it has not been deployed or used against staging.
+
+### Plan progress and remaining work
+
+- Editorial launch collection: **16/30 prepared or implemented (53.3%)** = 14 unpublished article drafts + 2 quizzes. **14 pieces remain**: 2 analyses, 3 additional watchlists/recommendation guides, 3 reviews/comparisons, 3 character/universe profiles, 2 timelines/watch-order guides and the poll backend experience. The 14 current article drafts still need human editorial, source freshness, spoiler, accessibility and visual-rights review.
+- Phase 0 audit/source-of-truth work is substantially complete. Phase 1 reading foundation is implemented in source and CI-tested but still needs complete route/browser/device and integrated staging verification. Phases 3–5 remain partially complete; AniList failure behaviour, full local-library browser acceptance and live poll scheduling/results are outstanding.
+- Studio research, duplicate-candidate and draft-import foundations are substantially implemented and CI-tested. Current staging still runs an earlier build; authenticated endpoint smoke tests, real concurrent D1 race tests, failure injection and full Studio-to-public publishing E2E remain outstanding.
+- Approximate implementation-only estimates, not launch-readiness scores: public product **about 60%**, Studio **about 70%**. Editorial collection is separately measurable at 53.3%. Release readiness is materially lower because no current-head integration has been staged, no production release has been approved, and the content has not completed human sign-off.
+- Remaining release work: reconcile stacked PR ancestry; run current combined public/Studio CI; validate staging-only schema/migrations and matching Worker deployments after explicit approval; exercise signed publishing, poll, analytics and recovery end-to-end; complete the remaining 14 launch pieces and review the 14 drafts; run mobile/desktop accessibility, performance, security, backup/restore and load tests (including the planned 1,000/day scenario); then obtain explicit production-release approval.
+
+No PR was merged or closed, no migration was applied, no Worker or Pages deployment occurred, no source/research/publishing control was activated, and no article was published.
