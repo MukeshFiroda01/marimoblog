@@ -441,3 +441,13 @@ The draft sequence is now unique and continuous: `12-found-family-stories.md`, `
 - Remaining release work: reconcile stacked PR ancestry; run current combined public/Studio CI; validate staging-only schema/migrations and matching Worker deployments after explicit approval; exercise signed publishing, poll, analytics and recovery end-to-end; complete the remaining 14 launch pieces and review the 14 drafts; run mobile/desktop accessibility, performance, security, backup/restore and load tests (including the planned 1,000/day scenario); then obtain explicit production-release approval.
 
 No PR was merged or closed, no migration was applied, no Worker or Pages deployment occurred, no source/research/publishing control was activated, and no article was published.
+
+
+## 33. Current integration reconciliation — 2026-12-27
+
+- Public PR #6 remains open/draft at head `aefca154dd20929ffe05f14573f7ef8e0e733832`; GitHub reports it mergeable. No merge or deployment was performed.
+- Public PR #17 remains open/draft at head `ccef9ff136ed19d9eba9fdafd2934a2e93d2345f`, based on `02c0f0e51eeed28cdae5feb2e181214222bb6245`. Compared with current PR #6, it has 23 commits ahead and 15 behind and is divergent. Its changed files include auth/growth and performance documentation, a status-register update, and older workflow/test variants. Do not merge this stacked branch as-is.
+- Created a clean documentation-only integration branch from the current PR #6 head to port the two useful planning/audit documents and update this status register. Newer PR #6 workflow steps and quiz/poll privacy checks are retained; stale PR #17 workflow/test copies are not being copied over them.
+- Studio PR #56 received a new actual-Worker runtime parser test. CI run `52064210004` failed at the new test: the fixture encoded literal backslash-n sequences instead of newline characters, so front matter was not parsed. The fixture was corrected in commit `4ca86fbddcd695b5d2a6872ca447ebfc007bf00`; a fresh CI run for that commit has not yet appeared in the Actions API at this snapshot. The earlier 182-test pass predates this runtime test and must not be treated as validation of the new head.
+- The source-level review confirms the parser is exposed by the generated Studio page and that CI syntax/bundle generation succeeded before the runtime test failed. Full regression suite and generated-bundle equality did not run after that failure because the workflow stopped at the failed step.
+- No production or staging D1 migration, Worker deployment, auth provisioning, secret change, PR merge, article publication or production write occurred.
