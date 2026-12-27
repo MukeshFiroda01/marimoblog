@@ -41,7 +41,7 @@ A PR description is evidence of intended scope and reported tests, not independe
 
 ### Source observations
 
-- `worker/worker.js` contains CORS handling, bounded JSON parsing, a SHA-256 network hash helper, rate-limit logic and a public AniList GraphQL fallback.
+- `worker/worker.js` contains CORS handling, bounded JSON parsing, keyed HMAC-SHA-256 monthly network identifiers for pageview analytics (requiring a dedicated server-side secret), rate-limit logic and a public AniList GraphQL fallback.
 - `worker/schema.sql` defines `articles`, `comments`, `poll` and `hits` tables plus indexes and initial poll options.
 - The schema seeds a welcome article only when the articles table is empty.
 - PR #2 proposes an authenticated HMAC Studio publishing bridge and expanded public Worker features.
@@ -398,3 +398,32 @@ No Worker deployment, D1 migration, secret change, PR merge, production data wri
 The launch-draft inventory now contains **14 unpublished article drafts**: 8 analyses, 5 news explainers and 1 seasonal guide. Two interactive quizzes are implemented and their 10 questions/explanations are covered by the current site-quality CI. The community poll UI and current Worker request/response contract are also covered by tests, but a live end-to-end smoke test remains outstanding. The prepared launch count is therefore 16/30 (14 article drafts + 2 quizzes), not 17/30; the poll shell is excluded until its deployed backend journey is verified.
 
 The draft sequence is now unique and continuous: `12-found-family-stories.md`, `13-anime-sound-design-silence.md`, and `14-training-arc-earned-growth.md`. All remain unpublished and require human editorial review.
+
+
+## 10. Implementation refresh — 2026-12-27 (10:19 IST)
+
+This section records the latest verified implementation batch. It does not supersede the explicit non-authorisations above.
+
+### Public article-list resilience
+
+- Exact branch: `feature/media-hub-local-library`.
+- Updated `site/nx-shim.js`: the `/articles` route now validates article-list responses and resolves them in this order: non-empty embedded boot list, non-empty static `data/articles.json` list, then the Worker `/articles` endpoint. If the Worker is unavailable, it retains a valid cached static list (including an empty list) rather than returning malformed data.
+- Validation rejects non-arrays, non-object entries, non-positive/non-safe IDs and entries without string titles.
+- Added `tests/article-list-fallback.test.py` and wired it into `.github/workflows/site-quality.yml`.
+- Exact CI run **52059068275 passed**. The new fallback test passed along with all existing site-quality steps, including inline JS syntax, static article rendering, image security, media library, quizzes/poll contract, pageview tracking and editorial assets.
+- PR #6 head: `02c0f0e51eeed28cdae5feb2e181214222bb6245`; compare: 242 commits ahead, 0 behind; mergeable.
+- This is a defensive recovery path for stale/missing boot data. It does **not** establish that this was the sole cause of the reported production article-section issue, and it has not been deployed.
+
+### Roadmap integration
+
+- Public PR #17 branch `docs/auth-and-scaling-plans-20261227-validated` now includes the exact PR #6 head above as a non-force merge commit.
+- PR #17 CI **52059135251 passed** after that integration; branch is 14 commits ahead, 0 behind its base, and mergeable.
+- Studio PR #26 CI **52056087339 passed** (181 tests); Studio PR #53 CI **52058498630 passed**; Studio PR #55 CI **52053452764 passed**. These runs correspond to the exact heads previously checked; they do not prove a live staging deployment.
+
+### Remaining release blockers
+
+- The latest PR #6 and #17 changes remain unmerged and undeployed.
+- Analytics HMAC secret has not been provisioned; pageview collection correctly fails closed until configured.
+- D1 migrations remain unapplied; production currently lacks the proposed `hits_by_time(t)` index and `page_views` table.
+- Browser-level reproduction of the original production article issue remains outstanding. The new fallback has CI coverage, but staging/browser verification is still required.
+- No 1,000-session/day load test has been completed; that capacity target remains unverified.
