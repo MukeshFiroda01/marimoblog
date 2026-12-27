@@ -123,3 +123,14 @@ A recursive Git tree inspection of the validated public PR #6 head `784dd96d5a1d
 | `site/legal.css` | 2,255 |
 
 The 18+ original editorial SVGs are compact vector assets; all tracked SVGs together were 44,336 bytes in that tree. This is a **tracked-source footprint only**, not the complete deployed artifact or real per-session transfer. Generated `site/data/` JSON, generated article pages, runtime AniList cover/banner images, third-party fonts, and embedded media are not included in that measurement. The site shell itself is lightweight; external images and media are likely to dominate actual transfer. Measure the generated Pages artifact and browser network transfer on representative article, anime, Media Hub and quiz journeys before making a bandwidth-capacity claim.
+
+
+## GitHub Pages capacity envelope and policy check
+
+GitHub's current Pages limits document lists a **soft bandwidth limit of 100 GB/month**, a **1 GB published-site size limit**, and a **10-minute deployment timeout**. It also says the 10-builds-per-hour soft limit does not apply when building and publishing with a custom GitHub Actions workflow. The current MarimoBlog scheduled workflow runs every 15 minutes (four scheduled builds per hour), and the site is built through GitHub Actions.
+
+Official provider reference: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
+For a simple 30-day planning month at 1,000 daily sessions (30,000 sessions/month), 100 GB/month corresponds to a theoretical average of about **3.3 MB of GitHub Pages transfer per session**. The tracked `site/` source footprint measured above would be about **5.6 GB/month** if every one of the 30,000 sessions fetched every tracked site file once, before compression and browser caching. That is only a rough tracked-source ceiling: generated JSON/article pages are excluded from the Git tree measurement, and externally hosted images/fonts/embeds are not GitHub Pages transfer. The actual transfer must be measured from the generated deployment artifact and browser network logs.
+
+**Policy caveat:** GitHub says Pages is not intended or allowed as free hosting for sites primarily directed at facilitating commercial transactions or providing commercial SaaS. MarimoBlog is currently a content blog, but before turning monetization into a transaction-heavy or SaaS-like product, review the current GitHub Pages terms and choose a hosting path that explicitly fits the business model. A CDN in front of Pages does not remove the need to comply with provider terms.
