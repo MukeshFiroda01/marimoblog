@@ -773,6 +773,7 @@ test('reader blocks remove mutual follows and hide blocked profiles and reviews 
     assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows WHERE (follower_id=? AND following_id=?) OR (follower_id=? AND following_id=?)').get(quizUser.id,'reader-two','reader-two',quizUser.id).n,0);
     [status,data]=await x.call('GET','/api/blocks',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');
     [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/readers/reader-two/reviews',undefined,quizAuth);assert.equal(status,404);
     [status,data]=await x.call('GET','/api/follows?user_id=reader-two&direction=followers',undefined,quizAuth);assert.equal(status,404);
     [status,data]=await x.call('GET','/api/follows/status?user_ids=reader-two',undefined,quizAuth);assert.equal(status,200);assert.deepEqual(data.following_user_ids,[]);
     [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
@@ -781,6 +782,20 @@ test('reader blocks remove mutual follows and hide blocked profiles and reviews 
     [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,200);
   });
   [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77');assert.equal(status,200);assert.equal(data.review_count,2);
+});
+test('reader activity feed is authenticated and excludes blocked followed readers',async()=>{
+  const x=make(),stamp=nowS();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',stamp);
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,review,created_at,updated_at) VALUES('reader-two','ANIME',99,'Feed Anime',8,'Fresh review',?,?)").run(stamp,stamp);
+  let [status,data]=await x.call('GET','/api/social/feed');assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/social/feed?limit=10',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');assert.equal(data[0].title,'Feed Anime');
+    x.db.prepare('INSERT INTO reader_blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',stamp);
+    [status,data]=await x.call('GET','/api/social/feed?limit=10',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,0);
+  });
 });
 test('content reports are authenticated, target-validated, deduplicated and kept private',async()=>{
   const x=make(),stamp=nowS();
@@ -815,6 +830,8 @@ test('reader profiles expose only public fields and authenticated follow status'
     assert.equal(status,400);
     [status,data]=await x.call('GET','/api/readers/missing-reader');
     assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/readers/missing-reader/reviews');
+    assert.equal(status,404);
   });
 });
 test('anime and manga reviews are public, account-owned, editable and independently aggregated',async()=>{
@@ -824,6 +841,7 @@ test('anime and manga reviews are public, account-owned, editable and independen
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false},quizAuth);
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');assert.equal(data.my_review.rating,9);
+    [status,data]=await x.call('GET','/api/readers/'+quizUser.id+'/reviews?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].media_type,'MANGA');assert.equal(data[0].media_id,42);assert.equal(Object.hasOwn(data[0],'email'),false);
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:7,review:'Revised review.',spoiler:true},quizAuth);
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);assert.equal(data.my_review.rating,7);assert.equal(data.my_review.spoiler,true);

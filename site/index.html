@@ -665,6 +665,20 @@ function socialGet(){try{const x=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'[
 function socialSave(list){try{localStorage.setItem(SOCIAL_KEY,JSON.stringify(list.slice(0,100)))}catch{}}
 function socialAdd(name,type){name=String(name||'').trim().slice(0,70);type=String(type||'Topic').trim().slice(0,24);if(name.length<2)return false;const L=socialGet();if(L.some(x=>x.name.toLowerCase()===name.toLowerCase()))return false;L.unshift({name,type,created:Date.now()});socialSave(L);return true}
 function socialNewsMatch(items,following){const nz=s=>' '+String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';const terms=following.map(x=>{const raw=String(x.name||'').toLowerCase().trim(),w=nz(raw);return{raw,w:w.trim()?w:''}}).filter(t=>t.raw);return items.filter(n=>{const text=[n.title,n.excerpt,n.sourceName].join(' '),flat=nz(text),low=text.toLowerCase();return terms.some(t=>t.w?flat.includes(t.w):low.includes(t.raw))}).slice(0,20)}
+async function loadReaderFollowingFeed(){
+  const host=$('#readerFollowingFeed');if(!host)return;
+  try{
+    const session=await watchSession();
+    const rows=await readerRequest('/api/social/feed?limit=25',{headers:{Authorization:'Bearer '+session.accessToken}});
+    host.innerHTML=rows.length?rows.map((r,i)=>{
+      const route=r.media_type==='MANGA'?'manga':'anime';
+      const body=r.review?(r.spoiler?'<button type="button" class="tag" data-feed-reveal="'+i+'">Reveal spoiler review</button><p hidden data-feed-body="'+i+'">'+esc(r.review)+'</p>':'<p>'+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
+      return '<article class="social-alert"><div class="stat" style="justify-content:space-between"><b><a href="#/reader/'+encodeURIComponent(r.user_id)+'">'+esc(r.display_name||'Anime fan')+'</a></b><span>'+r.rating+'/10</span></div><p class="meta"><a href="#/'+route+'/'+r.media_id+'">'+esc(r.title)+'</a> · '+r.media_type+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</p>'+body+'<div class="bar" style="justify-content:flex-end"><span class="meta" data-feed-status="'+i+'" aria-live="polite"></span><button type="button" class="nm" data-feed-report="'+i+'">Report</button></div></article>';
+    }).join(''):'<p class="social-muted">No recent reviews from readers you follow. Follow a reader from their profile to see their activity here.</p>';
+    host.querySelectorAll('[data-feed-reveal]').forEach(button=>button.onclick=()=>{const body=host.querySelector('[data-feed-body="'+button.dataset.feedReveal+'"]');if(body){body.hidden=false;button.remove()}});
+    host.querySelectorAll('[data-feed-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:rows[Number(button.dataset.feedReport)].user_id,media_type:rows[Number(button.dataset.feedReport)].media_type,media_id:rows[Number(button.dataset.feedReport)].media_id}))button.textContent='Reported';else button.disabled=false}catch(error){const status=host.querySelector('[data-feed-status="'+button.dataset.feedReport+'"]');if(status)status.textContent=error.message||'Could not report review.';button.disabled=false}});
+  }catch(error){host.textContent=(error.message||'Sign in to view reader activity.')+' Open Account to sign in.'}
+}
 async function pgSocial(){
   const follows=socialGet();let items=[];try{const d=await api('/news?per=48&page=1');items=Array.isArray(d.items)?d.items:[]}catch{}
   const matched=socialNewsMatch(items,follows);
@@ -680,7 +694,9 @@ async function pgSocial(){
   <h2 style="margin-top:24px">Connected platforms</h2><p class="social-muted">Open the original platform from here. Account linking and message synchronisation require approved API access and a secure sign-in flow; no account is marked connected in this build.</p>
   <div class="social-platforms" style="margin-top:12px">${SOCIAL_PLATFORMS.map(x=>`<div class="social-platform"><b>${esc(x.name)}</b><small>${esc(x.detail)}</small><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px"><span class="social-status">Not connected</span><a class="social-btn secondary" href="${x.url}" target="_blank" rel="noopener noreferrer">Open ↗</a></div></div>`).join('')}</div>
   </section></div>
-  <section class="social-panel" style="margin-top:14px"><h2>Unified inbox</h2><p class="social-muted">The inbox interface is planned, but direct messages are not enabled yet. Each platform has different API permissions: some allow business messaging or bot-mediated conversations, while others restrict private DMs. MarimoBlog will only show and send messages after the account owner authorises a supported connection. It will never ask for platform passwords or impersonate users.</p><div class="social-platforms" style="margin-top:12px"><div class="social-platform"><b>Private conversations</b><small>Waiting for authorised account connections</small></div><div class="social-platform"><b>Message identity</b><small>Replies must be sent as the authorised account or clearly labelled integration bot</small></div></div></section>`;
+  <section class="social-panel" style="margin-top:14px"><h2>Unified inbox</h2><p class="social-muted">The inbox interface is planned, but direct messages are not enabled yet. Each platform has different API permissions: some allow business messaging or bot-mediated conversations, while others restrict private DMs. MarimoBlog will only show and send messages after the account owner authorises a supported connection. It will never ask for platform passwords or impersonate users.</p><div class="social-platforms" style="margin-top:12px"><div class="social-platform"><b>Private conversations</b><small>Waiting for authorised account connections</small></div><div class="social-platform"><b>Message identity</b><small>Replies must be sent as the authorised account or clearly labelled integration bot</small></div></div></section>
+  <section class="social-panel" style="margin-top:14px"><h2>Reader activity</h2><p class="social-muted">Recent anime and manga reviews from readers you follow on MarimoBlog. This feed refreshes when you open Social.</p><div id="readerFollowingFeed" style="margin-top:12px" aria-live="polite">Loading reader activity…</div></section>`;
+  loadReaderFollowingFeed();
   $('#socialFollowForm').onsubmit=e=>{e.preventDefault();const name=$('#socialFollowName').value,type=$('#socialFollowType').value;if(!socialAdd(name,type)){alert('Already followed, or enter a name with at least 2 characters.');return}pgSocial()};
   $$('[data-follow]').forEach(b=>b.onclick=()=>{socialAdd(b.dataset.follow,b.dataset.type);pgSocial()});
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
@@ -906,7 +922,7 @@ async function pgReader(id){
     const profile=await readerRequest('/api/readers/'+encodeURIComponent(id),session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
     V.innerHTML=hd(['READER PROFILE'],'Reader profile',esc(profile.display_name||'Anime fan'))+
       '<div class="card"><div class="stat"><b>'+esc(profile.display_name||'Anime fan')+'</b><span>'+esc(profile.avatar_character_name||'MarimoBlog reader')+'</span></div><p id="readerCounts" class="meta" style="margin-top:8px">'+profile.followers+' followers · '+profile.following+' following</p><div class="bar"><button id="readerFollow" type="button">Follow</button><button id="readerBlock" class="nm" type="button">Block</button><button id="readerReport" class="nm" type="button">Report profile</button><span id="readerFollowStatus" class="meta" aria-live="polite"></span></div></div>'+
-      '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div>';
+      '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div><section style="margin-top:14px"><h2>Recent reviews</h2><div id="readerReviews" class="card">Loading…</div></section>';
     const follow=$('#readerFollow'),status=$('#readerFollowStatus'),block=$('#readerBlock'),report=$('#readerReport');
     let following=false,blocked=false;
     try{
@@ -951,6 +967,18 @@ async function pgReader(id){
         host.innerHTML=rows.length?rows.map(x=>'<p><a href="#/reader/'+encodeURIComponent(x.user_id)+'">'+esc(x.display_name||'Anime fan')+'</a></p>').join(''):'<p class="meta">No '+direction+' yet.</p>';
       }catch(error){const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));if(host)host.textContent='Could not load this list.'}
     }
+    try{
+      const reviews=await readerRequest('/api/readers/'+encodeURIComponent(id)+'/reviews?limit=25',session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
+      const host=$('#readerReviews');
+      host.innerHTML=reviews.length?reviews.map((r,i)=>{
+        const route=r.media_type==='MANGA'?'manga':'anime';
+        const content=r.review?(r.spoiler?'<button type="button" class="tag" data-reader-reveal="'+i+'">Reveal spoiler review</button><p hidden data-reader-body="'+i+'">'+esc(r.review)+'</p>':'<p>'+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
+        const reportButton=session&&session.userId===id?'':'<button type="button" class="nm" data-reader-report="'+i+'">Report</button>';
+        return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b><a href="#/'+route+'/'+r.media_id+'">'+esc(r.title)+'</a></b><span>'+r.rating+'/10</span></div><p class="meta">'+r.media_type+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</p>'+content+'<div class="bar" style="justify-content:flex-end">'+reportButton+'</div></div>';
+      }).join(''):'<p class="meta">No public reviews yet.</p>';
+      host.querySelectorAll('[data-reader-reveal]').forEach(button=>button.onclick=()=>{const body=host.querySelector('[data-reader-body="'+button.dataset.readerReveal+'"]');if(body){body.hidden=false;button.remove()}});
+      host.querySelectorAll('[data-reader-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:id,media_type:reviews[Number(button.dataset.readerReport)].media_type,media_id:reviews[Number(button.dataset.readerReport)].media_id}))button.textContent='Reported';else button.disabled=false}catch(error){status.textContent=error.message||'Could not report review.';button.disabled=false}});
+    }catch(error){$('#readerReviews').textContent=error.message||'Could not load recent reviews.'}
   }catch(error){oops(error.message||'Reader profile is unavailable.')}
 }
 function route(){

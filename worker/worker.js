@@ -505,6 +505,15 @@ export default{async fetch(req,env,ctx){
       const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
+    if(p.startsWith('/api/readers/')&&p.endsWith('/reviews')&&M==='GET'){
+      const target=decodeURIComponent(p.slice('/api/readers/'.length,-'/reviews'.length)),before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      if(!target||target.length>80||target.includes('/')||!Number.isSafeInteger(before)||before<0)return R({detail:'valid reader id and cursor required'},400);
+      if(!await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first())return R({detail:'reader profile not found'},404);
+      const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
+      if(viewer&&await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(viewer.id,target,target,viewer.id).first())return R({detail:'reader profile not found'},404);
+      const rows=(await env.DB.prepare('SELECT media_type,media_id,title,cover,rating,review,spoiler,created_at,updated_at FROM reader_reviews WHERE user_id=? AND (?=0 OR updated_at<?) ORDER BY updated_at DESC,media_type,media_id LIMIT ?').bind(target,before,before,limit).all()).results;
+      return R(rows.map(x=>({...x,media_id:Number(x.media_id),rating:Number(x.rating),spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)})),200,viewer?'private, no-store':'public, max-age=30, s-maxage=60');
+    }
     if(p.startsWith('/api/readers/')&&M==='GET'){
       const target=decodeURIComponent(p.slice('/api/readers/'.length));
       if(!target||target.length>80||target.includes('/'))return R({detail:'valid reader id required'},400);
@@ -607,6 +616,14 @@ export default{async fetch(req,env,ctx){
       if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
       const result=await env.DB.prepare('DELETE FROM reader_follows WHERE follower_id=? AND following_id=?').bind(user.id,target).run();
       return R({ok:true,following:false,removed:Number(result.meta.changes||0)});
+    }
+    if(p==='/api/social/feed'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view reader activity'},401);
+      if(await hit(env,req,'reader_social_feed',60,60))return R({detail:'slow down'},429);
+      const before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      if(!Number.isSafeInteger(before)||before<0)return R({detail:'valid cursor required'},400);
+      const rows=(await env.DB.prepare('SELECT r.user_id,p.display_name,r.media_type,r.media_id,r.title,r.cover,r.rating,r.review,r.spoiler,r.created_at,r.updated_at FROM reader_follows f JOIN reader_reviews r ON r.user_id=f.following_id LEFT JOIN quiz_profiles p ON p.user_id=r.user_id WHERE f.follower_id=? AND (?=0 OR r.updated_at<?) AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?)) ORDER BY r.updated_at DESC,r.media_type,r.media_id LIMIT ?').bind(user.id,before,before,user.id,user.id,limit).all()).results;
+      return R(rows.map(x=>({...x,media_id:Number(x.media_id),rating:Number(x.rating),spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)})),200,'private, no-store');
     }
     if(p==='/api/reviews'&&M==='GET'){
       const type=String(u.searchParams.get('type')||'').toUpperCase(),mediaId=Number(u.searchParams.get('media_id'));
