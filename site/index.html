@@ -351,6 +351,7 @@ async function pgArticles(){
       +sec('From around the web',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')
       +sec('Sources and podcasts',0,'<div id="ns"></div>');
     const draw=(pg=1)=>{
+      $('#articleSort').disabled=!!q;
       $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" role="button" tabindex="0" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
       $('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;if(q){clearTimeout(searchTimer);loadSearch(true)}else draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
       let L=q?searchRows.map(a=>[a,Number(a.comments||0)]):A.map((a,i)=>[a,N[i]]).filter(([a])=>k==='All'||a.kind===k);
@@ -362,7 +363,7 @@ async function pgArticles(){
       $('#articleSearchMore').innerHTML=q&&searchMore?'<button type="button" class="nm" id="articleSearchMoreButton" '+(searchBusy?'disabled':'')+'>Load more results</button>':'';
       $('#articleSearchMoreButton')?.addEventListener('click',()=>loadSearch(false));
     };
-    $('#articleSearch').addEventListener('input',e=>{q=e.target.value.trim();clearTimeout(searchTimer);searchSeq++;searchRows=[];searchBefore=0;searchMore=false;searchError=false;searchBusy=!!q;draw(1);if(q)searchTimer=setTimeout(()=>loadSearch(true),250)});
+    $('#articleSearch').addEventListener('input',e=>{q=e.target.value.trim();if(q)sort='newest';clearTimeout(searchTimer);searchSeq++;searchRows=[];searchBefore=0;searchMore=false;searchError=false;searchBusy=!!q;draw(1);if(q)searchTimer=setTimeout(()=>loadSearch(true),250)});
     $('#articleSort').addEventListener('change',e=>{sort=e.target.value;draw(1)});
     draw();
     $('#md').innerHTML=A.map((a,i)=>[a,N[i]]).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([a,n])=>card(a,n)).join('');
