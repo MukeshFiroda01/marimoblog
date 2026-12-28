@@ -23,7 +23,7 @@ test('all inline JavaScript blocks in the public page parse successfully',()=>{
     const openEnd=page.indexOf('>',cursor),close=page.indexOf('</script>',openEnd);
     assert.ok(openEnd>cursor&&close>openEnd);
     const attrs=page.slice(cursor,openEnd),source=page.slice(openEnd+1,close);
-    if(!attrs.includes('src=')&&!attrs.includes('application/ld+json')&&source.trim()){
+    if(!attrs.includes('src=')&&!attrs.includes('application/ld+json')&&!attrs.includes('application/json')&&source.trim()){
       assert.doesNotThrow(()=>new vm.Script(source),'inline script syntax');
       count++;
     }
