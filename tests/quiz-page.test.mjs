@@ -16,7 +16,11 @@ test('quiz hub contains daily five, unlimited practice, streaks and opt-in leade
     'Achievement badges',
     'First clear',
     'Perfect five',
-    'Progress to next anime rank'
+    'Progress to next anime rank',
+    '/api/quiz/categories',
+    'practiceCategory',
+    'practiceDifficulty',
+    'Any difficulty'
   ]) assert.ok(page.includes(marker),marker);
   assert.ok(!page.includes('const QUIZ_QUESTIONS=['),'the fixed five-question quiz should be replaced by randomized questions');
 });
