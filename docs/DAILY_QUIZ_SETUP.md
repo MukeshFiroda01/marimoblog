@@ -29,7 +29,7 @@ Do not run this migration until the code PR has been reviewed and explicitly app
 - A user can resume an unfinished daily challenge on the same day.
 - A streak advances only after all five answers are submitted. Missing a calendar day resets the active streak to one on the next completed challenge.
 - Scoring: 100 XP per correct answer, +100 XP for a perfect five, and +50 XP for completing the set.
-- Practice mode is unlimited and unranked.
+- Practice mode is unlimited and unranked. The browser remembers up to 500 recently served question IDs and asks the Worker to avoid them; when fewer than five unseen questions remain in the selected pool, it starts a new cycle and may reuse older questions. This history stays in local browser storage and is not synced to an account.
 - Weekly leaderboard totals the last seven IST day keys. All-time leaderboard uses accumulated XP.
 - Leaderboard participation defaults to off. Users explicitly opt in and can opt out at any time.
 
