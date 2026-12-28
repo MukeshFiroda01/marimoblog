@@ -751,9 +751,16 @@ test('reader follows require accounts, prevent self/duplicate follows and return
     x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',nowS());
     [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,200);assert.equal(data.following,true);
     [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,200);
+    assert.equal(x.db.prepare("SELECT count(*) n FROM reader_notification_events WHERE event_type='FOLLOW' AND recipient_id='reader-two'").get().n,1,'duplicate follow must not duplicate notification');
     assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows').get().n,1);
     [status,data]=await x.call('GET','/api/follows/counts?user_id=reader-two');assert.equal(status,200);assert.deepEqual(data,{followers:1,following:0});
     [status,data]=await x.call('GET','/api/follows?user_id=reader-two&direction=followers');assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,quizUser.id);
+    const target={id:'reader-two',user_metadata:{display_name:'Second Reader'}};
+    await withQuizAuth(target,async()=>{
+      [status,data]=await x.call('GET','/api/notifications?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.unread_count,1);assert.equal(data.items[0].event_type,'FOLLOW');assert.equal(data.items[0].actor_id,quizUser.id);
+      [status,data]=await x.call('POST','/api/notifications/read',{event_ids:[data.items[0].event_id]},quizAuth);assert.equal(status,200);assert.equal(data.marked,1);
+      [status,data]=await x.call('GET','/api/notifications?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.unread_count,0);assert.equal(data.items[0].is_read,true);
+    });
     [status,data]=await x.call('DELETE','/api/follows?target_user_id=reader-two',undefined,quizAuth);assert.equal(status,200);assert.equal(data.removed,1);
     [status,data]=await x.call('GET','/api/follows/counts?user_id=reader-two');assert.deepEqual(data,{followers:0,following:0});
   });
@@ -865,11 +872,18 @@ test('reader profiles expose only public fields and authenticated follow status'
 });
 test('anime and manga reviews are public, account-owned, editable and independently aggregated',async()=>{
   const x=make(),cover='https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx42.jpg';
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('review-follower','Review Follower',nowS());
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run('review-follower',quizUser.id,nowS());
   let [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false});assert.equal(status,401);
   await withQuizAuth(quizUser,async()=>{
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false},quizAuth);
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');assert.equal(data.my_review.rating,9);
+    const follower={id:'review-follower',user_metadata:{display_name:'Review Follower'}};
+    await withQuizAuth(follower,async()=>{
+      [status,data]=await x.call('GET','/api/notifications?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.unread_count,1);assert.equal(data.items[0].event_type,'REVIEW');assert.equal(data.items[0].title,'Example Manga');assert.equal(data.items[0].media_type,'MANGA');
+      [status,data]=await x.call('POST','/api/notifications/read',{event_ids:[data.items[0].event_id]},quizAuth);assert.equal(status,200);assert.equal(data.marked,1);
+    });
     [status,data]=await x.call('GET','/api/readers/'+quizUser.id+'/reviews?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].media_type,'MANGA');assert.equal(data[0].media_id,42);assert.equal(Object.hasOwn(data[0],'email'),false);
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:7,review:'Revised review.',spoiler:true},quizAuth);
     assert.equal(status,200);

@@ -308,3 +308,27 @@ CREATE TABLE IF NOT EXISTS reader_report_actions (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS reader_report_actions_report ON reader_report_actions(report_id,created_at DESC);
+
+
+-- Pull-based reader notifications avoid one write per follower on review publication.
+CREATE TABLE IF NOT EXISTS reader_notification_events (
+  event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipient_id TEXT,
+  actor_id TEXT NOT NULL,
+  event_type TEXT NOT NULL CHECK(event_type IN ('FOLLOW','REVIEW')),
+  media_type TEXT CHECK(media_type IN ('ANIME','MANGA')),
+  media_id INTEGER CHECK(media_id BETWEEN 1 AND 2147483647),
+  title TEXT NOT NULL DEFAULT '' CHECK(length(title) <= 240),
+  created_at INTEGER NOT NULL,
+  CHECK ((event_type='FOLLOW' AND recipient_id IS NOT NULL AND media_type IS NULL AND media_id IS NULL)
+      OR (event_type='REVIEW' AND recipient_id IS NULL AND media_type IS NOT NULL AND media_id IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS reader_notification_recipient ON reader_notification_events(recipient_id,event_id DESC);
+CREATE INDEX IF NOT EXISTS reader_notification_actor ON reader_notification_events(actor_id,event_id DESC);
+CREATE TABLE IF NOT EXISTS reader_notification_reads (
+  reader_id TEXT NOT NULL,
+  event_id INTEGER NOT NULL,
+  read_at INTEGER NOT NULL,
+  PRIMARY KEY(reader_id,event_id)
+);
+CREATE INDEX IF NOT EXISTS reader_notification_reads_event ON reader_notification_reads(event_id);

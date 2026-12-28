@@ -22,6 +22,13 @@ This change adds the first server-side foundation for reader-to-reader follows a
 ### Reader activity feed
 - `GET /api/social/feed?limit=25` — authenticated activity from readers the current account follows, ordered by recent review updates. Blocks in either direction suppress the activity.
 
+### Notifications
+- `GET /api/notifications?limit=25` — private inbox for new followers and new anime/manga reviews from readers the account currently follows. Returns a total unread count and a bounded page.
+- `POST /api/notifications/read` with 1–50 `event_ids` — mark only events visible to the authenticated reader as read.
+- Notification events are pull-based: review writes create one event, not one database row per follower. The API derives recipients from current follow relationships and excludes blocked pairs.
+- Events and read markers older than 180 days are pruned during notification-producing writes. Deleting a review also removes its review notification events.
+- The existing Social page displays the private notifications inbox alongside the followed-reader activity feed.
+
 ### Anime and manga reviews
 - `GET /api/reviews?type=ANIME|MANGA&media_id=...` — public aggregate score, review count and up to 50 newest reviews. Authenticated readers also receive their own review separately, even if it is older than the public 50-review page, so the UI can prefill edit controls.
 - `POST /api/reviews` — authenticated upsert:
@@ -50,7 +57,7 @@ The same numeric AniList ID may exist in both media types; the type is always pa
 - Reviewer names link to public reader profiles with Follow/Unfollow controls and follower/following lists.
 - Combined ratings currently use the AniList score as a provisional prior with a visible effective weight of 10, then incorporate MarimoBlog's local mean and review count. This weight is not an external vote count and still requires calibration. AniList list popularity is never treated as a vote count.
 - Reports have a private intake table and a private Studio moderation queue. Moderators can move open reports to reviewing, actioned, or dismissed and leave a private audit note. Every status change is recorded in `reader_report_actions`; closed reports are immutable. This is a manual review tool, not automated enforcement or an appeals system. A designated moderator process must be established before broad public rollout.
-- Comment replies, reactions, notifications, and profile privacy settings remain follow-up work.
+- Comment replies, reactions, and profile privacy settings remain follow-up work.
 
 ## Rollout
 
