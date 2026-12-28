@@ -505,6 +505,50 @@ export default{async fetch(req,env,ctx){
       const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
+    if(p==='/api/watchlist'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
+      if(await hit(env,req,'reader_watchlist_read',30,60))return R({detail:'slow down'},429);
+      const rows=(await env.DB.prepare('SELECT anime_id,title,cover,status,rating,note,is_deleted,updated_at FROM reader_anime_watchlist WHERE user_id=? ORDER BY updated_at DESC LIMIT 1500').bind(user.id).all()).results;
+      return R(rows.map(x=>({id:Number(x.anime_id),title:x.title,cover:x.cover,status:x.status,rating:Number(x.rating),note:x.note,isDeleted:!!x.is_deleted,updatedAt:new Date(Number(x.updated_at)).toISOString()})));
+    }
+    if(p==='/api/watchlist'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
+      if(await hit(env,req,'reader_watchlist_write',40,60))return R({detail:'too many sync batches; try again shortly'},429);
+      const d=await body(req,256*1024);if(d===null)return R({detail:'too big'},413);
+      if(!Array.isArray(d.items)||d.items.length<1||d.items.length>50)return R({detail:'send between 1 and 50 anime per batch'},400);
+      const statuses=new Set(['Plan to watch','Watching','Completed','On hold','Dropped']),seen=new Set(),items=[];
+      for(const item of d.items){
+        if(!item||typeof item!=='object'||Array.isArray(item))return R({detail:'invalid anime item'},400);
+        const id=Number(item.id),title=typeof item.title==='string'?item.title.trim():'',status=typeof item.status==='string'?item.status:'',rating=item.rating===undefined?0:item.rating,note=item.note===undefined?'':item.note,cover=item.cover===undefined?'':item.cover,isDeleted=item.isDeleted===true;
+        if(!Number.isSafeInteger(id)||id<1||id>2147483647||!title||title.length>240||!statuses.has(status)||!Number.isInteger(rating)||rating<0||rating>10||typeof note!=='string'||note.length>500||typeof cover!=='string'||cover.length>2048||(item.isDeleted!==undefined&&typeof item.isDeleted!=='boolean'))return R({detail:'invalid anime item fields'},400);
+        
+        if(cover){let parsed;try{parsed=new URL(cover)}catch{return R({detail:'invalid anime cover URL'},400)}if(parsed.protocol!=='https:'||!/(^|\.)anilist\.co$/i.test(parsed.hostname)||parsed.username||parsed.password)return R({detail:'anime covers must use HTTPS AniList image URLs'},400)}
+        if(seen.has(id))return R({detail:'duplicate anime ID in batch'},400);seen.add(id);
+        const hasUpdated=item.updatedAt!==undefined,parsedDate=typeof item.updatedAt==='string'?Date.parse(item.updatedAt):NaN;
+        if(hasUpdated&&!Number.isFinite(parsedDate))return R({detail:'invalid updated date'},400);
+        const updatedAt=hasUpdated?parsedDate:Date.now();
+        if(updatedAt<946684800000||updatedAt>Date.now()+86400000)return R({detail:'invalid updated date'},400);
+        items.push({id,title,cover,status,rating,note,isDeleted:isDeleted?1:0,updatedAt});
+      }
+      const ids=JSON.stringify(items.map(x=>x.id));
+      const current=await env.DB.prepare('SELECT count(*) n FROM reader_anime_watchlist WHERE user_id=? AND is_deleted=0').bind(user.id).first();
+      const activePresent=await env.DB.prepare('SELECT count(*) n FROM reader_anime_watchlist WHERE user_id=? AND is_deleted=0 AND anime_id IN (SELECT value FROM json_each(?))').bind(user.id,ids).first();
+      const total=await env.DB.prepare('SELECT count(*) n FROM reader_anime_watchlist WHERE user_id=?').bind(user.id).first();
+      const totalPresent=await env.DB.prepare('SELECT count(*) n FROM reader_anime_watchlist WHERE user_id=? AND anime_id IN (SELECT value FROM json_each(?))').bind(user.id,ids).first();
+      const newActive=items.filter(x=>!x.isDeleted).length-Number(activePresent?.n||0);
+      if(Number(current?.n||0)+newActive>500)return R({detail:'your account watchlist is limited to 500 active anime'},409);
+      if(Number(total?.n||0)+items.length-Number(totalPresent?.n||0)>1500)return R({detail:'your account watchlist history is limited to 1,500 anime records'},409);
+      const statements=items.map(item=>env.DB.prepare('INSERT INTO reader_anime_watchlist(user_id,anime_id,title,cover,status,rating,note,is_deleted,updated_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,anime_id) DO UPDATE SET title=excluded.title,cover=excluded.cover,status=excluded.status,rating=excluded.rating,note=excluded.note,is_deleted=excluded.is_deleted,updated_at=excluded.updated_at WHERE excluded.updated_at>=reader_anime_watchlist.updated_at').bind(user.id,item.id,item.title,item.cover,item.status,item.rating,item.note,item.isDeleted,item.updatedAt));
+      await env.DB.batch(statements);
+      return R({ok:true,received:items.length});
+    }
+    if(p==='/api/watchlist'&&M==='DELETE'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
+      if(await hit(env,req,'reader_watchlist_delete',30,60))return R({detail:'slow down'},429);
+      if(u.searchParams.get('clear')!=='1')return R({detail:'clear=1 is required to clear the account watchlist'},400);
+      const result=await env.DB.prepare('DELETE FROM reader_anime_watchlist WHERE user_id=?').bind(user.id).run();
+      return R({ok:true,removed:Number(result.meta.changes||0)});
+    }
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
     if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
     if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));

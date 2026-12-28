@@ -626,3 +626,107 @@ test('account library can clear all rows for only the authenticated account',asy
     assert.equal(readStatus,200);assert.deepEqual(rows,[]);
   });
 });
+
+
+test('account anime watchlist sync is private, validates data and propagates deletion tombstones',async()=>{
+  const x=make(),cover='https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1.jpg';
+  const items=[
+    {id:101,title:'Cowboy Bebop',cover,status:'Completed',rating:9,note:'Great soundtrack',updatedAt:'2026-12-27T12:00:00.000Z'},
+    {id:102,title:'Mob Psycho 100',cover:'',status:'Watching',rating:8,note:'',updatedAt:'2026-12-27T13:00:00.000Z'}
+  ];
+  let [status,data]=await x.call('GET','/api/watchlist');assert.equal(status,401);
+  [status,data]=await x.call('POST','/api/watchlist',{items},quizAuth);assert.equal(status,401);
+  [status,data]=await x.call('DELETE','/api/watchlist?clear=1',undefined,quizAuth);assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/watchlist',{items},quizAuth);
+    assert.equal(status,200);assert.equal(data.received,2);
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,2);
+    assert.equal(data.find(v=>v.id===101).cover,cover);
+    assert.equal(data.find(v=>v.id===101).rating,9);
+    assert.equal(data.find(v=>v.id===101).isDeleted,false);
+    assert.equal(Object.hasOwn(data[0],'user_id'),false);
+    [status,data]=await x.call('POST','/api/watchlist',{items:[{...items[0],status:'Dropped',rating:4,note:'Changed',updatedAt:'2026-12-28T12:00:00.000Z'}]},quizAuth);
+    assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.equal(data.find(v=>v.id===101).status,'Dropped');
+    assert.equal(data.find(v=>v.id===101).note,'Changed');
+    [status,data]=await x.call('POST','/api/watchlist',{items:[{...items[0],isDeleted:true,updatedAt:'2026-12-28T14:00:00.000Z'}]},quizAuth);
+    assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.equal(data.find(v=>v.id===101).isDeleted,true);
+    [status,data]=await x.call('POST','/api/watchlist',{items:[{...items[0],title:'Stale device copy',updatedAt:'2026-12-27T12:30:00.000Z'}]},quizAuth);
+    assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.equal(data.find(v=>v.id===101).isDeleted,true);
+    assert.notEqual(data.find(v=>v.id===101).title,'Stale device copy');
+  });
+  const other={id:'another-watchlist-user',user_metadata:{}};
+  await withQuizAuth(other,async()=>{
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.equal(status,200);assert.deepEqual(data,[]);
+    [status,data]=await x.call('DELETE','/api/watchlist?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.removed,0);
+  });
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('DELETE','/api/watchlist?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.removed,2);
+    [status,data]=await x.call('GET','/api/watchlist',undefined,quizAuth);
+    assert.deepEqual(data,[]);
+  });
+});
+
+test('account anime watchlist rejects invalid IDs, fields, image hosts, dates, duplicates and oversized batches',async()=>{
+  const x=make(),base={id:201,title:'Valid anime',status:'Watching',rating:0,note:'',updatedAt:'2026-12-27T12:00:00.000Z'};
+  const bad=[
+    {...base,id:0},
+    {...base,title:''},
+    {...base,status:'Rewatching'},
+    {...base,rating:11},
+    {...base,rating:'8'},
+    {...base,note:{unexpected:true}},
+    {...base,isDeleted:'true'},
+    {...base,note:'x'.repeat(501)},
+    {...base,cover:'http://s4.anilist.co/cover.jpg'},
+    {...base,cover:'https://evil.example/cover.jpg'},
+    {...base,updatedAt:'not-a-date'}
+  ];
+  await withQuizAuth(quizUser,async()=>{
+    for(const item of bad){const [status]=await x.call('POST','/api/watchlist',{items:[item]},quizAuth);assert.equal(status,400)}
+    const duplicate={...base,id:202};
+    const [duplicateStatus]=await x.call('POST','/api/watchlist',{items:[duplicate,duplicate]},quizAuth);assert.equal(duplicateStatus,400);
+    const [largeStatus]=await x.call('POST','/api/watchlist',{items:Array.from({length:51},(_,i)=>({...base,id:300+i}))},quizAuth);assert.equal(largeStatus,400);
+    const [badClear]=await x.call('DELETE','/api/watchlist',undefined,quizAuth);assert.equal(badClear,400);
+  });
+});
+
+test('account anime watchlist enforces 500 active entries and 1,500 retained records',async()=>{
+  const x=make();
+  for(let i=1;i<=500;i++)x.db.prepare('INSERT INTO reader_anime_watchlist(user_id,anime_id,title,status,updated_at) VALUES(?,?,?,?,?)').run(quizUser.id,i,'Anime '+i,'Watching',nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [blocked]=await x.call('POST','/api/watchlist',{items:[{id:501,title:'New anime',status:'Watching'}]},quizAuth);
+    assert.equal(blocked,409);
+    const [replacement]=await x.call('POST','/api/watchlist',{items:[{id:1,title:'Anime 1',status:'Watching',isDeleted:true},{id:501,title:'New anime',status:'Watching'}]},quizAuth);
+    assert.equal(replacement,200);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_anime_watchlist WHERE user_id=? AND is_deleted=0').get(quizUser.id).n,500);
+  });
+  const y=make();
+  for(let i=1;i<=1500;i++)y.db.prepare('INSERT INTO reader_anime_watchlist(user_id,anime_id,title,status,is_deleted,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,i,'Anime '+i,'Watching',1,nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [blockedStatus,blocked]=await y.call('POST','/api/watchlist',{items:[{id:1600,title:'New anime',status:'Watching'}]},quizAuth);
+    assert.equal(blockedStatus,409);
+    assert.match(blocked.detail,/1,500/);
+  });
+});
+
+test('anime watchlist migration is additive, repeatable and present in the fresh schema',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  const migration=fs.readFileSync(root+'worker/anime-watchlist-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  const cols=db.prepare('PRAGMA table_info(reader_anime_watchlist)').all().map(x=>x.name);
+  assert.deepEqual(cols,['user_id','anime_id','title','cover','status','rating','note','is_deleted','updated_at']);
+  const fresh=make();
+  assert.ok(fresh.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='reader_anime_watchlist'").get());
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
