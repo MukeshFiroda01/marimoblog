@@ -18,14 +18,14 @@ This migration is separate from the original schema because existing databases a
 1. Open Cloudflare Dashboard → Storage & Databases → D1 → `marimoblog` → Console.
 2. Open `worker/quiz-migration.sql` from this repository.
 3. Paste the complete SQL into the D1 Console and execute it once.
-4. Confirm that `quiz_questions` contains at least 25 published questions and that the `quiz_profiles`, `quiz_daily_sessions` and `quiz_answers` tables exist.
+4. Confirm that `quiz_questions` contains at least 50 published questions and that the `quiz_profiles`, `quiz_daily_sessions` and `quiz_answers` tables exist.
 
 Do not run this migration until the code PR has been reviewed and explicitly approved for rollout. It is additive and does not modify existing articles, comments, polls or analytics.
 
 ## Daily rules
 
 - One ranked daily challenge per signed-in account per day, based on Asia/Kolkata (IST).
-- Each challenge contains five distinct questions. Both question order and answer order are shuffled.
+- Each challenge contains five distinct questions. Both question order and answer order are shuffled. The selector avoids questions from the previous seven daily sets whenever enough unused questions remain.
 - A user can resume an unfinished daily challenge on the same day.
 - A streak advances only after all five answers are submitted. Missing a calendar day resets the active streak to one on the next completed challenge.
 - Scoring: 100 XP per correct answer, +100 XP for a perfect five, and +50 XP for completing the set.
