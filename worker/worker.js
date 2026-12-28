@@ -402,13 +402,19 @@ export default{async fetch(req,env,ctx){
       return R({fp:f.fp,articles:out,comments:C,poll:await activePoll(env)});
     }
 
+    if(p==='/api/quiz/categories'&&M==='GET'){
+      const categories=(await env.DB.prepare('SELECT category,count(*) questions FROM quiz_questions WHERE is_published=1 GROUP BY category ORDER BY category COLLATE NOCASE').all()).results;
+      return R(categories,'200','public, max-age=300, s-maxage=300');
+    }
     if(p==='/api/quiz/practice'&&M==='GET'){
       if(await hit(env,req,'quiz_practice',20,60))return R({detail:'slow down'},429);
-      const bank=(await env.DB.prepare('SELECT id,options_json FROM quiz_questions WHERE is_published=1 ORDER BY id DESC LIMIT 500').all()).results;
-      if(bank.length<5)return R({detail:'quiz is being prepared'},503);
+      const category=String(u.searchParams.get('category')||'').trim(),difficulty=String(u.searchParams.get('difficulty')||'').trim().toLowerCase();
+      if(category.length>60|| (difficulty&&!['easy','medium','hard'].includes(difficulty)))return R({detail:'invalid practice filter'},400);
+      const bank=(await env.DB.prepare("SELECT id,options_json FROM quiz_questions WHERE is_published=1 AND (?='' OR category=?) AND (?='' OR difficulty=?) ORDER BY id DESC LIMIT 500").bind(category,category,difficulty,difficulty).all()).results;
+      if(bank.length<5)return R({detail:'Choose a broader category or difficulty; this selection needs at least five published questions.'},422);
       const chosen=shuffleQuiz(bank).slice(0,5),ids=chosen.map(q=>q.id),orders=chosen.map(q=>shuffleQuiz(JSON.parse(q.options_json).map((_,i)=>i)));
       const questions=await quizQuestionRows(env,ids,orders,true);
-      return R({mode:'practice',questions});
+      return R({mode:'practice',category:category||'All anime',difficulty:difficulty||'any',questions});
     }
     if(p==='/api/quiz/daily'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to start your daily challenge'},401);
