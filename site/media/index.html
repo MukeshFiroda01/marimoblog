@@ -35,7 +35,7 @@
 const $=id=>document.getElementById(id),KEY='marimoblog.reader-library.v1';
 function renderSavedMedia(){
  const root=$('media-library-list');if(!root)return;root.replaceChildren();
- let items=[];try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');items=Array.isArray(raw)?raw.filter(x=>x&&typeof x.title==='string'&&typeof x.url==='string'&&['youtube','spotify','soundcloud','twitch','article','external'].includes(x.provider)):[]}catch{}
+ let items=[];try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');items=Array.isArray(raw)?raw.filter(x=>{if(!x||typeof x.title!=='string'||typeof x.url!=='string'||x.url.length>2048||!['youtube','spotify','soundcloud','twitch','article','external'].includes(x.provider))return false;try{const u=new URL(x.url);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password}catch{return false}}):[]}catch{}
  const q=$('media-library-search').value.trim().toLowerCase(),type=$('media-library-type').value;
  const matches=items.filter(x=>x.provider!=='article'&&x.provider!=='external'&&(type==='all'||x.provider===type)&&(!q||[x.title,x.url,x.provider].join(' ').toLowerCase().includes(q))).slice(0,30);
  if(!matches.length){const empty=document.createElement('p');empty.className='note';empty.textContent='No saved media matches. Save a supported player link to see it here.';root.append(empty);return}
