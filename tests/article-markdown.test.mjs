@@ -36,6 +36,17 @@ test("browser article renderer supports safe Markdown blocks and inline formatti
   assert.doesNotMatch(rendered.body, /href="javascript:/);
 });
 
+test("browser article renderer rejects malformed HTTPS Markdown links", () => {
+  const rendered = window.NX_articleImages(
+    "Read [bad port](https://images.example.test:invalid/path) and " +
+    "[malformed host](https://[broken/path)."
+  );
+  assert.doesNotMatch(rendered.body, /<a href="https:\/\/images\.example\.test:invalid/);
+  assert.doesNotMatch(rendered.body, /<a href="https:\/\/\[broken/);
+  assert.match(rendered.body, /\[bad port\]\(https:\/\/images\.example\.test:invalid\/path\)/);
+  assert.match(rendered.body, /\[malformed host\]\(https:\/\/\[broken\/path\)/);
+});
+
 test("browser article renderer rejects malformed image hosts and ports", () => {
   const rendered = window.NX_articleImages(
     "![Malformed host](https://[broken/path.jpg)\n\n" +
