@@ -143,5 +143,41 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn('width=0 height=700', page)
 
 
+
+    def test_renders_safe_markdown_blocks_and_inline_formatting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                "## A useful section\n\n"
+                "A **bold point**, an *emphasis*, and \x60safe_code\x60.\n\n"
+                "- First item\n- Second item with **detail**\n\n"
+                "1. Step one\n2. Step two\n\n"
+                "> A quoted observation.\n\n"
+                "Read [the source](https://example.test/reference).\n\n"
+                "<script>alert(1)</script> [bad](javascript:alert(1))"
+            )
+            (data / "20.json").write_text(json.dumps({
+                "article": {"id": 20, "kind": "Guide", "title": "Markdown rendering",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 20}], "https://example.test/marimoblog")
+            page = (site / "articles" / "20" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("<h2>A useful section</h2>", page)
+            self.assertIn("<strong>bold point</strong>", page)
+            self.assertIn("<em>emphasis</em>", page)
+            self.assertIn("<code>safe_code</code>", page)
+            self.assertIn("<ul><li>First item</li><li>Second item with <strong>detail</strong></li></ul>", page)
+            self.assertIn("<ol><li>Step one</li><li>Step two</li></ol>", page)
+            self.assertIn("<blockquote><p>A quoted observation.</p></blockquote>", page)
+            self.assertIn('href="https://example.test/reference"', page)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+            self.assertNotIn("<script>alert(1)</script>", page)
+            self.assertIn("[bad](javascript:alert(1))", page)
+            self.assertNotIn('href="javascript:', page)
+
+
 if __name__ == "__main__":
     unittest.main()
