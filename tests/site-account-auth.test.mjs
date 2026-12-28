@@ -154,3 +154,15 @@ test('password reset page script parses and keeps guest reading independent', ()
   assert.doesNotThrow(()=>new Script(inline.at(-1)));
   assert.ok(page.includes('You can keep browsing without signing in.'));
 });
+
+test('reader accounts support editable display name, email and password', () => {
+  assert.ok(page.includes('id="profileForm"'));
+  assert.ok(page.includes("client.auth.updateUser(update)"));
+  assert.ok(page.includes("client.auth.updateUser({password})"));
+  assert.ok(page.includes("user.user_metadata?.display_name"));
+});
+
+test('passwordless sign-in uses the existing confirmation callback and does not create accounts', () => {
+  assert.ok(page.includes("client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:false}})"));
+  assert.ok(page.includes('id="accountMagicLink"'));
+});
