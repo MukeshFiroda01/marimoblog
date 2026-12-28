@@ -78,6 +78,9 @@ Before deploying, add a Worker secret named `ANALYTICS_HASH_SECRET` containing a
 
 For an existing public D1 database, apply worker/page-analytics-migration.sql once before deploying the analytics-enabled Worker. It is additive and repeatable. It creates the page_views table and indexes; it does not change article, comment, poll or community data. A fresh database receives the table from worker/schema.sql.
 
+PUBLIC AFFILIATE AND SPONSOR OFFERS
+For an existing public D1 database, apply worker/monetization-offers-migration.sql before deploying the offer-enabled Worker. The Studio private D1 uses its separate cloudflare-private/monetization-workspace-migration.sql; never mix these migrations. Offers are published from the authenticated private Studio through the signed Worker bridge. Public click events store offer ID, placement, route, optional content ID and timestamp only; they do not store visitor identity or raw IP. The Studio BRIDGE_SECRET and public STUDIO_BRIDGE_SECRET must already match.
+
 The public site records only a fixed route category, an optional numeric article/anime ID, the external referrer hostname (not the full referrer URL), and a timestamp. It does not store raw IP addresses, full URLs, query strings or cookies for pageview analytics. A month-rotating HMAC-SHA-256 pseudonym of the Cloudflare network address is stored, keyed with ANALYTICS_HASH_SECRET; this can merge multiple readers behind the same network and is not a precise person count. Pageview records older than 90 days are eligible for cleanup. The endpoint is rate-limited.
 
 Studio analytics reports aggregate views and top routes/referrers. Do not treat network hashes as unique people or as an advertising billing metric.
