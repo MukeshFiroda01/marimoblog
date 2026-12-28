@@ -8,6 +8,7 @@ on:
       - 'tests/site-comments.test.mjs'
       - 'tests/site-account-auth.test.mjs'
       - 'site/index.html'
+      - 'site/config.js'
       - 'site/nx-shim.js'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
