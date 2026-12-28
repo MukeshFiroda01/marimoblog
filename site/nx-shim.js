@@ -51,8 +51,10 @@ async function worker(p,o){
 }
 const artData=()=>jc('data/articles.json'),aFile=id=>jc('data/a/'+id+'.json');
 const mine=id=>lsget('nx:mine'+id,86400)||[];
-async function comments(id,fresh,force,limit=30,before=0){ // static fallback; live pages use the Worker cursor for stable newest-first pagination
-  if(fresh&&API){
+async function comments(id,fresh,force,limit=30,before=0){ // static first page avoids a Worker read on every article view; older pages use stable Worker cursors
+  let st=[],staticOk=true;
+  try{st=(await aFile(id)).comments||[]}catch(e){staticOk=false}
+  if(fresh&&API&&(force||before||mine(id).length||!staticOk)){
     const c=live[id];if(!before&&!force&&c&&Date.now()-c.t<20000&&c.d.length<=limit)return c.d;
     try{
       const qs=new URLSearchParams({limit:String(limit)});
@@ -62,7 +64,6 @@ async function comments(id,fresh,force,limit=30,before=0){ // static fallback; l
       return d;
     }catch(e){}
   }
-  let st=[];try{st=(await aFile(id)).comments||[]}catch(e){}
   const all=[...mine(id).filter(c=>!st.some(x=>x.name===c.name&&x.text===c.text)),...st];
   return before?all.filter(x=>Number(x.id)<before).slice(0,limit):all.slice(0,limit);
 }
