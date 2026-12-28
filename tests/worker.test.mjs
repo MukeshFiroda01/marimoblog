@@ -828,6 +828,7 @@ test('anime and manga reviews are public, account-owned, editable and independen
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);assert.equal(data.my_review.rating,7);assert.equal(data.my_review.spoiler,true);
   });
+  [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(status,200);assert.equal(data.my_review,null);
   const other={id:'reviewer-two',user_metadata:{display_name:'Second Reader'}};
   await withQuizAuth(other,async()=>{
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',rating:9,review:'Also good.'},quizAuth);assert.equal(status,200);
