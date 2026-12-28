@@ -58,6 +58,12 @@ async function publicPollHistory(env) {
   const enriched=await pollsWithOptions(env,rows);
   return enriched.map(p=>({...p,status:p.status==='archived'?'archived':'closed'}));
 }
+async function publicAwards(env) {
+  const t=now();
+  const rows=(await env.DB.prepare(`SELECT * FROM polls WHERE category LIKE 'Community Choice · %' OR category LIKE 'Critics'' Choice · %' ORDER BY starts_at DESC,id DESC LIMIT 60`).all()).results;
+  const enriched=await pollsWithOptions(env,rows);
+  return enriched.map(p=>({...p,status:p.status==='archived'?'archived':(p.status==='closed'||p.ends_at<=t?'closed':(p.starts_at>t?'scheduled':'active'))}));
+}
 function validImageUrl(value){const s=String(value||'').trim();if(!s)return false;try{const u=new URL(s);return u.protocol==='https:'&&s.length<=2048}catch{return false}}
 function validPollData(d){
   const title=String(d.title||'').trim().slice(0,120),category=String(d.category||'').trim().slice(0,80);
@@ -267,6 +273,7 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
     if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
     if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));
+    if(p==='/api/awards'&&M==='GET')return R(await publicAwards(env),200,'public, max-age=30, s-maxage=60');
     if(p==='/api/poll/vote'&&M==='POST'){
       const d=await body(req,LIM.vote);if(d===null)return R({detail:'too big'},413);
       const pollId=intOrNull(d.poll_id),optionId=intOrNull(d.option_id);

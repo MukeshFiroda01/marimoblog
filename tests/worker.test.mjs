@@ -358,3 +358,26 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+
+test('public awards endpoint returns scheduled, active and archived Community Choice categories with nominees',async()=>{
+  const x=make(),now=nowS();
+  const ids=[];
+  for(const [title,category,start,end,status] of [
+    ['Best Animation','Community Choice · Best Animation',now-10,now+3600,'active'],
+    ['Best Story','Community Choice · Best Story',now+3600,now+7200,'scheduled'],
+    ['Best Character','Community Choice · Best Character',now-7200,now-3600,'closed'],
+    ['Regular poll','Monthly community poll',now-10,now+3600,'active']
+  ]){
+    const id=x.db.prepare('INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').run(title,category,start,end,status,now,now).lastInsertRowid;
+    ids.push(id);
+    for(const label of ['Nominee A','Nominee B'])x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,?)').run(id,label,image(label),label==='Nominee A'?4:2);
+  }
+  const [status,data]=await x.call('GET','/api/awards');
+  assert.equal(status,200);
+  assert.equal(data.length,3);
+  assert.deepEqual(data.map(p=>p.status).sort(),['active','closed','scheduled']);
+  assert.ok(data.every(p=>p.options.length===2));
+  assert.ok(data.every(p=>p.category.startsWith('Community Choice ·')));
+  assert.equal(data.find(p=>p.id===ids[0]).options[0].votes,4);
+});
