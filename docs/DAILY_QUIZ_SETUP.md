@@ -33,6 +33,21 @@ Do not run this migration until the code PR has been reviewed and explicitly app
 - Weekly leaderboard totals the last seven IST day keys. All-time leaderboard uses accumulated XP.
 - Leaderboard participation defaults to off. Users explicitly opt in and can opt out at any time.
 
+## XP ranks and achievements
+
+The quiz hub derives a lightweight rank from existing XP; no extra database columns or libraries are required:
+
+| Rank | Lifetime XP |
+|---|---:|
+| Rookie | 0 |
+| Scout | 500 |
+| Ace | 1,500 |
+| Elite | 3,000 |
+| Legend | 6,000 |
+| Mythic | 10,000 |
+
+The profile also shows milestone badges for the first completed Daily 5, 3/7/30-day best streaks, a perfect five-question day, and 5,000 lifetime XP. These are calculated from the existing quiz profile and today's saved session. The "Perfect five" badge reflects today's result, not an unrecorded historical achievement.
+
 ## Authentication
 
 The Worker validates each ranked request against the existing Supabase Auth `/auth/v1/user` endpoint using the existing public publishable key. No service-role key is used. The browser sends its current Supabase access token in the Authorization header; the Worker never stores the token.
