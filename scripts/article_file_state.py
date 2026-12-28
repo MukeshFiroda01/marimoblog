@@ -47,3 +47,14 @@ def prune_stale_article_files(output_dir, article_ids):
             os.remove(path)
             removed.append(filename)
     return removed
+
+
+def should_preserve_publication(export_data, missing_article_files):
+    """Keep the last good crawlable pages when export failed and the cache is incomplete."""
+    if not missing_article_files:
+        return False
+    authoritative = isinstance(export_data, dict) and (
+        export_data.get("unchanged") is True
+        or isinstance(export_data.get("articles"), list)
+    )
+    return not authoritative
