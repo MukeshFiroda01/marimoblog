@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#14161a">
+  <title>MarimoBlog staging</title>
+  <style>
+    :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#14161a;color:#f2efe9}
+    body{min-height:100vh;display:grid;place-items:center;margin:0;padding:24px;box-sizing:border-box}
+    main{max-width:560px;padding:28px;border:1px solid #38433d;border-radius:14px;background:#1b1e23}
+    h1{margin-top:0;color:#9bc9ad}p{line-height:1.6;color:#c5cbc7}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>MarimoBlog staging</h1>
+    <p>Opening the staging frontend. This browser tab will use the staging API until you explicitly switch back to production.</p>
+    <p>If redirection does not happen, enable JavaScript and reload this page.</p>
+  </main>
+  <script>
+    (() => {
+      const destination = new URL("./", window.location.href);
+      destination.searchParams.set("mb_env", "staging");
+      window.location.replace(destination.toString());
+    })();
+  </script>
+</body>
+</html>
