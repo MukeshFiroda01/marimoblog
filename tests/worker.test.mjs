@@ -513,3 +513,23 @@ test('missed IST days break the displayed active streak without erasing the best
     assert.equal(board[0].current_streak,0);
   });
 });
+
+
+test('practice mode filters by anime category and difficulty while preserving random five-question rounds',async()=>{
+  const x=make();
+  const insert=x.db.prepare('INSERT INTO quiz_questions(prompt,options_json,answer_index,explanation,category,difficulty,is_published,created_at,updated_at) VALUES(?,?,?,?,?,?,1,?,?)');
+  for(let i=0;i<5;i++)insert.run('Filter test question number '+i,JSON.stringify(['Correct '+i,'Wrong A','Wrong B','Wrong C']),0,'A test explanation.','Filter Test Anime','hard',nowS(),nowS());
+  for(let i=0;i<4;i++)insert.run('Small category question number '+i,JSON.stringify(['Correct '+i,'Wrong A','Wrong B','Wrong C']),0,'A test explanation.','Small Test Anime','easy',nowS(),nowS());
+  const [categoryStatus,categories]=await x.call('GET','/api/quiz/categories');
+  assert.equal(categoryStatus,200);
+  assert.ok(categories.some(c=>c.category==='Filter Test Anime'&&c.questions===5));
+  const [filteredStatus,filtered]=await x.call('GET','/api/quiz/practice?category=Filter%20Test%20Anime&difficulty=hard');
+  assert.equal(filteredStatus,200);
+  assert.equal(filtered.questions.length,5);
+  assert.ok(filtered.questions.every(q=>q.category==='Filter Test Anime'&&q.difficulty==='hard'));
+  const [tooSmallStatus,tooSmall]=await x.call('GET','/api/quiz/practice?category=Small%20Test%20Anime');
+  assert.equal(tooSmallStatus,422);
+  assert.match(tooSmall.detail,/at least five/);
+  const [invalidStatus]=await x.call('GET','/api/quiz/practice?difficulty=nightmare');
+  assert.equal(invalidStatus,400);
+});
