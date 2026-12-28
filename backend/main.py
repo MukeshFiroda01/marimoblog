@@ -716,11 +716,23 @@ try:
 except Exception:
     pass
 
-_TIT, _LC, _NT = {}, {}, {}
+_TIT, _LC, _NT = OrderedDict(), OrderedDict(), OrderedDict()
 TIT_Q = "query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){id title{romaji english} synonyms}}}"
 
+def _cache_get(cache, key):
+    value = cache.get(key)
+    if value is not None:
+        cache.move_to_end(key)
+    return value
+
+def _cache_put(cache, key, value, limit):
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > limit:
+        cache.popitem(last=False)
+
 async def _titles(ids):
-    need = [i for i in ids if i not in _TIT or time.time() - _TIT[i][0] > 43200]
+    need = [i for i in ids if _cache_get(_TIT, i) is None or time.time() - _TIT[i][0] > 43200]
     if need:
         try:
             for m in (await gql(TIT_Q, {"ids": need}))["Page"]["media"]:
@@ -731,10 +743,10 @@ async def _titles(ids):
                         k = " " + _norm(v) + " "
                         if len(k) >= 7 and k not in ks:
                             ks.append(k)
-                _TIT[m["id"]] = (time.time(), ks)
+                _cache_put(_TIT, m["id"], (time.time(), ks), 600)
         except Exception:
             pass
-    return {i: _TIT[i][1] for i in ids if i in _TIT and _TIT[i][1]}
+    return {i: _cache_get(_TIT, i)[1] for i in ids if _cache_get(_TIT, i) and _TIT[i][1]}
 
 def _query(kind, source, q, tit, page, per):
     c = _dbi()
@@ -754,7 +766,10 @@ def _query(kind, source, q, tit, page, per):
             return total, [(r, []) for r in rows]
         hits = []
         for r in c.execute(sql + " LIMIT 3000", args).fetchall():
-            text = _NT.get(r["id"]) or _NT.setdefault(r["id"], " " + _norm(r["title"] + " " + r["excerpt"]) + " ")
+            text = _cache_get(_NT, r["id"])
+            if text is None:
+                text = " " + _norm(r["title"] + " " + r["excerpt"]) + " "
+                _cache_put(_NT, r["id"], text, 3000)
             m = [i for i, ts in tit.items() if any(t in text for t in ts)]
             if m:
                 hits.append((r, m))
@@ -848,7 +863,7 @@ LNK_Q = "query($id:Int){Media(id:$id){siteUrl idMal title{romaji english} extern
 
 @app.get("/api/links/{mid}")
 async def nx_links(mid: int):
-    hit = _LC.get(mid)
+    hit = _cache_get(_LC, mid)
     if hit and time.time() - hit[0] < 86400:
         return hit[1]
     m = (await gql(LNK_Q, {"id": mid}))["Media"]
@@ -862,9 +877,7 @@ async def nx_links(mid: int):
     for e in m.get("externalLinks") or []:
         if _ok(e.get("url")):
             out.append({"label": {"Twitter": "X / Twitter"}.get(e["site"], e["site"]), "url": e["url"], "kind": (e.get("type") or "INFO").lower()})
-    if len(_LC) > 500:
-        _LC.clear()
-    _LC[mid] = (time.time(), out)
+    _cache_put(_LC, mid, (time.time(), out), 500)
     return out
 
 @app.get("/")
