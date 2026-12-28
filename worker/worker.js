@@ -72,8 +72,10 @@ function validPollData(d){
 const bumpRev=async env=>{try{await env.DB.prepare('UPDATE site_rev SET n=n+1 WHERE id=1').run()}catch(e){console.error('site_rev bump failed (run the public D1 migration):',e&&e.message)}};
 async function fingerprint(env){
   const base="(select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll_options)||'.'||(select count(*) from comments)";
-  try{return(await env.DB.prepare("select "+base+"||'.'||coalesce((select n from site_rev where id=1),0) fp").first()).fp}
-  catch(e){return(await env.DB.prepare("select "+base+" fp").first()).fp} // site_rev missing: migration not applied yet
+  const active="coalesce((select id from polls where starts_at<=? and ends_at>? and status NOT IN ('draft','closed','archived') order by starts_at desc,id desc limit 1),0)";
+  const t=now();
+  try{return(await env.DB.prepare("select "+base+"||'.'||coalesce((select n from site_rev where id=1),0)||'.'||"+active+" fp").bind(t,t).first()).fp}
+  catch(e){return(await env.DB.prepare("select "+base+"||'.'||"+active+" fp").bind(t,t).first()).fp} // site_rev missing: migration not applied yet
 }
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
 const enc=new TextEncoder();
