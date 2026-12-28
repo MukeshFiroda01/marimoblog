@@ -185,7 +185,7 @@ class PublicationRendererTests(unittest.TestCase):
             data = site / "data" / "a"
             data.mkdir(parents=True)
             body = (
-                "![Malformed host](https://[broken/path.jpg)\\n\\n"
+                "![Malformed host](https://[broken/path.jpg)\n\n"
                 "![Invalid port](https://images.example.test:invalid/bad.jpg)"
             )
             (data / "22.json").write_text(json.dumps({
