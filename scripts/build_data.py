@@ -154,11 +154,16 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if ex_data and not ex_data.get("unchanged"):
-    # A successful full export is authoritative even when it contains zero
-    # articles. Remove stale detail snapshots without touching unrelated files.
+if ex_data and (not ex_data.get("unchanged") or not force_full_export):
+    # A full export or a verified unchanged fingerprint is authoritative.
+    # The latter also cleans orphaned snapshots left by earlier builder versions.
     from article_export import prune_stale_article_files
-    prune_stale_article_files(os.path.join(OUT, "a"), art_files)
+    current_files = art_files if not ex_data.get("unchanged") else {
+        "a/%s.json" % article["id"]: None
+        for article in lst
+        if isinstance(article, dict) and article.get("id") is not None
+    }
+    prune_stale_article_files(os.path.join(OUT, "a"), current_files)
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
