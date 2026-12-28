@@ -517,7 +517,7 @@ async function pgAccount(){
  $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
  if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
  };
- const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);
+ const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);status.textContent=data.session?'Signed in.':'You are browsing as a guest.';
  if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
  }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
 }
