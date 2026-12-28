@@ -6,10 +6,20 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from render_publication import render_publication
+from render_publication import render_publication, _inline_markdown
 
 
 class PublicationRendererTests(unittest.TestCase):
+    def test_inline_markdown_rejects_malformed_https_ports(self):
+        rendered = _inline_markdown(
+            "[bad port](https://images.example.test:invalid/path) "
+            "[valid link](https://example.test/path)"
+        )
+        self.assertNotIn('<a href="https://images.example.test:invalid/path"', rendered)
+        self.assertIn("[bad port](https://images.example.test:invalid/path)", rendered)
+        self.assertIn('<a href="https://example.test/path"', rendered)
+        self.assertIn('rel="noopener noreferrer"', rendered)
+
     def test_renders_safe_article_html_and_includes_it_in_sitemap(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = pathlib.Path(tmp) / "site"
