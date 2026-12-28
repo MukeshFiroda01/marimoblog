@@ -48,7 +48,7 @@ test("blocked browser storage fails closed to production", () => {
 
 test("staging entry page redirects to site root with explicit staging opt-in", () => {
   const html = fs.readFileSync(new URL("../site/staging.html", import.meta.url), "utf8");
-  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script, "staging redirect script exists");
   let redirected = "";
   const window = {
