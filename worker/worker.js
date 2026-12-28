@@ -508,18 +508,66 @@ export default{async fetch(req,env,ctx){
     if(p.startsWith('/api/readers/')&&M==='GET'){
       const target=decodeURIComponent(p.slice('/api/readers/'.length));
       if(!target||target.length>80||target.includes('/'))return R({detail:'valid reader id required'},400);
+      const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
+      if(viewer&&await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(viewer.id,target,target,viewer.id).first())return R({detail:'reader profile not found'},404);
       const profile=await env.DB.prepare('SELECT display_name,avatar_character_name,avatar_character_url FROM quiz_profiles WHERE user_id=?').bind(target).first();
       if(!profile)return R({detail:'reader profile not found'},404);
       const counts=await env.DB.prepare('SELECT (SELECT count(*) FROM reader_follows WHERE following_id=?) followers,(SELECT count(*) FROM reader_follows WHERE follower_id=?) following').bind(target,target).first();
-      return R({user_id:target,...profile,followers:Number(counts.followers||0),following:Number(counts.following||0)},200,'public, max-age=30, s-maxage=60');
+      return R({user_id:target,...profile,followers:Number(counts.followers||0),following:Number(counts.following||0)},200,'private, no-store');
+    }
+    if(p==='/api/blocks'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view blocked readers'},401);
+      const rows=(await env.DB.prepare('SELECT b.blocked_id user_id,p.display_name,b.created_at FROM reader_blocks b LEFT JOIN quiz_profiles p ON p.user_id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC,b.blocked_id LIMIT 500').bind(user.id).all()).results;
+      return R(rows.map(x=>({...x,created_at:Number(x.created_at)})),200,'private, no-store');
+    }
+    if(p==='/api/blocks'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to block readers'},401);
+      if(await hit(env,req,'reader_block_write',10,3600))return R({detail:'too many block changes; try again later'},429);
+      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
+      const target=String(d.target_user_id||'').trim();
+      if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
+      const exists=await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first();
+      if(!exists)return R({detail:'reader profile not found'},404);
+      await env.DB.prepare('INSERT OR IGNORE INTO reader_blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)').bind(user.id,target,now()).run();
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM reader_follows WHERE follower_id=? AND following_id=?').bind(user.id,target),
+        env.DB.prepare('DELETE FROM reader_follows WHERE follower_id=? AND following_id=?').bind(target,user.id)
+      ]);
+      return R({ok:true,blocked:true});
+    }
+    if(p==='/api/blocks'&&M==='DELETE'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to manage blocked readers'},401);
+      if(await hit(env,req,'reader_block_write',10,3600))return R({detail:'too many block changes; try again later'},429);
+      const target=String(u.searchParams.get('target_user_id')||'').trim();
+      if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
+      const result=await env.DB.prepare('DELETE FROM reader_blocks WHERE blocker_id=? AND blocked_id=?').bind(user.id,target).run();
+      return R({ok:true,blocked:false,removed:Number(result.meta.changes||0)});
+    }
+    if(p==='/api/reports'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report content'},401);
+      if(await hit(env,req,'reader_report_write',5,3600))return R({detail:'report limit reached; try again later'},429);
+      const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);
+      const contentType=String(d.content_type||'').toUpperCase(),target=String(d.target_user_id||'').trim(),mediaType=String(d.media_type||'').toUpperCase(),mediaId=Number(d.media_id),reason=String(d.reason||'OTHER').toUpperCase(),details=typeof d.details==='string'?d.details.trim():'';
+      const reasons=new Set(['SPAM','HARASSMENT','HATE','SEXUAL_CONTENT','VIOLENCE','MISINFORMATION','OTHER']);
+      if(!['PROFILE','REVIEW'].includes(contentType)||!target||target.length>80||target===user.id||!reasons.has(reason)||details.length>1000)return R({detail:'invalid report fields'},400);
+      if(contentType==='PROFILE'){
+        if(d.media_type!==undefined||d.media_id!==undefined)return R({detail:'profile reports do not accept media fields'},400);
+        if(!await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first())return R({detail:'reported content not found'},404);
+      }else{
+        if(!['ANIME','MANGA'].includes(mediaType)||!Number.isSafeInteger(mediaId)||mediaId<1||mediaId>2147483647)return R({detail:'review reports require valid media_type and media_id'},400);
+        const review=await env.DB.prepare('SELECT user_id FROM reader_reviews WHERE user_id=? AND media_type=? AND media_id=?').bind(target,mediaType,mediaId).first();
+        if(!review)return R({detail:'reported content not found'},404);
+      }
+      await env.DB.prepare('INSERT OR IGNORE INTO reader_content_reports(reporter_id,target_user_id,content_type,media_type,media_id,reason,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(user.id,target,contentType,contentType==='REVIEW'?mediaType:null,contentType==='REVIEW'?mediaId:null,reason,details,'OPEN',now()).run();
+      return R({ok:true,received:true});
     }
     if(p==='/api/follows/status'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view follow status'},401);
       const ids=String(u.searchParams.get('user_ids')||'').split(',').map(x=>x.trim()).filter(Boolean);
       if(!ids.length||ids.length>50||ids.some(x=>x.length>80||x===user.id))return R({detail:'provide 1–50 valid reader ids'},400);
       const marks=ids.map(()=>'?').join(',');
-      const rows=(await env.DB.prepare('SELECT following_id FROM reader_follows WHERE follower_id=? AND following_id IN ('+marks+')').bind(user.id,...ids).all()).results;
-      return R({following_user_ids:rows.map(x=>x.following_id)});
+      const rows=(await env.DB.prepare('SELECT f.following_id FROM reader_follows f WHERE f.follower_id=? AND f.following_id IN ('+marks+') AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=f.following_id) OR (b.blocker_id=f.following_id AND b.blocked_id=?))').bind(user.id,...ids,user.id,user.id).all()).results;
+      return R({following_user_ids:rows.map(x=>x.following_id)},200,'private, no-store');
     }
     if(p==='/api/follows/counts'&&M==='GET'){
       const target=String(u.searchParams.get('user_id')||'').trim();
@@ -532,8 +580,12 @@ export default{async fetch(req,env,ctx){
       const before=Number(u.searchParams.get('before')||0),beforeUser=String(u.searchParams.get('before_user_id')||''),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
       if(!target||target.length>80||!Number.isSafeInteger(before)||before<0)return R({detail:'valid user_id and cursor required'},400);
       const column=direction==='followers'?'following_id':'follower_id',other=direction==='followers'?'follower_id':'following_id';
-      const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<? OR (f.created_at=? AND f.${other}>?)) ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(target,before,before,before,beforeUser,limit).all()).results;
-      return R(rows.map(x=>({...x,created_at:Number(x.created_at)})));
+      const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
+      if(viewer&&await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(viewer.id,target,target,viewer.id).first())return R({detail:'reader profile not found'},404);
+      const visibility=viewer?` AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=f.${other}) OR (b.blocker_id=f.${other} AND b.blocked_id=?))`:'';
+      const args=[target,before,before,before,beforeUser];if(viewer)args.push(viewer.id,viewer.id);args.push(limit);
+      const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<? OR (f.created_at=? AND f.${other}>?))${visibility} ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(...args).all()).results;
+      return R(rows.map(x=>({...x,created_at:Number(x.created_at)})),200,viewer?'private, no-store':'public, max-age=30, s-maxage=60');
     }
     if(p==='/api/follows'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to follow readers'},401);
@@ -544,6 +596,7 @@ export default{async fetch(req,env,ctx){
       await ensureQuizProfile(env,user);
       const exists=await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first();
       if(!exists)return R({detail:'reader profile not found'},404);
+      if(await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(user.id,target,target,user.id).first())return R({detail:'reader profile not found'},404);
       await env.DB.prepare('INSERT OR IGNORE INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').bind(user.id,target,now()).run();
       return R({ok:true,following:true});
     }
@@ -558,9 +611,12 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/reviews'&&M==='GET'){
       const type=String(u.searchParams.get('type')||'').toUpperCase(),mediaId=Number(u.searchParams.get('media_id'));
       if(!['ANIME','MANGA'].includes(type)||!Number.isSafeInteger(mediaId)||mediaId<1||mediaId>2147483647)return R({detail:'valid type and media_id required'},400);
-      const summary=await env.DB.prepare('SELECT count(*) review_count,round(avg(rating),2) average_rating FROM reader_reviews WHERE media_type=? AND media_id=?').bind(type,mediaId).first();
-      const rows=(await env.DB.prepare('SELECT r.user_id,r.rating,r.review,r.spoiler,r.created_at,r.updated_at,p.display_name,p.avatar_character_name,p.avatar_character_url FROM reader_reviews r LEFT JOIN quiz_profiles p ON p.user_id=r.user_id WHERE r.media_type=? AND r.media_id=? ORDER BY r.updated_at DESC,r.user_id LIMIT 50').bind(type,mediaId).all()).results;
-      return R({review_count:Number(summary.review_count||0),average_rating:summary.average_rating===null?null:Number(summary.average_rating),reviews:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))});
+      const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
+      const visibility=viewer?' AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))':'';
+      const binds=viewer?[type,mediaId,viewer.id,viewer.id]:[type,mediaId];
+      const summary=await env.DB.prepare('SELECT count(*) review_count,round(avg(r.rating),2) average_rating FROM reader_reviews r WHERE r.media_type=? AND r.media_id=?'+visibility).bind(...binds).first();
+      const rows=(await env.DB.prepare('SELECT r.user_id,r.rating,r.review,r.spoiler,r.created_at,r.updated_at,p.display_name,p.avatar_character_name,p.avatar_character_url FROM reader_reviews r LEFT JOIN quiz_profiles p ON p.user_id=r.user_id WHERE r.media_type=? AND r.media_id=?'+visibility+' ORDER BY r.updated_at DESC,r.user_id LIMIT 50').bind(...binds).all()).results;
+      return R({review_count:Number(summary.review_count||0),average_rating:summary.average_rating===null?null:Number(summary.average_rating),reviews:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))},200,viewer?'private, no-store':'public, max-age=30, s-maxage=60');
     }
     if(p==='/api/reviews'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to publish a review'},401);
