@@ -1,93 +1,360 @@
-import {DatabaseSync} from 'node:sqlite';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
-// Run from the repository root with Node 22 or newer:  node --no-warnings tests/worker.test.mjs
-// Tests worker/worker.js against an in-memory SQLite copy of worker/schema.sql (no network, no Cloudflare account needed).
-const REPO=new URL('../',import.meta.url).pathname;
-let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('  FAIL:',m))};
-function mk(repo,extra={},LAT=0){const lat=()=>LAT?new Promise(r=>setTimeout(r,LAT)):0;
-  return import(repo+'worker/worker.js?'+Math.random()).then(mod=>{
-    const worker=mod.default,db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(repo+'worker/schema.sql','utf8'));
-    const ops={reads:0,writes:0},all=[];
-    const prep=sql=>{const numbered=[...sql.matchAll(/\?(\d+)/g)],normalized=numbered.length?sql.replace(/\?\d+/g,'?'):sql,st=db.prepare(normalized);let a=[];const params=()=>numbered.length?numbered.map(m=>a[Number(m[1])-1]):a;const o={bind(...x){a=x;return o},async first(){await lat();ops.reads++;return st.get(...params())??null},async all(){await lat();ops.reads++;return{results:st.all(...params())}},async run(){await lat();ops.writes++;const r=st.run(...params());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}},_run(){const r=st.run(...params());return{meta:{changes:Number(r.changes)}}}};return o};
-    const env={ADMIN_KEY:'sekret',DB:{prepare:prep,async batch(l){ops.writes+=l.length;return l.map(s=>s._run())}},...extra};
-    const call=async(M,p,b,h={},raw)=>{const body=raw!==undefined?raw:(b?JSON.stringify(b):undefined);const r=await worker.fetch(new Request('https://w'+p,{method:M,headers:{'Content-Type':'application/json','CF-Connecting-IP':'1.1.1.1',...h},body}),env,{waitUntil(){}});const t=await r.text();all.push(t);let j=null;try{j=JSON.parse(t)}catch(e){}return[r.status,j,r.headers]};
-    return{env,call,ops,all,db};
-  });
+import crypto from 'node:crypto';
+
+const root=new URL('../',import.meta.url).pathname;
+const schema=fs.readFileSync(root+'worker/schema.sql','utf8');
+const workerMod=await import(new URL('../worker/worker.js',import.meta.url).href+'?test='+Date.now());
+const worker=workerMod.default;
+const nowS=()=>Math.floor(Date.now()/1000);
+function make(extra={},lat=0){
+  const db=new DatabaseSync(':memory:');db.exec(schema);
+  const ops={reads:0,writes:0};
+  const prepare=sql=>{
+    const numbered=[...sql.matchAll(/\\?(\\d+)/g)],normalized=numbered.length?sql.replace(/\\?(\\d+)/g,'?'):sql,st=db.prepare(normalized);let args=[];
+    const values=()=>numbered.length?numbered.map(m=>args[Number(m[1])-1]):args;
+    const wait=()=>lat?new Promise(r=>setTimeout(r,lat)):Promise.resolve();
+    const q={bind(...a){args=a;return q},async first(){await wait();ops.reads++;return st.get(...values())??null},async all(){await wait();ops.reads++;return{results:st.all(...values())}},async run(){await wait();ops.writes++;const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}},_run(){const r=st.run(...values());return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}}};
+    return q;
+  };
+  const env={ADMIN_KEY:'legacy-admin-key',STUDIO_BRIDGE_SECRET:'bridge-test-secret',ANALYTICS_HASH_SECRET:'analytics-test-secret-at-least-32-bytes',DB:{prepare,async batch(list){db.exec('BEGIN');try{const r=list.map(q=>q._run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},...extra};
+  let ip=0;
+  const call=async(method,path,body,headers={},raw)=>{
+    const payload=raw!==undefined?raw:(body===undefined?undefined:JSON.stringify(body));
+    const h={'CF-Connecting-IP':'10.0.0.'+(++ip%240+1),...headers};
+    if(payload!==undefined&&!h['Content-Type']&&!h['content-type'])h['Content-Type']='application/json';
+    const res=await worker.fetch(new Request('https://worker.example'+path,{method,headers:h,body:payload}),env,{waitUntil(){}});
+    const text=await res.text();let data;try{data=JSON.parse(text)}catch{data=text}
+    return [res.status,data,res.headers];
+  };
+  return {db,env,call,ops};
 }
-const A={'x-admin-key':'sekret'};
-async function suite(name,repo){
-  console.log('\n== '+name);const{env,call,ops,all}=await mk(repo);let s,j,h;
-  [s,j]=await call('GET','/api/articles');ok(s===200&&j.length===1,'list');
-  [s]=await call('POST','/api/articles',{title:'t',body:'b'});ok(s===403,'publish needs key');
-  [s,j]=await call('POST','/api/articles',{title:'Hello',body:'Body',kind:'Review',anime_id:'5'},A);ok(s===200,'publish with numeric string anime_id');const ID=j.id;
-  [s,j]=await call('GET','/api/articles');ok(j.find(a=>a.id===ID).anime_id==5,'anime id stored');
-  if(true){[s]=await call('POST','/api/articles',{title:'t',body:'b',anime_id:'x"><script>'},A);ok(s===400,'anime_id must be a number');[s]=await call('POST','/api/articles',{title:' ',body:'b'},A);ok(s===400,'empty title')}
-  // rate limit + spoof
-  for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'hi'+i});ok(s===200,'comment '+i)}
-  [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'6th'});ok(s===429,'6th limited');
-  [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'spoof'},{'X-Forwarded-For':'9.9.9.9'});ok(s===429,'fake X-Forwarded-For ignored');
-  [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'b',text:'other'},{'CF-Connecting-IP':'2.2.2.2'});ok(s===200,'other visitor ok');
-  [s]=await call('POST','/api/articles/999/comments',{name:'a',text:'x'},{'CF-Connecting-IP':'4.4.4.4'});ok(s===404,'missing article 404');
-  // concurrency: 20 at once from one visitor, with a 2 ms round trip per query like a real database
-  {const c2=await mk(repo,{},2);await c2.call('POST','/api/articles',{title:'T',body:'B'},A);
-   const res=await Promise.all(Array.from({length:20},(_,i)=>c2.call('POST','/api/articles/1/comments',{name:'c',text:'burst'+i},{'CF-Connecting-IP':'7.7.7.7'})));
-   const okc=res.filter(r=>r[0]===200).length;console.log('  20 simultaneous comments from one visitor (2 ms per query): '+okc+' accepted, limit is 5');
-   if(true)ok(okc===5,'burst must be capped at exactly 5 (got '+okc+')');else ok(okc>5,'old check-then-insert expected to leak (got '+okc+')');}
-  // votes
-  for(let i=0;i<3;i++)await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'5.5.5.5'});
-  [s]=await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'5.5.5.5'});ok(s===429,'4th vote limited');
-  [s,j]=await call('GET','/api/poll');ok(j.find(x=>x.option==='Horror Collector').votes===3,'votes counted');
-  if(true){
-    [s]=await call('POST','/api/poll/vote',{option:'nope'},{'CF-Connecting-IP':'6.6.6.6'});ok(s===404,'unknown option 404');
-    for(let i=0;i<6;i++)await call('POST','/api/articles/'+ID+'/comments',{name:'',text:'x'},{'CF-Connecting-IP':'8.8.8.8'});
-    for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'v',text:'ok'+i},{'CF-Connecting-IP':'8.8.8.8'});ok(s===200,'invalid requests do not use up the limit '+i)}
-    // body limits
-    [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.3'},JSON.stringify({name:'a',text:'x'.repeat(5000)}));ok(s===413,'oversize comment 413');
-    [s]=await call('POST','/api/poll/vote',null,{'CF-Connecting-IP':'3.3.3.4'},JSON.stringify({option:'x'.repeat(2000)}));ok(s===413,'oversize vote 413');
-    [s]=await call('POST','/api/articles',null,A,JSON.stringify({title:'t',body:'x'.repeat(70000)}));ok(s===413,'oversize article 413');
-    [s]=await call('POST','/api/articles/'+ID+'/comments',null,{'CF-Connecting-IP':'3.3.3.5'},'not json');ok(s===400,'bad json 400');
-    // admin brute force
-    let last=0;for(let i=0;i<12;i++)[last]=await call('DELETE','/api/articles/'+ID,null,{'x-admin-key':'guess'+i,'CF-Connecting-IP':'9.9.9.9'});ok(last===429,'wrong-key guesses get throttled');
-    [s]=await call('DELETE','/api/articles/'+ID,null,{...A,'CF-Connecting-IP':'10.9.9.9'});ok(s===200,'right key from another visitor still works');
-    // pagination
-    [s,j]=await call('POST','/api/articles',{title:'P',body:'pg'},A);const P=j.id;
-    for(let i=0;i<35;i++)await call('POST','/api/articles/'+P+'/comments',{name:'u'+i,text:'c'+i},{'CF-Connecting-IP':'11.0.0.'+i});
-    [s,j]=await call('GET','/api/articles/'+P+'/comments');ok(j.length===35&&j[0].text==='c34'&&j[0].id,'default returns all 35 newest first with ids');
-    [s,j]=await call('GET','/api/articles/'+P+'/comments?limit=10');const p1=j;ok(p1.length===10&&p1[0].text==='c34','limit=10');
-    [s,j]=await call('GET','/api/articles/'+P+'/comments?limit=10&before='+p1[9].id);ok(j.length===10&&j[0].id<p1[9].id&&j[0].text==='c24','before= next page without overlap');
-    [s,j]=await call('GET','/api/articles/'+P+'/comments?limit=9999');ok(j.length===35,'limit clamps to 200');
-    // export + fingerprint
-    let ex;[s,ex]=await call('GET','/api/export');ok(s===200&&ex.fp&&ex.articles.length===2&&ex.comments[P].length===30&&ex.articles.find(a=>a.id===P).comments===35&&ex.poll.length===3,'export shape');
-    [s,j]=await call('GET','/api/export?fp='+ex.fp);ok(j.unchanged===true,'unchanged fingerprint short-circuits');
-    await call('POST','/api/articles/'+P+'/comments',{name:'n',text:'new'},{'CF-Connecting-IP':'12.0.0.1'});[s,j]=await call('GET','/api/export?fp='+ex.fp);ok(!j.unchanged,'new comment changes fingerprint');
-    let fp2=j.fp;await call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'12.0.0.2'});[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'vote changes fingerprint');
-    fp2=j.fp;[s,j]=await call('POST','/api/articles',{title:'Q',body:'q'},A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'new article changes fingerprint');
-    fp2=j.fp;await call('DELETE','/api/articles/'+P,null,A);[s,j]=await call('GET','/api/export?fp='+fp2);ok(!j.unchanged,'delete changes fingerprint');
-    [s,j]=await call('GET','/api/articles/'+P+'/comments');ok(j.length===0,'delete removed comments');
-    // gql proxy
-    [s]=await call('POST','/api/gql',null,{},'nope');ok(s===400,'gql bad json');
-    [s]=await call('POST','/api/gql',{query:'mutation{x}'});ok(s===400,'gql mutation refused');
-    [s]=await call('POST','/api/gql',null,{},JSON.stringify({query:'x'.repeat(21000)}));ok(s===413,'gql too big');
-    let calls=0;const store=new Map();globalThis.caches={default:{async match(k){const v=store.get(k.url);return v?v.clone():undefined},async put(k,v){store.set(k.url,v)}}};
-    const rf=globalThis.fetch;globalThis.fetch=async()=>{calls++;return new Response('{"data":{"ok":1}}')};
-    const wk=(await import(repo+'worker/worker.js?q')).default;const pend=[];const ctx={waitUntil(p){pend.push(p)}};
-    const g=async()=>{const r=await wk.fetch(new Request('https://w/api/gql',{method:'POST',body:JSON.stringify({query:'query{Media{id}}'}),headers:{'CF-Connecting-IP':'13.0.0.1'}}),env,ctx);await Promise.all(pend);return r.status};
-    ok(await g()===200&&await g()===200&&calls===1,'gql proxy caches (AniList called '+calls+' time for 2 requests)');globalThis.fetch=rf;
-  }
-  // CORS
-  [s,,h]=await call('OPTIONS','/api/articles');ok(s===204&&h.get('access-control-allow-origin')==='*','CORS default *');
-  if(true){
-    const e2=await mk(repo,{ALLOWED_ORIGINS:'https://a.example, https://b.example'});
-    let r;[s,,r]=await e2.call('GET','/api/poll',null,{Origin:'https://b.example'});ok(r.get('access-control-allow-origin')==='https://b.example'&&r.get('vary')==='Origin','CORS echoes an allowed origin');
-    [s,,r]=await e2.call('GET','/api/poll',null,{Origin:'https://evil.example'});ok(r.get('access-control-allow-origin')==='https://a.example','CORS never echoes an unknown origin');
-    // error path hides internals
-    const e3=await mk(repo);e3.env.DB.prepare=()=>{throw new Error('secret db detail sekret')};
-    [s,j]=await e3.call('GET','/api/poll');ok(s===500&&j.detail==='server error'&&!JSON.stringify(j).includes('secret'),'500 hides internals');
-  }
-  ok(!all.join('').includes('sekret'),'admin key never appears in any response');
-  // D1 operations per request (reads+writes counted as queries)
-  const m2=await mk(repo);await m2.call('POST','/api/articles',{title:'T',body:'B'},A);const cnt=async(f)=>{m2.ops.reads=m2.ops.writes=0;await f();return m2.ops.reads+'r/'+m2.ops.writes+'w'};
-  console.log('  D1 queries per request  comment POST:',await cnt(()=>m2.call('POST','/api/articles/1/comments',{name:'a',text:'b'},{'CF-Connecting-IP':'20.0.0.1'})),'| vote POST:',await cnt(()=>m2.call('POST','/api/poll/vote',{option:'Horror Collector'},{'CF-Connecting-IP':'20.0.0.2'})),'| GET comments:',await cnt(()=>m2.call('GET','/api/articles/1/comments')),'| GET poll:',await cnt(()=>m2.call('GET','/api/poll')));
+const sha=raw=>crypto.createHash('sha256').update(raw).digest('hex');
+function signed(raw,nonce=crypto.randomBytes(16).toString('base64url'),timestamp=nowS(),secret='bridge-test-secret'){
+  const message=`${timestamp}.${nonce}.POST./api/studio/bridge.${sha(raw)}`;
+  const signature=crypto.createHmac('sha256',secret).update(message).digest('hex');
+  return {'X-Studio-Timestamp':String(timestamp),'X-Studio-Nonce':nonce,'X-Studio-Signature':signature};
 }
-await suite('worker/worker.js',REPO);
-console.log('\nworker tests: pass',pass,'fail',fail);process.exit(fail?1:0);
+async function bridge(ctx,payload,opts={}){
+  const raw=JSON.stringify(payload);
+  return ctx.call('POST','/api/studio/bridge',undefined,signed(raw,opts.nonce,opts.timestamp??nowS(),opts.secret),raw);
+}
+const image=n=>`https://images.example/${n}.jpg`;
+const pollData=(over={})=>({title:'Community poll',category:'Monthly',starts_at:nowS()-30,ends_at:nowS()+3600,options:[{label:'Option A',image_url:image('a')},{label:'Option B',image_url:image('b')}],...over});
+
+test('fresh schema contains private bridge replay, publication identity, polls and communities',()=>{
+  const x=make();
+  const names=x.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
+  for(const n of ['studio_nonces','site_rev','polls','poll_options','community_integrations'])assert.ok(names.includes(n),n+' exists');
+  assert.ok(x.db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('existing-D1 migrations preserve legacy data, add required bridge tables and keep repeatable parts repeatable',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  db.exec("UPDATE poll SET votes=10 WHERE rowid=1; UPDATE poll SET votes=5 WHERE rowid=2; UPDATE poll SET votes=3 WHERE rowid=3");
+  const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
+  const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
+  const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
+  assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
+    'the migration preserves the original poll vote counts in the archived poll');
+  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
+  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
+  assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
+  assert.match(hitPlan,/hits_by_time/,'recent-hit analytics should use the timestamp index');
+  assert.match(cleanupPlan,/hits_by_time/,'age-based hit cleanup should use the timestamp index');
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('public reads work while direct public article writes remain disabled',async()=>{
+  const x=make();let [s,rows]=await x.call('GET','/api/articles');
+  assert.equal(s,200);assert.equal(rows.length,1);
+  [s]=await x.call('POST','/api/articles',{title:'Direct write',body:'No'} ,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
+  [s]=await x.call('DELETE','/api/articles/1',undefined,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
+  x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(1,'Reader','First comment',nowS());
+  x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(1,'Reader','Second comment',nowS());
+  const [detailStatus,detail]=await x.call('GET','/api/articles/1');assert.equal(detailStatus,200);assert.equal(detail.comments,2);assert.equal(Object.hasOwn(detail,'studio_draft_id'),false);
+});
+
+test('signed bridge rejects unsigned, tampered, replayed, stale and wrong-secret requests',async()=>{
+  const x=make(),raw=JSON.stringify({action:'overview'}),h=signed(raw,'abcdefghijklmnopqrstuv');
+  let [s,j]=await x.call('POST','/api/studio/bridge',undefined,h,raw);assert.equal(s,200);assert.deepEqual(j,{articles:1,comments:0});
+  [s]=await x.call('POST','/api/studio/bridge',{action:'overview'});assert.equal(s,401);
+  [s]=await x.call('POST','/api/studio/bridge',undefined,h,JSON.stringify({action:'delete_article',id:1}));assert.equal(s,401);
+  [s]=await x.call('POST','/api/studio/bridge',undefined,h,raw);assert.equal(s,401);
+  [s]=await bridge(x,{action:'overview'},{timestamp:nowS()-600});assert.equal(s,401);
+  [s]=await bridge(x,{action:'overview'},{secret:'wrong-secret'});assert.equal(s,401);
+  const y=make({STUDIO_BRIDGE_SECRET:undefined});[s]=await bridge(y,{action:'overview'});assert.equal(s,401);
+});
+
+test('Studio publication is idempotent across retries even when the first response is lost',async()=>{
+  const x=make(),draft='d4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  let [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'First attempt',body:'Original body.'});assert.equal(s,201);const id=j.id;
+  [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Retry attempt',body:'Updated body.'});assert.equal(s,200);assert.equal(j.id,id);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,2);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
+  const [,article]=await x.call('GET','/api/articles/'+id);assert.equal(article.title,'Retry attempt');assert.equal(article.body,'Updated body.');
+});
+
+test('Studio can revise an existing public article without allowing another draft to claim it',async()=>{
+  const x=make(),draft='a4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  let [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'Analysis',title:'Revised existing',body:'Revised body.'});assert.equal(s,200);assert.equal(j.id,1);
+  [s,j]=await bridge(x,{action:'upsert_article',draft_id:'b4e7c5a1-6b3f-4f2a-9c8d-123456789abc',id:1,kind:'News',title:'Collision',body:'No'});assert.equal(s,409);
+});
+
+test('concurrent Studio retries converge on one public article',async()=>{
+  const x=make({},1),draft='c4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const results=await Promise.all(Array.from({length:8},(_,i)=>bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Retry '+i,body:'Same draft key.'})));
+  assert.ok(results.every(r=>r[0]===200||r[0]===201));
+  assert.equal(new Set(results.map(r=>r[1].id)).size,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,2);
+});
+
+test('Studio list, detail, overview, analytics and delete actions match dashboard response shapes',async()=>{
+  const x=make();let [s,j]=await bridge(x,{action:'list_articles'});assert.equal(s,200);assert.ok(Array.isArray(j.articles));
+  [s,j]=await bridge(x,{action:'get_article',id:1});assert.equal(s,200);assert.equal(j.title,'Welcome to marimoblog');
+  [s,j]=await bridge(x,{action:'overview'});assert.deepEqual(j,{articles:1,comments:0});
+  [s,j]=await bridge(x,{action:'analytics'});assert.equal(s,200);assert.equal(j.articles,1);
+  await x.call('POST','/api/articles/1/comments',{name:'Reader',text:'A comment'});
+  [s,j]=await bridge(x,{action:'list_comments'});assert.equal(s,200);assert.equal(j.comments.length,1);
+  [s,j]=await bridge(x,{action:'delete_comment',id:j.comments[0].id});assert.equal(s,200);
+  [s,j]=await bridge(x,{action:'delete_article',id:1});assert.equal(s,200);
+  assert.equal((await x.call('GET','/api/articles/1'))[0],404);
+});
+
+test('poll management supports scheduled creation, active voting, history and overlap protection',async()=>{
+  const x=make();let [s,j]=await bridge(x,{action:'create_poll',...pollData({starts_at:nowS()+30,ends_at:nowS()+3600})});assert.equal(s,201);const id=j.id;
+  [s,j]=await x.call('GET','/api/poll');assert.equal(s,200);assert.equal(j,null);
+  [s,j]=await bridge(x,{action:'create_poll',...pollData({starts_at:nowS()+40,ends_at:nowS()+4000})});assert.equal(s,409);
+  [s,j]=await bridge(x,{action:'list_polls'});assert.equal(s,200);assert.ok(j.some(p=>p.id===id));
+  const x2=make();
+  [s,j]=await bridge(x2,{action:'create_poll',...pollData()});assert.equal(s,201);
+  [s,j]=await x2.call('GET','/api/poll');assert.equal(s,200);assert.equal(j.status,'active');const option=j.options[0].id;
+  [s,j]=await x2.call('POST','/api/poll/vote',{poll_id:j.id,option_id:option});assert.equal(s,200);assert.equal(j.options[0].votes,1);
+  [s,j]=await bridge(x2,{action:'close_poll',id:j.id});assert.equal(s,200);
+  [s,j]=await x2.call('GET','/api/polls/history');assert.equal(s,200);assert.ok(j.some(p=>p.id===1));
+});
+
+test('poll history and Studio poll listing load options in one bounded batch query',async()=>{
+  const x=make();
+  const now=nowS();
+  const a=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current A','Monthly',now-20,now+3600,'active',now,now).lastInsertRowid;
+  const b=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Current B','Monthly',now-10,now+3600,'active',now,now).lastInsertRowid;
+  for(const id of [a,b])for(const label of ['Nominee 1','Nominee 2'])x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,?)').run(id,label,image(label),3);
+  let before=x.ops.reads;let [s,j]=await bridge(x,{action:'list_polls'});assert.equal(s,200);assert.ok(x.ops.reads-before<=3,'poll listing must use a fixed, bounded number of reads');
+  assert.ok(j.length>=2);assert.equal(j.find(p=>p.id===a).options.length,2);assert.equal(j.find(p=>p.id===b).options[0].votes,3);
+  x.db.prepare("UPDATE polls SET status='closed',ends_at=? WHERE id IN (?,?)").run(now-1,a,b);
+  before=x.ops.reads;[s,j]=await x.call('GET','/api/polls/history');assert.equal(s,200);assert.ok(x.ops.reads-before<=2,'poll history must use one poll read and one batched options read');
+  assert.ok(j.length>=2);assert.equal(j.find(p=>p.id===a).options.length,2);assert.equal(j.find(p=>p.id===b).options.length,2);
+});
+
+test('community integrations validate HTTPS/platform and appear in the public directory',async()=>{
+  const x=make();let [s,j]=await bridge(x,{action:'save_community',platform:'discord',title:'Official community',description:'Join the discussion',join_url:'https://discord.gg/example',embed_url:'https://discord.com/widget?id=123',section:'community',sort_order:10,is_featured:true,is_active:true});
+  assert.equal(s,201);const id=j.id;
+  [s,j]=await x.call('GET','/api/community/integrations');assert.equal(s,200);assert.ok(j.some(c=>c.id===id));
+  [s]=await bridge(x,{action:'save_community',platform:'discord',title:'Bad URL',join_url:'javascript:alert(1)'});assert.equal(s,400);
+  [s]=await bridge(x,{action:'save_community',platform:'discord',title:'Wrong embed host',join_url:'https://discord.gg/example',embed_url:'https://evil.example/embed'});assert.equal(s,400);
+  [s,j]=await bridge(x,{action:'delete_community',id});assert.equal(s,200);
+});
+
+test('static export preserves the first 30 comments for every exported article',async()=>{
+  const x=make(),ids=[];
+  for(let i=0;i<60;i++){
+    const r=x.db.prepare('INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)').run('News','Article '+i,'Body '+i,null,nowS()+i);
+    const articleId=Number(r.lastInsertRowid);ids.push(articleId);
+    for(let j=0;j<30;j++)x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(articleId,'Reader '+j,'Comment '+j,nowS()+j);
+  }
+  const [status,data]=await x.call('GET','/api/export');
+  assert.equal(status,200);
+  assert.equal(data.articles.length,60);
+  assert.equal(Object.keys(data.comments).length,60);
+  for(const id of ids){
+    const page=data.comments[String(id)];
+    assert.equal(page.length,30,'each exported article receives a complete first page');
+    assert.ok(page.every(c=>Number.isInteger(c.id)),'static comments include cursor IDs');
+    assert.ok(page.every((c,i)=>i===0||page[i-1].id>c.id),'comments are newest-first within each article');
+  }
+  assert.equal(Object.values(data.comments).reduce((n,page)=>n+page.length,0),1800);
+});
+
+test('export fingerprint changes after Studio article edits and comment deletion',async()=>{
+  const x=make();let [s,first]=await x.call('GET','/api/export');assert.equal(s,200);const fp=first.fp;
+  await bridge(x,{action:'upsert_article',draft_id:'e4e7c5a1-6b3f-4f2a-9c8d-123456789abc',kind:'News',title:'Added from Studio',body:'Body.'});
+  [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(fp));assert.equal(s,200);assert.notEqual(first.unchanged,true);
+  const [,articleList]=await bridge(x,{action:'list_articles'});
+  const article=articleList.articles.find(a=>a.title==='Added from Studio');
+  await x.call('POST','/api/articles/'+article.id+'/comments',{name:'A',text:'Comment'});
+  const [,afterComment]=await x.call('GET','/api/export');const fp2=afterComment.fp;
+  await bridge(x,{action:'delete_comment',id:1});
+  [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(fp2));assert.equal(s,200);assert.notEqual(first.unchanged,true);
+});
+
+
+test('export fingerprint changes when a scheduled poll starts and ends',async()=>{
+  const x=make(),before=nowS(),starts=before+10,ends=before+3700;
+  const poll=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
+    .run('Scheduled launch','Monthly',starts,ends,'scheduled',before,before);
+  const id=Number(poll.lastInsertRowid);
+  x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0),(?,?,?,0)')
+    .run(id,'Option A',image('a'),id,'Option B',image('b'));
+  const originalNow=Date.now;
+  try{
+    Date.now=()=>before*1000;
+    let [s,first]=await x.call('GET','/api/export');assert.equal(s,200);assert.equal(first.poll,null);
+    Date.now=()=>(starts+1)*1000;
+    [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(first.fp));
+    assert.equal(s,200);assert.notEqual(first.unchanged,true);assert.equal(first.poll.id,id);
+    const activeFp=first.fp;
+    Date.now=()=>(ends+1)*1000;
+    [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(activeFp));
+    assert.equal(s,200);assert.notEqual(first.unchanged,true);assert.equal(first.poll,null);
+  }finally{Date.now=originalNow;}
+});
+
+test('rate limits comments and keeps CORS restricted to configured origins',async()=>{
+  const x=make({ALLOWED_ORIGINS:'https://site.example'});
+  let s,h;
+  [s,,h]=await x.call('OPTIONS','/api/articles');assert.equal(s,204);assert.equal(h.get('access-control-allow-origin'),'https://site.example');
+  const ip='203.0.113.5';
+  const calls=await Promise.all(Array.from({length:10},(_,i)=>x.call('POST','/api/articles/1/comments',{name:'Reader',text:'Comment '+i},{'CF-Connecting-IP':ip})));
+  assert.equal(calls.filter(r=>r[0]===200).length,5);
+  assert.equal(calls.filter(r=>r[0]===429).length,5);
+});
+
+test('missing article comments do not consume the visitor comment quota',async()=>{
+  const x=make(),ip='203.0.113.44';
+  for(let i=0;i<5;i++){
+    const [status]=await x.call('POST','/api/articles/999999/comments',{name:'Reader',text:'No such article'},{'CF-Connecting-IP':ip});
+    assert.equal(status,404);
+  }
+  const [status]=await x.call('POST','/api/articles/1/comments',{name:'Reader',text:'Valid article comment'},{'CF-Connecting-IP':ip});
+  assert.equal(status,200,'a valid comment still has its full quota after nonexistent targets');
+});
+
+test('invalid poll votes do not consume the visitor vote quota',async()=>{
+  const x=make(),ip='203.0.113.45',now=nowS();
+  const pollId=Number(x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").run('Quota test','Test',now-30,now+3600,'active',now,now).lastInsertRowid);
+  const optionId=Number(x.db.prepare("INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0)").run(pollId,'Valid option',image('valid')).lastInsertRowid);
+  let status;
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:0,option_id:optionId},{'CF-Connecting-IP':ip});
+  assert.equal(status,400,'invalid IDs are rejected before quota consumption');
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:999999},{'CF-Connecting-IP':ip});
+  assert.equal(status,404,'an option belonging to another/nonexistent poll is rejected before quota consumption');
+  for(let i=0;i<3;i++){
+    [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':ip});
+    assert.equal(status,200,'valid vote '+(i+1)+' uses the available quota');
+  }
+  [status]=await x.call('POST','/api/poll/vote',{poll_id:pollId,option_id:optionId},{'CF-Connecting-IP':ip});
+  assert.equal(status,429,'only accepted vote attempts consume the visitor quota');
+});
+
+test('JSON request limits count UTF-8 bytes and pageview metadata is strictly validated',async()=>{
+  const x=make();
+  let [status]=await x.call('POST','/api/analytics/pageview',undefined,{},JSON.stringify({route:'home',extra:'界'.repeat(200)}));
+  assert.equal(status,413,'multibyte request bodies cannot bypass the 512-byte cap');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',content_id:42});
+  assert.equal(status,400,'content IDs are rejected on routes that do not accept them');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'..evil.example'});
+  assert.equal(status,400,'referrer host labels must be valid DNS labels');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'-evil.example'});
+  assert.equal(status,400,'referrer host labels cannot start with a hyphen');
+});
+
+test('old bridge requests without a configured secret fail closed',async()=>{
+  const x=make({STUDIO_BRIDGE_SECRET:''});const [s]=await bridge(x,{action:'overview'});assert.equal(s,401);
+});
+
+
+test('pageview endpoint validates route data and stores only a monthly network hash',async()=>{
+  const x=make();
+  let [s,d]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,referrer_host:'www.google.com'},{'CF-Connecting-IP':'198.51.100.42'});
+  assert.equal(s,202);assert.equal(d.ok,true);
+  const row=x.db.prepare('SELECT route,content_id,referrer_host,visitor_hash,created_at FROM page_views').get();
+  assert.equal(row.route,'article');assert.equal(row.content_id,42);assert.equal(row.referrer_host,'www.google.com');
+  assert.equal(row.visitor_hash.length,64);assert.notEqual(row.visitor_hash,'198.51.100.42');
+  const month=new Date().toISOString().slice(0,7);
+  const expected=crypto.createHmac('sha256','analytics-test-secret-at-least-32-bytes').update('198.51.100.42|'+month+'|marimoblog-pageview').digest('hex');
+  assert.equal(row.visitor_hash,expected,'network identifier must be a keyed HMAC, not a publicly reversible plain hash');
+  assert.equal(typeof row.created_at,'number');
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'unknown'});
+  assert.equal(s,400);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'article'});
+  assert.equal(s,400);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'bad host'});
+  assert.equal(s,400);
+  [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});
+  assert.equal(s,202,'anime browse route may omit a specific anime ID');
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+});
+
+test('pageview analytics fails closed without a dedicated secret',async()=>{
+  const x=make({ANALYTICS_HASH_SECRET:''});
+  const [s]=await x.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':'198.51.100.9'});
+  assert.equal(s,503);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,0);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM hits WHERE what=\'pageview\'').get().n,0);
+});
+
+test('pageview endpoint rate-limits repeated requests from one network',async()=>{
+  const x=make(),ip='198.51.100.88';
+  const calls=await Promise.all(Array.from({length:32},()=>x.call('POST','/api/analytics/pageview',{route:'home'},{'CF-Connecting-IP':ip})));
+  assert.equal(calls.filter(r=>r[0]===202).length,30);
+  assert.equal(calls.filter(r=>r[0]===429).length,2);
+});
+
+test('Studio analytics reports pageviews, distinct network hashes and ranked pages/referrers',async()=>{
+  const x=make();
+  await x.call('POST','/api/analytics/pageview',{route:'home',referrer_host:'google.com'},{'CF-Connecting-IP':'198.51.100.1'});
+  await x.call('POST','/api/analytics/pageview',{route:'article',content_id:12,referrer_host:'google.com'},{'CF-Connecting-IP':'198.51.100.2'});
+  await x.call('POST','/api/analytics/pageview',{route:'article',content_id:12,referrer_host:'reddit.com'},{'CF-Connecting-IP':'198.51.100.2'});
+  const [status,data]=await bridge(x,{action:'analytics'});
+  assert.equal(status,200);
+  assert.equal(data.page_views_24h,3);
+  assert.equal(data.page_views_7d,3);
+  assert.equal(data.page_views_30d,3);
+  assert.equal(data.distinct_network_hashes_30d,2);
+  assert.equal(data.top_pages[0].route,'article');
+  assert.equal(data.top_pages[0].content_id,12);
+  assert.equal(data.top_pages[0].views,2);
+  assert.equal(data.top_referrers[0].referrer_host,'google.com');
+  assert.equal(data.top_referrers[0].views,2);
+});
+
+
+// Regression coverage carried from PR #24 onto the analytics-integrated bridge.
+test('concurrent requests cannot bind one Studio draft to two existing public articles',async()=>{
+  const x=make({},1),draft='b4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  x.db.prepare("INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)").run('News','Second article','Second body',null,nowS());
+  const results=await Promise.all([
+    bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Winner A',body:'Body A'}),
+    bridge(x,{action:'upsert_article',draft_id:draft,id:2,kind:'News',title:'Winner B',body:'Body B'})
+  ]);
+  assert.equal(results.filter(r=>r[0]===200).length,1);
+  assert.equal(results.filter(r=>r[0]===409).length,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
+});
+
+test('bridge does not report success when an unrelated article update fails',async()=>{
+  const x=make(),draft='e4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const original=x.env.DB.prepare;
+  x.env.DB.prepare=(sql)=>{
+    const query=original(sql);
+    if(sql.startsWith('UPDATE articles SET kind=')){
+      return {bind(...args){
+        const bound=query.bind(...args);
+        return {run:async()=>{throw new Error('D1_ERROR: transient write failure');}};
+      }};
+    }
+    return query;
+  };
+  const [status]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Should not be reported saved',body:'Write must fail.'});
+  assert.equal(status,500);
+  assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
+});

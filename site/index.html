@@ -4,6 +4,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📰%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://s4.anilist.co">
 <title>marimoblog — Anime, analysed</title>
+<meta name="description" content="Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#14161a"><script>if(location.hash.slice(2))document.documentElement.classList.add('deep')</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"></noscript>
 <style>
 :root{--bg:#14161a;--alt:#1b1e23;--card:#1e2126;--fg:#f2efe9;--dim:#9aa2ac;--faint:#656d78;--accent:#6fa892;--soft:rgba(111,168,146,.14);--amber:#d1a25e;--line:rgba(242,239,233,.1);--r:10px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -146,7 +147,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -242,6 +243,14 @@ const poster=(m,sub)=>`<a class="poster" href="#/anime/${m.id}"><i>${im(m.coverI
 const card=(a,n)=>`<a class="card" href="#/article/${a.id}">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
 const talk=async m=>(await Promise.all(m.articles.map(a=>api('/articles/'+a.id+'/comments').then(c=>c.length,()=>0)))).reduce((a,b)=>a+b,0);
 const home=$('#home'),V=$('#view');let loaded=false;
+const DEFAULT_PAGE_TITLE='marimoblog — Anime, analysed';
+const DEFAULT_PAGE_DESCRIPTION='Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.';
+function setPageMeta(title=DEFAULT_PAGE_TITLE,description=DEFAULT_PAGE_DESCRIPTION){
+  document.title=title===DEFAULT_PAGE_TITLE?DEFAULT_PAGE_TITLE:`${String(title).slice(0,180)} — marimoblog`;
+  const meta=document.querySelector('meta[name="description"]');
+  if(meta)meta.content=String(description||DEFAULT_PAGE_DESCRIPTION).replace(/\s+/g,' ').trim().slice(0,200);
+}
+
 
 /* home */
 function discovery(m,n){
@@ -325,24 +334,36 @@ async function pgArticles(){
 }
 async function pgArticle(id){
   wait();
+  const here=()=>location.hash==='#/article/'+id;
   try{
     const a=await api('/articles/'+id);
+    if(!here())return;
+    const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
+    setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div></div>`;
-    const here=()=>location.hash==='#/article/'+id;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});
-    const load=async force=>{$('#cl').innerHTML=(await api('/articles/'+id+'/comments?live=1'+(force?'&force=1':''))).map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('')};
+    const load=async(force,before=0)=>{
+      const qs=new URLSearchParams({live:'1',limit:'30'});if(force)qs.set('force','1');if(before)qs.set('before',String(before));
+      const rows=await api('/articles/'+id+'/comments?'+qs.toString());
+      const status=$('#cs');if(status)status.textContent='';
+      const html=rows.map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('');
+      if(before)$('#cl').insertAdjacentHTML('beforeend',html);else $('#cl').innerHTML=html;
+      const more=$('#cmore'),total=Number(a.comments)||0;more.hidden=rows.length<30||(total>0&&total<=rows.length);more.disabled=false;more.dataset.before=rows.length&&rows[rows.length-1].id?String(rows[rows.length-1].id):'';
+      if(!more.dataset.before)more.hidden=true;
+    };
     $('#cb').onclick=async()=>{
       const x=$('#ct').value.trim(),b=$('#cb'),st=$('#cs');if(!x||b.disabled)return;b.disabled=true;st.textContent='Posting…';
-      try{await api('/articles/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#cn').value||'Anonymous',text:x})});$('#ct').value='';st.textContent='Posted ✓';await load()}
+      try{await api('/articles/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#cn').value||'Anonymous',text:x})});a.comments=(Number(a.comments)||0)+1;$('#ct').value='';st.textContent='Posted ✓';await load()}
       catch(e){st.textContent=/429/.test(e.message)?'Slow down: please wait a minute before posting again.':'Could not post your comment. Please try again.'}
       finally{b.disabled=false}
     };
     $('#cr').onclick=async()=>{const b=$('#cr');b.disabled=true;try{await load(true)}catch(e){}finally{b.disabled=false}};
+    $('#cmore').onclick=async()=>{const b=$('#cmore'),cursor=Number(b.dataset.before);if(!cursor||b.disabled)return;b.disabled=true;try{await load(false,cursor)}catch(e){$('#cs').textContent='Could not load older comments. Please try again.';b.disabled=false}};
     load();
-  }catch(e){V.innerHTML='<p class="meta" style="margin-top:26px">Article not found.</p>'}
+  }catch(e){if(here())V.innerHTML='<p class="meta" style="margin-top:26px">Article not found.</p>'}
 }
 
 async function pgAnime(id){
@@ -458,14 +479,58 @@ async function pgSocial(){
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
+const QUIZ_QUESTIONS=[
+ {q:'Which village is Naruto Uzumaki originally from?',o:['Sunagakure','Konohagakure','Kirigakure','Iwagakure'],a:1,why:'Naruto is from Konohagakure, the Hidden Leaf Village.'},
+ {q:'What is Monkey D. Luffy trying to become?',o:['The strongest Marine','The Pirate King','The world’s greatest swordsman','The ruler of Wano'],a:1,why:'Luffy’s central ambition is to become the Pirate King.'},
+ {q:'Which breathing style does Tanjiro first learn under Sakonji Urokodaki?',o:['Flame Breathing','Thunder Breathing','Water Breathing','Wind Breathing'],a:2,why:'Urokodaki trains Tanjiro in Water Breathing.'},
+ {q:'In Spy × Family, what unusual ability does Anya have?',o:['She can read minds','She can stop time','She can see the future','She can control shadows'],a:0,why:'Anya is a telepath and can read other people’s thoughts.'},
+ {q:'What is the name of the notebook in Death Note?',o:['Life Book','Shinigami Scroll','Death Note','Judgement Ledger'],a:2,why:'The supernatural notebook is called the Death Note.'}
+];
+async function pgQuiz(){
+ let index=0,score=0,locked=false,answers=[];
+ const draw=()=>{
+  if(index>=QUIZ_QUESTIONS.length){
+   const pct=Math.round(score/QUIZ_QUESTIONS.length*100);
+   const rows=QUIZ_QUESTIONS.map((q,i)=>'<div style="padding:12px;border:1px solid var(--line);border-radius:9px"><b>'+(i+1)+'. '+esc(q.q)+'</b><p class="meta" style="margin-top:5px">Your answer: '+esc(q.o[answers[i]])+' · '+(answers[i]===q.a?'Correct':'Incorrect')+'</p><p class="meta">'+esc(q.why)+'</p></div>').join('');
+   V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Your result is calculated locally in this browser. No account or personal data is required.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><span class="tag">Quiz complete</span><h2 style="margin:12px 0 4px">Your score</h2><p class="meta">'+score+' of '+QUIZ_QUESTIONS.length+' correct</p></div><div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) '+pct+'%,var(--alt) 0);position:relative"><div style="width:86px;height:86px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:24px;font-weight:700">'+pct+'%</div></div></div><div style="height:9px;background:var(--alt);border-radius:99px;overflow:hidden;margin:22px 0"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p style="margin-bottom:18px">'+(pct===100?'Perfect run. You know your anime lore.':pct>=60?'Solid knowledge. A couple of details escaped you.':'Good warm-up. Time for another anime rewatch.')+'</p><div style="display:grid;gap:12px">'+rows+'</div><button class="nm" id="quizAgain" style="margin-top:20px">Try again</button></div>';
+   $('#quizAgain').onclick=()=>{index=0;score=0;answers=[];locked=false;draw()};return;
+  }
+  const q=QUIZ_QUESTIONS[index],pct=Math.round(index/QUIZ_QUESTIONS.length*100);
+  const opts=q.o.map((v,i)=>'<button type="button" data-answer="'+i+'" class="card" style="text-align:left;color:var(--fg);font:inherit;cursor:pointer;padding:14px;border-color:var(--line)"><span class="tag">'+String.fromCharCode(65+i)+'</span>'+esc(v)+'</button>').join('');
+  V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Five quick questions. Choose one answer for each; your score stays in this browser.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;justify-content:space-between;gap:10px"><span class="tag">Question '+(index+1)+' / '+QUIZ_QUESTIONS.length+'</span><span class="meta">'+score+' correct so far</span></div><div style="height:6px;background:var(--alt);border-radius:99px;margin:16px 0 24px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div><h2 style="font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg);margin:0 0 18px">'+esc(q.q)+'</h2><div id="quizOptions" style="display:grid;gap:10px">'+opts+'</div><p id="quizFeedback" class="meta" role="status" aria-live="polite" style="min-height:42px;margin-top:14px"></p><button id="quizNext" class="nm" disabled>Next question</button></div>';
+  $('#quizOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;const n=Number(b.dataset.answer);answers[index]=n;if(n===q.a)score++;$('#quizOptions').querySelectorAll('button').forEach((x,j)=>{x.disabled=true;x.style.borderColor=j===q.a?'var(--accent)':j===n?'var(--amber)':'var(--line)';x.style.background=j===q.a?'var(--soft)':'var(--card)'});$('#quizFeedback').textContent=(n===q.a?'Correct. ':'Not quite. ')+q.why;$('#quizNext').disabled=false});
+  $('#quizNext').onclick=()=>{index++;locked=false;draw()};
+ };draw();
+}
+let authClientPromise=null,authClient=null,authSubscription=null;
+function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>{if(window.supabase?.createClient)resolve(window.supabase);else{authClientPromise=null;reject(new Error('Authentication library did not initialize.'))}};s.onerror=()=>{authClientPromise=null;reject(new Error('Could not load the sign-in service.'))};document.head.appendChild(s)});return authClientPromise}
+async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
+async function pgAccount(){
+ const redirect=location.origin+location.pathname.replace(/\/?$/,'/')+'auth-callback.html';
+ V.innerHTML=hd(['YOUR ACCOUNT'],'Sign in to MarimoBlog','Optional account access. Reading articles, commenting and using your browser-local library remain available to guests.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
+ const panel=$('#accountPanel'),status=$('#accountStatus');
+ if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY){status.textContent='Guest mode is available. Account sign-in will appear after the authentication service is configured.';panel.innerHTML='<p class="meta">No sign-in provider is connected yet. Your local reading library and public-site features continue to work without an account.</p><p style="margin-top:16px"><a class="tag" href="#/">Continue as guest</a></p>';return}
+ try{const client=await getAuthClient();
+ const draw=session=>{if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';draw(null)}};return}
+ panel.innerHTML='<form id="accountForm" class="f"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><div class="bar"><button type="submit">Sign in</button><button type="button" class="nm" id="accountCreate">Create account</button></div></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
+ $('#accountForm').onsubmit=async e=>{e.preventDefault();const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;status.textContent='Signing in…';const {data,error}=await client.auth.signInWithPassword({email,password});if(error){status.textContent=error.message;return}status.textContent='Signed in successfully.';draw(data.session)};
+ $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
+ if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
+ };
+ const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);
+ if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
+ }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+}
+
 function route(){
+  setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
