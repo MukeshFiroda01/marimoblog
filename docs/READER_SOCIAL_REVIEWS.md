@@ -26,6 +26,15 @@ This change adds the first server-side foundation for reader-to-reader follows a
 
 The same numeric AniList ID may exist in both media types; the type is always part of the key. A reader can edit their review without creating duplicates. The public aggregate is calculated from the review rows, not client-submitted totals.
 
+### Blocks and reports
+- `GET /api/blocks` — authenticated list of the current reader's blocked accounts.
+- `POST /api/blocks` with `{ "target_user_id": "..." }` — block a reader; removes follow edges in both directions.
+- `DELETE /api/blocks?target_user_id=...` — unblock. Follows are deliberately not restored automatically.
+- `POST /api/reports` — authenticated private report intake for a profile or a specific anime/manga review. Supported reasons: spam, harassment, hate, sexual content, violence, misinformation, and other.
+- A reader can submit one report per profile or per review. Report intake is rate-limited; reports are stored privately with an open status and are never displayed publicly.
+- For authenticated readers, blocked accounts' profiles, reviews and follower/following list entries are hidden in either direction. Anonymous public browsing remains public by design.
+- Blocking does not automatically delete reviews or suspend an account. It only removes follow relationships and hides content from the two accounts when they are signed in.
+
 ## Privacy and abuse controls
 
 - Writing follows/reviews requires a valid Supabase Auth bearer token; user IDs are taken from the verified session, never from the request body.
@@ -36,13 +45,14 @@ The same numeric AniList ID may exist in both media types; the type is always pa
 - Anime and manga detail pages both provide the review form and public review list; Manga browse/detail data is loaded from AniList GraphQL.
 - Reviewer names link to public reader profiles with Follow/Unfollow controls and follower/following lists.
 - Combined ratings currently use the AniList score as a provisional prior with a visible effective weight of 10, then incorporate MarimoBlog's local mean and review count. This weight is not an external vote count and still requires calibration. AniList list popularity is never treated as a vote count.
-- Block/report tools, comment replies, reactions, notifications, and profile privacy settings remain follow-up work and should be designed before broad public rollout.
+- Reports currently have a private intake table but no moderator dashboard, automated review, appeals flow, or account suspension workflow. A designated moderator process must be established before broad public rollout.
+- Comment replies, reactions, notifications, and profile privacy settings remain follow-up work.
 
 ## Rollout
 
 1. Review and test this PR with the existing account/watchlist branch.
 2. Add the migration `worker/reader-social-reviews-migration.sql` to the public D1 database only after explicit approval.
 3. After review and explicit approval, deploy the Worker and then the anime/manga detail and reader-profile UI.
-4. Add moderation/block/report controls before opening public reviews to unrestricted use.
+4. Establish a private moderator workflow to triage `reader_content_reports`, including retention, access controls, response times and appeals, before broad public rollout.
 
 No migration, deployment, merge, or production data change has been performed by this PR.
