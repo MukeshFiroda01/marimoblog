@@ -45,3 +45,12 @@ test('manga GraphQL requests reuse the shared cached and in-flight AniList clien
   assert.match(site,/async function mangaGraphql\(query,variables,ttl=600\)/);
   assert.match(site,/window\.NX\.graphql\(query,variables,ttl\)/);
 });
+
+test('anime and manga search results ignore stale responses after newer input',()=>{
+  const animeBrowse=site.slice(site.indexOf('function pgBrowse()'),site.indexOf('async function pgTrending()'));
+  const mangaBrowse=site.slice(site.indexOf('async function pgMangaBrowse()'),site.indexOf('async function pgManga(id)'));
+  assert.match(animeBrowse,/searchRevision\+\+/);
+  assert.match(animeBrowse,/revision!==searchRevision/);
+  assert.match(mangaBrowse,/searchRevision\+\+/);
+  assert.match(mangaBrowse,/revision!==searchRevision/);
+});
