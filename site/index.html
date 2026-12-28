@@ -338,7 +338,7 @@ async function pgArticle(id){
       const rows=await api('/articles/'+id+'/comments?'+qs.toString());
       const html=rows.map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('');
       if(before)$('#cl').insertAdjacentHTML('beforeend',html);else $('#cl').innerHTML=html;
-      const more=$('#cmore');more.hidden=rows.length<30;more.disabled=false;more.dataset.before=rows.length&&rows[rows.length-1].id?String(rows[rows.length-1].id):'';
+      const more=$('#cmore'),total=Number(a.comments)||0;more.hidden=rows.length<30||(total>0&&total<=rows.length);more.disabled=false;more.dataset.before=rows.length&&rows[rows.length-1].id?String(rows[rows.length-1].id):'';
       if(!more.dataset.before)more.hidden=true;
     };
     $('#cb').onclick=async()=>{
