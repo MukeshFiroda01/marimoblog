@@ -27,9 +27,9 @@ css = (SITE / "legal.css").read_text(encoding="utf-8")
 if css.count("{") != css.count("}"):
     raise SystemExit("Legal stylesheet has unbalanced braces.")
 
-privacy = (SITE / "privacy.html").read_text(encoding="utf-8")
-for required in ("Supabase", "email-and-password", "monthly rotating HMAC",
-                 "raw IP addresses and full referrer URLs are not stored",
+privacy = (SITE / "privacy.html").read_text(encoding="utf-8").lower()
+for required in ("supabase", "email-and-password", "monthly rotating hmac",
+                 "raw ip addresses and full referrer urls are not stored",
                  "automatic retention period has not yet been configured"):
     if required not in privacy:
         raise SystemExit(f"Privacy notice is missing current data practice: {required}")
