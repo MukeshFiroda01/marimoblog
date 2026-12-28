@@ -31,7 +31,7 @@ The same numeric AniList ID may exist in both media types; the type is always pa
 - Public review reads do not expose email addresses, access tokens, or private watchlist notes.
 - Request bodies, text lengths, rating ranges, media types, cover hosts, and write rates are bounded.
 - Spoiler status is returned explicitly so the UI can hide spoiler-marked text until a reader chooses to reveal it.
-- The current API does not yet provide block/report tools, comment replies, reactions, notifications, profile privacy settings, or a browser UI. Those should be designed before broad public rollout.
+- The current release includes the review form and public review list on anime detail pages. Manga review endpoints are ready, but a manga detail/browse UI is not part of this PR. Block/report tools, comment replies, reactions, notifications, and profile privacy settings remain follow-up work and should be designed before broad public rollout.
 
 ## Rollout
 
