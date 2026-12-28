@@ -43,6 +43,73 @@ def _image_dimensions(image):
     return f' width="{width}" height="{height}"'
 
 
+def _inline_markdown(value):
+    """Render a small safe inline-Markdown subset; raw HTML is always escaped."""
+    from html import escape
+    from urllib.parse import urlsplit
+
+    source = str(value or "")
+    pattern = re.compile(
+        r"(\x60[^\x60]+\x60|\[[^\]]+\]\(https://[^\s)]+\)|\*\*.+?\*\*|(?<!\*)\*[^*\n]+\*(?!\*))"
+    )
+    output = []
+    cursor = 0
+    for match in pattern.finditer(source):
+        output.append(escape(source[cursor:match.start()]))
+        token = match.group(0)
+        if token.startswith("\x60"):
+            output.append("<code>" + escape(token[1:-1]) + "</code>")
+        elif token.startswith("["):
+            link = re.fullmatch(r"\[([^\]]+)\]\((https://[^\s)]+)\)", token)
+            if link:
+                label, target = link.groups()
+                try:
+                    parsed = urlsplit(target)
+                    safe = parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+                except ValueError:
+                    safe = False
+                if safe:
+                    output.append(
+                        '<a href="' + escape(target, quote=True) +
+                        '" target="_blank" rel="noopener noreferrer">' +
+                        escape(label) + "</a>"
+                    )
+                else:
+                    output.append(escape(token))
+            else:
+                output.append(escape(token))
+        elif token.startswith("**"):
+            output.append("<strong>" + escape(token[2:-2]) + "</strong>")
+        else:
+            output.append("<em>" + escape(token[1:-1]) + "</em>")
+        cursor = match.end()
+    output.append(escape(source[cursor:]))
+    return "".join(output)
+
+
+def _markdown_block(chunk):
+    """Render headings, paragraphs, lists and quotes without accepting raw HTML."""
+    value = str(chunk or "").strip()
+    if not value:
+        return ""
+    heading = re.fullmatch(r"(#{1,6})\s+(.+?)\s*#*", value, re.S)
+    if heading:
+        level = len(heading.group(1))
+        return f"<h{level}>" + _inline_markdown(heading.group(2)) + f"</h{level}>"
+
+    lines = value.splitlines()
+    unordered = [re.fullmatch(r"\s*[-*+]\s+(.+)", line) for line in lines]
+    ordered = [re.fullmatch(r"\s*\d+[.)]\s+(.+)", line) for line in lines]
+    if lines and all(unordered):
+        return "<ul>" + "".join("<li>" + _inline_markdown(match.group(1)) + "</li>" for match in unordered) + "</ul>"
+    if lines and all(ordered):
+        return "<ol>" + "".join("<li>" + _inline_markdown(match.group(1)) + "</li>" for match in ordered) + "</ol>"
+    if lines and all(re.match(r"\s*>\s?", line) for line in lines):
+        quoted = " ".join(re.sub(r"^\s*>\s?", "", line) for line in lines)
+        return "<blockquote><p>" + _inline_markdown(quoted) + "</p></blockquote>"
+    return "<p>" + _inline_markdown(value).replace("\n", "<br>") + "</p>"
+
+
 def _article_content(body, base_url=""):
     """Render safe text, one optional lead cover, section figures and contiguous galleries."""
     chunks = re.split(r"\n\s*\n", str(body or "").strip())
@@ -128,7 +195,7 @@ def _article_content(body, base_url=""):
                 figure += f'<figcaption>{escape(item["caption"])}</figcaption>'
             rendered.append(figure + "</figure>")
         else:
-            rendered.append(f"<p>{escape(chunks[index].strip())}</p>")
+            rendered.append(_markdown_block(chunks[index]))
         index += 1
     return cover, "".join(rendered)
 
