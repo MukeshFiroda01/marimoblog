@@ -636,6 +636,9 @@ export default{async fetch(req,env,ctx){
       const followed=await env.DB.prepare('INSERT OR IGNORE INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').bind(user.id,target,followedAt).run();
       if(Number(followed.meta.changes||0)){
         await env.DB.prepare("INSERT INTO reader_notification_events(recipient_id,actor_id,event_type,created_at) VALUES(?,?,'FOLLOW',?)").bind(target,user.id,followedAt).run();
+        const cutoff=followedAt-180*86400;
+        await env.DB.prepare('DELETE FROM reader_notification_reads WHERE event_id IN (SELECT event_id FROM reader_notification_events WHERE created_at<?)').bind(cutoff).run();
+        await env.DB.prepare('DELETE FROM reader_notification_events WHERE created_at<?').bind(cutoff).run();
       }
       return R({ok:true,following:true});
     }
@@ -699,7 +702,9 @@ export default{async fetch(req,env,ctx){
       const timestamp=now();
       await env.DB.prepare('INSERT INTO reader_reviews(user_id,media_type,media_id,title,cover,rating,review,spoiler,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,media_type,media_id) DO UPDATE SET title=excluded.title,cover=excluded.cover,rating=excluded.rating,review=excluded.review,spoiler=excluded.spoiler,updated_at=excluded.updated_at').bind(user.id,type,mediaId,title,cover,rating,review,spoiler?1:0,timestamp,timestamp).run();
       await env.DB.prepare("INSERT INTO reader_notification_events(recipient_id,actor_id,event_type,media_type,media_id,title,created_at) VALUES(NULL,?,'REVIEW',?,?,?,?)").bind(user.id,type,mediaId,title,timestamp).run();
-      await env.DB.prepare('DELETE FROM reader_notification_events WHERE created_at<?').bind(timestamp-180*86400).run();
+      const cutoff=timestamp-180*86400;
+      await env.DB.prepare('DELETE FROM reader_notification_reads WHERE event_id IN (SELECT event_id FROM reader_notification_events WHERE created_at<?)').bind(cutoff).run();
+      await env.DB.prepare('DELETE FROM reader_notification_events WHERE created_at<?').bind(cutoff).run();
       return R({ok:true,updated_at:timestamp});
     }
     if(p==='/api/reviews'&&M==='DELETE'){
