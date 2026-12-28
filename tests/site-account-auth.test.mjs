@@ -183,7 +183,7 @@ test('avatar image URLs are validated before profile rendering and character sel
   assert.ok(page.includes("u.protocol==='https:'"));
   assert.ok(page.includes("photo.referrerPolicy='no-referrer'"));
   assert.ok(page.includes('Character artwork is linked from the MyAnimeList catalogue'));
-  assert.ok(page.includes('rights remain with the respective owners'));
+  assert.ok(page.includes('Rights remain with the respective owners'));
 });
 
 test('account profile edits preserve existing avatar metadata', () => {
