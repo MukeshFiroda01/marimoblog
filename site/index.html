@@ -151,8 +151,9 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 .social-status.ready{color:var(--amber)}
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
-</style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="#/account">Account</a></nav></div></header>
+</style><script defer src="save-article.js"></script>
+</head><body>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -421,7 +422,7 @@ async function pgArticle(id){
     const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
     setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p><p><button type="button" data-save-article data-title="${esc(a.title)}" data-url="articles/${a.id}/" aria-pressed="false">Save to My Library</button></p>${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});

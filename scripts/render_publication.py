@@ -10,7 +10,7 @@ import shutil
 
 STATIC_PAGES = (
     "about.html", "editorial-policy.html", "privacy.html",
-    "terms.html", "disclosures.html", "contact.html",
+    "terms.html", "disclosures.html", "contact.html", "media/", "library/",
 )
 
 
@@ -129,9 +129,11 @@ def _article_html(article, canonical, base_url):
 <a class="brand" href="../../index.html#/">marimo<span>blog</span></a>
 <nav class="nav"><a href="../../index.html#/">Home</a><a href="../../index.html#/articles">Articles</a><a href="../../index.html#/news">News</a><a href="../../index.html#/community">Community</a></nav>
 <article><div class="eyebrow">{escape(kind)}</div><h1>{escape(title)}</h1><p class="muted">MarimoBlog Editorial · {time_html}</p>
+<p><button type="button" data-save-article data-title="{escape(title, quote=True)}" data-url="./" aria-pressed="false">Save to My Library</button></p>
 <div class="article-body">{_markdown(body)}</div></article>
 <section class="panel"><b>Join the discussion</b><p>Read comments or add your perspective on MarimoBlog.</p><a href="{escape(discussion, quote=True)}">Open article discussion →</a></section>
-<footer class="foot"><a href="../../about.html">About</a><a href="../../editorial-policy.html">Editorial policy</a><a href="../../privacy.html">Privacy</a><a href="../../terms.html">Terms</a><a href="../../disclosures.html">Disclosures</a><a href="../../contact.html">Contact</a></footer>
+<script defer src="../../save-article.js"></script>
+<footer class="foot"><a href="../../media/">Media Hub</a><a href="../../library/">My Library</a><a href="../../about.html">About</a><a href="../../editorial-policy.html">Editorial policy</a><a href="../../privacy.html">Privacy</a><a href="../../terms.html">Terms</a><a href="../../disclosures.html">Disclosures</a><a href="../../contact.html">Contact</a></footer>
 </main></body></html>"""
 
 
