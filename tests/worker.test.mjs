@@ -174,6 +174,28 @@ test('export fingerprint changes after Studio article edits and comment deletion
   [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(fp2));assert.equal(s,200);assert.notEqual(first.unchanged,true);
 });
 
+
+test('export fingerprint changes when a scheduled poll starts and ends',async()=>{
+  const x=make(),before=nowS(),starts=before+10,ends=before+3700;
+  const poll=x.db.prepare("INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
+    .run('Scheduled launch','Monthly',starts,ends,'scheduled',before,before);
+  const id=Number(poll.lastInsertRowid);
+  x.db.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0),(?,?,?,0)')
+    .run(id,'Option A',image('a'),id,'Option B',image('b'));
+  const originalNow=Date.now;
+  try{
+    Date.now=()=>before*1000;
+    let [s,first]=await x.call('GET','/api/export');assert.equal(s,200);assert.equal(first.poll,null);
+    Date.now=()=>(starts+1)*1000;
+    [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(first.fp));
+    assert.equal(s,200);assert.notEqual(first.unchanged,true);assert.equal(first.poll.id,id);
+    const activeFp=first.fp;
+    Date.now=()=>(ends+1)*1000;
+    [s,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(activeFp));
+    assert.equal(s,200);assert.notEqual(first.unchanged,true);assert.equal(first.poll,null);
+  }finally{Date.now=originalNow;}
+});
+
 test('rate limits comments and keeps CORS restricted to configured origins',async()=>{
   const x=make({ALLOWED_ORIGINS:'https://site.example'});
   let s,h;
