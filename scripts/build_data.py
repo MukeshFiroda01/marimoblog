@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from render_publication import render_publication
 from news_quality import annotate_related_coverage
 from worker_config import get_worker_url
-from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication
+from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication, export_response_is_authoritative
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://mukeshfiroda01.github.io/marimoblog").rstrip("/")
@@ -160,7 +160,7 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if ex_data is not None:
+if export_response_is_authoritative(ex_data):
     # A fresh full export (including an empty one) or an unchanged response is
     # authoritative for the article list; remove orphaned JSON files accordingly.
     prune_stale_article_files(OUT, [a.get("id") for a in lst])
