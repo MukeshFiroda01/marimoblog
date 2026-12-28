@@ -713,8 +713,8 @@ test('account anime watchlist enforces 500 active entries and 1,500 retained rec
   const y=make();
   for(let i=1;i<=1500;i++)y.db.prepare('INSERT INTO reader_anime_watchlist(user_id,anime_id,title,status,is_deleted,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,i,'Anime '+i,'Watching',1,nowS());
   await withQuizAuth(quizUser,async()=>{
-    const [blocked]=await y.call('POST','/api/watchlist',{items:[{id:1600,title:'New anime',status:'Watching'}]},quizAuth);
-    assert.equal(blocked,409);
+    const [blockedStatus,blocked]=await y.call('POST','/api/watchlist',{items:[{id:1600,title:'New anime',status:'Watching'}]},quizAuth);
+    assert.equal(blockedStatus,409);
     assert.match(blocked.detail,/1,500/);
   });
 });
