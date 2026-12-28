@@ -452,14 +452,15 @@ async function pgArticle(id){
 
 const WATCH_KEY='marimoblog.anime-watchlist.v1';
 const WATCH_STATUSES=['Plan to watch','Watching','Completed','On hold','Dropped'];
+function watchCover(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&/(^|\.)anilist\.co$/.test(u.hostname)?u.href:''}catch{return ''}}
 function watchEntries(){
- try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,500)}catch{return []}
+ try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,500).map(x=>({id:Number(x.id),title:x.title.trim(),cover:watchCover(x.cover),status:x.status,rating:Number.isInteger(x.rating)&&x.rating>=0&&x.rating<=10?x.rating:0,note:typeof x.note==='string'?x.note.slice(0,500):'',updatedAt:typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt))?x.updatedAt:new Date(0).toISOString()}))}catch{return []}
 }
 function putWatchEntries(rows){localStorage.setItem(WATCH_KEY,JSON.stringify(rows.slice(0,500)))}
 function saveWatchEntry(media,status){
  const id=Number(media.id);if(!Number.isSafeInteger(id)||id<1)return;
  const rows=watchEntries(),old=rows.find(x=>Number(x.id)===id),cover=String(media.coverImage?.large||old?.cover||'');
- const safeCover=(()=>{try{const u=new URL(cover);return u.protocol==='https:'&&/(^|\.)anilist\.co$/.test(u.hostname)?u.href:''}catch{return ''}})();
+ const safeCover=watchCover(cover);
  const entry={id,title:String(t(media)||old?.title||'Untitled').slice(0,240),cover:safeCover||old?.cover||'',status:WATCH_STATUSES.includes(status)?status:(old?.status||WATCH_STATUSES[0]),rating:Number.isInteger(old?.rating)&&old.rating>=0&&old.rating<=10?old.rating:0,note:typeof old?.note==='string'?old.note.slice(0,500):'',updatedAt:new Date().toISOString()};
  putWatchEntries([entry,...rows.filter(x=>Number(x.id)!==id)]);return entry;
 }
