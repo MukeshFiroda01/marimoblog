@@ -127,3 +127,48 @@ test('Save-to-Library bounds the list and filters malformed stored records',()=>
   assert.equal(after.length,500);
   assert.equal(after[0].url,'https://example.test/marimoblog/articles/new/');
 });
+
+function makeMediaHarness(initial='[]') {
+  const handlers={};
+  const values=new Map([['marimoblog.reader-library.v1',initial]]);
+  const elements={
+    provider:{value:'youtube'},
+    'media-url':{value:'https://youtu.be/dQw4w9WgXcQ'},
+    'media-title':{value:'Saved test video'},
+    status:{textContent:''},
+    player:{replaceChildren(){},append(){}},
+    play:{addEventListener(type,fn){handlers.play=fn}},
+    save:{addEventListener(type,fn){handlers.save=fn}}
+  };
+  const context={
+    URL,Date,
+    location:{hostname:'mukeshfiroda01.github.io'},
+    document:{getElementById(id){return elements[id]},createElement(){return {}}},
+    localStorage:{getItem(k){return values.get(k)??null},setItem(k,v){values.set(k,v)}}
+  };
+  const start=media.indexOf('<script>');
+  const end=media.indexOf('</script>',start);
+  assert.ok(start>=0&&end>start);
+  vm.runInNewContext(media.slice(start+8,end),context);
+  return {elements,values,save(){handlers.save()}};
+}
+
+test('Media Hub filters malformed local records and caps saves at 500',()=>{
+  const malformed=makeMediaHarness(JSON.stringify([
+    {title:'bad provider',url:'https://example.test/bad',provider:'unknown'},
+    {title:'valid existing',url:'https://example.test/existing',provider:'article'}
+  ]));
+  malformed.save();
+  let items=JSON.parse(malformed.values.get('marimoblog.reader-library.v1'));
+  assert.equal(items.length,2);
+  assert.equal(items[0].url,'https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(items[1].url,'https://example.test/existing');
+
+  const full=Array.from({length:500},(_,i)=>({title:'Saved '+i,url:'https://example.test/'+i,provider:'article'}));
+  const capped=makeMediaHarness(JSON.stringify(full));
+  capped.save();
+  items=JSON.parse(capped.values.get('marimoblog.reader-library.v1'));
+  assert.equal(items.length,500);
+  assert.equal(items[0].url,'https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(items[0].provider,'youtube');
+});
