@@ -15,8 +15,7 @@ const start = media.indexOf('function safeEmbed(provider,raw)');
 const end = media.indexOf('function loadPlayer()', start);
 assert.ok(start >= 0 && end > start);
 const context = { URL, location: { hostname: 'mukeshfiroda01.github.io' } };
-vm.runInNewContext(media.slice(start, end) + '
-globalThis.safeEmbed = safeEmbed;', context);
+vm.runInNewContext(media.slice(start, end) + '\nglobalThis.safeEmbed = safeEmbed;', context);
 
 test('Media Hub embeds only supported HTTPS providers and canonical player URLs', () => {
   assert.equal(context.safeEmbed('youtube','https://youtu.be/dQw4w9WgXcQ'),'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
