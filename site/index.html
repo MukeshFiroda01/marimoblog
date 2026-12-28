@@ -4,6 +4,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📰%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://s4.anilist.co">
 <title>marimoblog — Anime, analysed</title>
+<meta name="description" content="Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#14161a"><script>if(location.hash.slice(2))document.documentElement.classList.add('deep')</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"></noscript>
 <style>
 :root{--bg:#14161a;--alt:#1b1e23;--card:#1e2126;--fg:#f2efe9;--dim:#9aa2ac;--faint:#656d78;--accent:#6fa892;--soft:rgba(111,168,146,.14);--amber:#d1a25e;--line:rgba(242,239,233,.1);--r:10px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -242,6 +243,14 @@ const poster=(m,sub)=>`<a class="poster" href="#/anime/${m.id}"><i>${im(m.coverI
 const card=(a,n)=>`<a class="card" href="#/article/${a.id}">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
 const talk=async m=>(await Promise.all(m.articles.map(a=>api('/articles/'+a.id+'/comments').then(c=>c.length,()=>0)))).reduce((a,b)=>a+b,0);
 const home=$('#home'),V=$('#view');let loaded=false;
+const DEFAULT_PAGE_TITLE='marimoblog — Anime, analysed';
+const DEFAULT_PAGE_DESCRIPTION='Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.';
+function setPageMeta(title=DEFAULT_PAGE_TITLE,description=DEFAULT_PAGE_DESCRIPTION){
+  document.title=title===DEFAULT_PAGE_TITLE?DEFAULT_PAGE_TITLE:`${String(title).slice(0,180)} — marimoblog`;
+  const meta=document.querySelector('meta[name="description"]');
+  if(meta)meta.content=String(description||DEFAULT_PAGE_DESCRIPTION).replace(/\\s+/g,' ').trim().slice(0,200);
+}
+
 
 /* home */
 function discovery(m,n){
@@ -327,6 +336,8 @@ async function pgArticle(id){
   wait();
   try{
     const a=await api('/articles/'+id);
+    const summary=String(a.body||'').replace(/\\s+/g,' ').trim().slice(0,180);
+    setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
     V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
     const here=()=>location.hash==='#/article/'+id;
@@ -468,6 +479,7 @@ async function pgSocial(){
 }
 
 function route(){
+  setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
