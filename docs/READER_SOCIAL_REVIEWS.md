@@ -11,6 +11,8 @@ This change adds the first server-side foundation for reader-to-reader follows a
 ## API
 
 ### Follows
+- `GET /api/readers/{user_id}` — public profile limited to display name, optional character avatar and follower/following counts.
+- `GET /api/follows/status?user_ids=id1,id2` — authenticated bulk follow-state lookup (up to 50 IDs).
 - `GET /api/follows/counts?user_id=...` — public follower/following counts.
 - `GET /api/follows?user_id=...&direction=followers|following&limit=25` — public list, maximum 50. Continue with the returned last row's `created_at` as `before` and `user_id` as `before_user_id`.
 - `POST /api/follows` with `{ "target_user_id": "..." }` — authenticated follow.
@@ -31,13 +33,16 @@ The same numeric AniList ID may exist in both media types; the type is always pa
 - Public review reads do not expose email addresses, access tokens, or private watchlist notes.
 - Request bodies, text lengths, rating ranges, media types, cover hosts, and write rates are bounded.
 - Spoiler status is returned explicitly so the UI can hide spoiler-marked text until a reader chooses to reveal it.
-- The current release includes the review form and public review list on anime detail pages. Manga review endpoints are ready, but a manga detail/browse UI is not part of this PR. Block/report tools, comment replies, reactions, notifications, and profile privacy settings remain follow-up work and should be designed before broad public rollout.
+- Anime and manga detail pages both provide the review form and public review list; Manga browse/detail data is loaded from AniList GraphQL.
+- Reviewer names link to public reader profiles with Follow/Unfollow controls and follower/following lists.
+- Combined ratings currently use the AniList score as a provisional prior with a visible effective weight of 10, then incorporate MarimoBlog's local mean and review count. This weight is not an external vote count and still requires calibration. AniList list popularity is never treated as a vote count.
+- Block/report tools, comment replies, reactions, notifications, and profile privacy settings remain follow-up work and should be designed before broad public rollout.
 
 ## Rollout
 
 1. Review and test this PR with the existing account/watchlist branch.
 2. Add the migration `worker/reader-social-reviews-migration.sql` to the public D1 database only after explicit approval.
-3. Deploy the Worker and then add the UI to anime and manga detail pages and reader profiles.
+3. After review and explicit approval, deploy the Worker and then the anime/manga detail and reader-profile UI.
 4. Add moderation/block/report controls before opening public reviews to unrestricted use.
 
 No migration, deployment, merge, or production data change has been performed by this PR.
