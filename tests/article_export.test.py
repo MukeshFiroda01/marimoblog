@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Regression tests for static article snapshot cleanup."""
 import os
+import sys
 import tempfile
 import unittest
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 from scripts.article_export import prune_stale_article_files
 
 
