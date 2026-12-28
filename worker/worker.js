@@ -566,8 +566,8 @@ export default{async fetch(req,env,ctx){
       const ids=String(u.searchParams.get('user_ids')||'').split(',').map(x=>x.trim()).filter(Boolean);
       if(!ids.length||ids.length>50||ids.some(x=>x.length>80||x===user.id))return R({detail:'provide 1–50 valid reader ids'},400);
       const marks=ids.map(()=>'?').join(',');
-      const rows=(await env.DB.prepare('SELECT following_id FROM reader_follows WHERE follower_id=? AND following_id IN ('+marks+')').bind(user.id,...ids).all()).results;
-      return R({following_user_ids:rows.map(x=>x.following_id)});
+      const rows=(await env.DB.prepare('SELECT f.following_id FROM reader_follows f WHERE f.follower_id=? AND f.following_id IN ('+marks+') AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=f.following_id) OR (b.blocker_id=f.following_id AND b.blocked_id=?))').bind(user.id,...ids,user.id,user.id).all()).results;
+      return R({following_user_ids:rows.map(x=>x.following_id)},200,'private, no-store');
     }
     if(p==='/api/follows/counts'&&M==='GET'){
       const target=String(u.searchParams.get('user_id')||'').trim();
