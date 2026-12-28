@@ -493,3 +493,23 @@ test('unfinished daily sessions expire at the IST day boundary and cannot extend
     assert.equal(x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(sessionId).answered_count,0);
   });
 });
+
+
+test('missed IST days break the displayed active streak without erasing the best streak',async()=>{
+  const x=make();
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value])),today=v.year+'-'+v.month+'-'+v.day;
+  const twoDaysAgo=new Date(today+'T00:00:00+05:30');twoDaysAgo.setUTCDate(twoDaysAgo.getUTCDate()-2);
+  const last=twoDaysAgo.toISOString().slice(0,10);
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,total_points,current_streak,longest_streak,last_played_day,leaderboard_opt_in,updated_at) VALUES(?,?,?,?,?,?,1,?)')
+    .run(quizUser.id,'Anime Fan',1200,6,9,last,nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [dailyStatus,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(dailyStatus,200);
+    assert.equal(daily.profile.current_streak,0);
+    assert.equal(daily.profile.longest_streak,9);
+    const [boardStatus,board]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(boardStatus,200);
+    assert.equal(board[0].current_streak,0);
+  });
+});
