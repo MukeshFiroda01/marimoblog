@@ -34,3 +34,9 @@ test('main inline application script remains syntactically valid',()=>{
   assert.ok(inline.length);
   assert.doesNotThrow(()=>new Script(inline.at(-1)));
 });
+
+test('manga GraphQL requests reuse the shared cached and in-flight AniList client',()=>{
+  assert.match(shim,/graphql:\(query,variables,ttl=600\)=>gql\(query,variables,ttl\)/);
+  assert.match(site,/async function mangaGraphql\(query,variables,ttl=600\)/);
+  assert.match(site,/window\.NX\.graphql\(query,variables,ttl\)/);
+});
