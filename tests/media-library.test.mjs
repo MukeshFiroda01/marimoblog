@@ -39,14 +39,19 @@ test('Media Hub waits for an explicit click and never auto-embeds arbitrary URLs
   assert.doesNotMatch(media,/fetch\(/);
 });
 
-test('My Library is browser-local, bounded, exportable and safe for external links', () => {
+test('My Library is guest-local by default, bounded, exportable and optionally syncable', () => {
   assert.match(library,/marimoblog\.reader-library\.v1/);
   assert.match(library,/f\.size>1024\*1024/);
   assert.match(library,/slice\(0,500\)/);
   assert.match(library,/target='_blank'/);
   assert.match(library,/rel='noopener noreferrer'/);
   assert.match(library,/u\.protocol==='https:'/);
-  assert.doesNotMatch(library,/fetch\(|supabase|NX_API/);
+  assert.match(library,/id="sync"/);
+  assert.match(library,/addEventListener\('click',sync\)/);
+  assert.match(library,/function loadSdk\(\)/);
+  assert.match(library,/function remote\(/);
+  assert.match(library,/Guest mode/);
+  assert.doesNotMatch(library,/sync\(\);\s*\}\)\(\)/);
 });
 
 test('Article save buttons use delegated events and only same-origin HTTPS URLs', () => {

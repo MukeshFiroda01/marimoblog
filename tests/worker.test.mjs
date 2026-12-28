@@ -533,3 +533,96 @@ test('practice mode filters by anime category and difficulty while preserving ra
   const [invalidStatus]=await x.call('GET','/api/quiz/practice?difficulty=nightmare');
   assert.equal(invalidStatus,400);
 });
+
+
+test('account library sync is private, validated, bounded and supports per-account removal',async()=>{
+  const x=make();
+  const items=[
+    {url:'https://marimoblog.example/articles/42/',title:'A saved article',provider:'article',savedAt:'2026-12-27T12:00:00.000Z'},
+    {url:'https://www.youtube.com/playlist?list=abc',title:'Anime playlist',provider:'youtube',savedAt:'2026-12-27T13:00:00.000Z'}
+  ];
+  let [status,data]=await x.call('GET','/api/library');assert.equal(status,401);
+  [status,data]=await x.call('POST','/api/library',{items},quizAuth);assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/library',{items},quizAuth);
+    assert.equal(status,200);assert.equal(data.upserted,2);
+    [status,data]=await x.call('GET','/api/library',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,2);
+    assert.equal(data[0].url,items[1].url);assert.equal(data[0].savedAt,items[1].savedAt);
+    assert.equal(Object.hasOwn(data[0],'user_id'),false);
+    [status,data]=await x.call('POST','/api/library',{items:[{...items[0],title:'Updated title',savedAt:'2026-12-28T12:00:00.000Z'}]},quizAuth);
+    assert.equal(status,200);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').get(quizUser.id).n,2);
+    assert.equal(x.db.prepare('SELECT title FROM reader_library_items WHERE user_id=? AND url=?').get(quizUser.id,items[0].url).title,'Updated title');
+  });
+  const other={id:'different-reader',user_metadata:{display_name:'Other reader'}};
+  await withQuizAuth(other,async()=>{
+    [status,data]=await x.call('GET','/api/library',undefined,quizAuth);
+    assert.equal(status,200);assert.deepEqual(data,[]);
+    [status,data]=await x.call('DELETE','/api/library?url='+encodeURIComponent(items[0].url),undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.removed,0);
+  });
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('DELETE','/api/library?url='+encodeURIComponent(items[0].url),undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.removed,1);
+    [status,data]=await x.call('GET','/api/library',undefined,quizAuth);
+    assert.equal(data.length,1);assert.equal(data[0].url,items[1].url);
+  });
+});
+
+test('account library rejects unsafe URLs, unsupported providers, invalid dates, duplicates and oversized batches',async()=>{
+  const x=make();
+  const bad=[
+    {url:'http://example.com/a',title:'HTTP',provider:'external'},
+    {url:'https://user:pass@example.com/a',title:'Credentials',provider:'external'},
+    {url:'https://example.com/a',title:'Unsupported',provider:'torrent'},
+    {url:'https://example.com/a',title:'Invalid date',provider:'external',savedAt:'not-a-date'}
+  ];
+  await withQuizAuth(quizUser,async()=>{
+    for(const item of bad){const [status]=await x.call('POST','/api/library',{items:[item]},quizAuth);assert.equal(status,400)}
+    const duplicate={url:'https://example.com/same',title:'Same',provider:'external'};
+    const [duplicateStatus]=await x.call('POST','/api/library',{items:[duplicate,duplicate]},quizAuth);assert.equal(duplicateStatus,400);
+    const [largeStatus]=await x.call('POST','/api/library',{items:Array.from({length:51},(_,i)=>({url:'https://example.com/'+i,title:'Item '+i,provider:'external'}))},quizAuth);assert.equal(largeStatus,400);
+    const [badDelete]=await x.call('DELETE','/api/library',undefined,quizAuth);assert.equal(badDelete,400);
+  });
+});
+
+test('reader library migration is additive and repeatable',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  const migration=fs.readFileSync(root+'worker/reader-library-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  const cols=db.prepare('PRAGMA table_info(reader_library_items)').all().map(x=>x.name);
+  assert.deepEqual(cols,['user_id','url','title','provider','saved_at','updated_at']);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+
+test('account library enforces a 500-item per-user cap without blocking updates',async()=>{
+  const x=make();
+  for(let i=0;i<500;i++)x.db.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,'https://example.com/'+i,'Item '+i,'external',nowS(),nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [updateStatus]=await x.call('POST','/api/library',{items:[{url:'https://example.com/1',title:'Updated',provider:'external'}]},quizAuth);
+    assert.equal(updateStatus,200);
+    const [limitStatus,limit]=await x.call('POST','/api/library',{items:[{url:'https://example.com/new',title:'New item',provider:'external'}]},quizAuth);
+    assert.equal(limitStatus,409);assert.match(limit.detail,/500 saved items/);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').get(quizUser.id).n,500);
+  });
+});
+
+
+test('account library can clear all rows for only the authenticated account',async()=>{
+  const x=make();
+  for(let i=0;i<3;i++)x.db.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,'https://example.com/'+i,'Item '+i,'external',nowS(),nowS());
+  const other={id:'clear-other-user',user_metadata:{}};
+  await withQuizAuth(other,async()=>{
+    const [status,result]=await x.call('DELETE','/api/library?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(result.removed,0);
+  });
+  await withQuizAuth(quizUser,async()=>{
+    const [status,result]=await x.call('DELETE','/api/library?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(result.removed,3);
+    const [readStatus,rows]=await x.call('GET','/api/library',undefined,quizAuth);
+    assert.equal(readStatus,200);assert.deepEqual(rows,[]);
+  });
+});

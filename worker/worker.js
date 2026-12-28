@@ -461,6 +461,50 @@ export default{async fetch(req,env,ctx){
       await env.DB.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=?,updated_at=? WHERE user_id=?').bind(d.opt_in?1:0,now(),user.id).run();
       return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
+    if(p==='/api/library'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your library'},401);
+      if(await hit(env,req,'reader_library_read',30,60))return R({detail:'slow down'},429);
+      const rows=(await env.DB.prepare('SELECT url,title,provider,saved_at FROM reader_library_items WHERE user_id=? ORDER BY saved_at DESC LIMIT 500').bind(user.id).all()).results;
+      return R(rows.map(x=>({url:x.url,title:x.title,provider:x.provider,savedAt:new Date(Number(x.saved_at)*1000).toISOString()})));
+    }
+    if(p==='/api/library'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your library'},401);
+      if(await hit(env,req,'reader_library_write',12,60))return R({detail:'too many sync batches; try again shortly'},429);
+      const d=await body(req,128*1024);if(d===null)return R({detail:'too big'},413);
+      if(!Array.isArray(d.items)||d.items.length<1||d.items.length>50)return R({detail:'send between 1 and 50 library items per batch'},400);
+      const allowed=new Set(['youtube','spotify','soundcloud','twitch','article','external']),seen=new Set(),items=[];
+      for(const item of d.items){
+        if(!item||typeof item!=='object'||Array.isArray(item))return R({detail:'invalid library item'},400);
+        const url=String(item.url||'').trim(),title=String(item.title||'').trim(),provider=String(item.provider||'');
+        if(!url||url.length>2048||!title||title.length>240||!allowed.has(provider))return R({detail:'invalid library item fields'},400);
+        let parsed;try{parsed=new URL(url)}catch{return R({detail:'invalid library URL'},400)}
+        if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)return R({detail:'library URLs must be secure HTTPS links without embedded credentials'},400);
+        if(seen.has(url))return R({detail:'duplicate URL in batch'},400);seen.add(url);
+        const hasSavedAt=item.savedAt!==undefined,parsedDate=typeof item.savedAt==='string'?Date.parse(item.savedAt):NaN;
+        if(hasSavedAt&&!Number.isFinite(parsedDate))return R({detail:'invalid saved date'},400);
+        const savedAt=hasSavedAt?Math.floor(parsedDate/1000):now();
+        if(savedAt<946684800||savedAt>now()+86400)return R({detail:'invalid saved date'},400);
+        items.push({url,title,provider,savedAt});
+      }
+      const current=await env.DB.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').bind(user.id).first();
+      const present=await env.DB.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=? AND url IN (SELECT value FROM json_each(?))').bind(user.id,JSON.stringify(items.map(x=>x.url))).first();
+      if(Number(current?.n||0)+items.length-Number(present?.n||0)>500)return R({detail:'your account library is limited to 500 saved items'},409);
+      const statements=items.map(item=>env.DB.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,url) DO UPDATE SET title=excluded.title,provider=excluded.provider,saved_at=MAX(reader_library_items.saved_at,excluded.saved_at),updated_at=excluded.updated_at').bind(user.id,item.url,item.title,item.provider,item.savedAt,now()));
+      await env.DB.batch(statements);
+      return R({ok:true,upserted:items.length});
+    }
+    if(p==='/api/library'&&M==='DELETE'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your library'},401);
+      if(await hit(env,req,'reader_library_delete',30,60))return R({detail:'slow down'},429);
+      if(u.searchParams.get('clear')==='1'){
+        const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=?').bind(user.id).run();
+        return R({ok:true,removed:Number(result.meta.changes||0)});
+      }
+      const url=u.searchParams.get('url')||'';
+      if(!url||url.length>2048)return R({detail:'valid URL required'},400);
+      const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
+      return R({ok:true,removed:Number(result.meta.changes||0)});
+    }
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
     if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
     if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));
