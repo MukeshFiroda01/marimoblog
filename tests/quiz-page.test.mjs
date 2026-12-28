@@ -23,6 +23,12 @@ test('quiz hub contains daily five, unlimited practice, streaks and opt-in leade
     'Any difficulty'
   ]) assert.ok(page.includes(marker),marker);
   assert.ok(!page.includes('const QUIZ_QUESTIONS=['),'the fixed five-question quiz should be replaced by randomized questions');
+  for(const marker of [
+    "const PRACTICE_SEEN_KEY='nx:quiz:practice-seen:v1'",
+    "exclude='+encodeURIComponent(seen.join(','))",
+    'rememberPracticeSeen(questions.map(q=>q.id),practiceRecycled)',
+    'A fresh cycle has started'
+  ]) assert.ok(page.includes(marker),marker);
 });
 
 test('all inline JavaScript blocks in the public page parse successfully',()=>{
