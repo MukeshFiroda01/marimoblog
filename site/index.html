@@ -906,7 +906,7 @@ async function pgReader(id){
     const profile=await readerRequest('/api/readers/'+encodeURIComponent(id),session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
     V.innerHTML=hd(['READER PROFILE'],'Reader profile',esc(profile.display_name||'Anime fan'))+
       '<div class="card"><div class="stat"><b>'+esc(profile.display_name||'Anime fan')+'</b><span>'+esc(profile.avatar_character_name||'MarimoBlog reader')+'</span></div><p id="readerCounts" class="meta" style="margin-top:8px">'+profile.followers+' followers · '+profile.following+' following</p><div class="bar"><button id="readerFollow" type="button">Follow</button><button id="readerBlock" class="nm" type="button">Block</button><button id="readerReport" class="nm" type="button">Report profile</button><span id="readerFollowStatus" class="meta" aria-live="polite"></span></div></div>'+
-      '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div>';
+      '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div><section style="margin-top:14px"><h2>Recent reviews</h2><div id="readerReviews" class="card">Loading…</div></section>';
     const follow=$('#readerFollow'),status=$('#readerFollowStatus'),block=$('#readerBlock'),report=$('#readerReport');
     let following=false,blocked=false;
     try{
@@ -951,6 +951,18 @@ async function pgReader(id){
         host.innerHTML=rows.length?rows.map(x=>'<p><a href="#/reader/'+encodeURIComponent(x.user_id)+'">'+esc(x.display_name||'Anime fan')+'</a></p>').join(''):'<p class="meta">No '+direction+' yet.</p>';
       }catch(error){const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));if(host)host.textContent='Could not load this list.'}
     }
+    try{
+      const reviews=await readerRequest('/api/readers/'+encodeURIComponent(id)+'/reviews?limit=25',session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
+      const host=$('#readerReviews');
+      host.innerHTML=reviews.length?reviews.map((r,i)=>{
+        const route=r.media_type==='MANGA'?'manga':'anime';
+        const content=r.review?(r.spoiler?'<button type="button" class="tag" data-reader-reveal="'+i+'">Reveal spoiler review</button><p hidden data-reader-body="'+i+'">'+esc(r.review)+'</p>':'<p>'+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
+        const reportButton=session&&session.userId===id?'':'<button type="button" class="nm" data-reader-report="'+i+'">Report</button>';
+        return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b><a href="#/'+route+'/'+r.media_id+'">'+esc(r.title)+'</a></b><span>'+r.rating+'/10</span></div><p class="meta">'+r.media_type+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</p>'+content+'<div class="bar" style="justify-content:flex-end">'+reportButton+'</div></div>';
+      }).join(''):'<p class="meta">No public reviews yet.</p>';
+      host.querySelectorAll('[data-reader-reveal]').forEach(button=>button.onclick=()=>{const body=host.querySelector('[data-reader-body="'+button.dataset.readerReveal+'"]');if(body){body.hidden=false;button.remove()}});
+      host.querySelectorAll('[data-reader-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:id,media_type:reviews[Number(button.dataset.readerReport)].media_type,media_id:reviews[Number(button.dataset.readerReport)].media_id}))button.textContent='Reported';else button.disabled=false}catch(error){status.textContent=error.message||'Could not report review.';button.disabled=false}});
+    }catch(error){$('#readerReviews').textContent=error.message||'Could not load recent reviews.'}
   }catch(error){oops(error.message||'Reader profile is unavailable.')}
 }
 function route(){
