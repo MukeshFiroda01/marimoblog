@@ -7,6 +7,7 @@ const html=fs.readFileSync(new URL('../site/library/index.html',import.meta.url)
 test('My Library keeps local guest storage and exposes explicit optional account sync',()=>{
   assert.match(html,/marimoblog\.reader-library\.v1/);
   assert.match(html,/id="sync"/);
+  assert.match(html,/id="clear-cloud"/);
   assert.match(html,/Sign in or create an optional account/);
   assert.match(html,/Sync with my account/);
   assert.match(html,/Guest mode/);
