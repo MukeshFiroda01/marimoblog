@@ -513,10 +513,10 @@ export default{async fetch(req,env,ctx){
     }
     if(p==='/api/follows'&&M==='GET'){
       const target=String(u.searchParams.get('user_id')||'').trim(),direction=u.searchParams.get('direction')==='following'?'following':'followers';
-      const before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      const before=Number(u.searchParams.get('before')||0),beforeUser=String(u.searchParams.get('before_user_id')||''),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
       if(!target||target.length>80||!Number.isSafeInteger(before)||before<0)return R({detail:'valid user_id and cursor required'},400);
       const column=direction==='followers'?'following_id':'follower_id',other=direction==='followers'?'follower_id':'following_id';
-      const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<?) ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(target,before,before,limit).all()).results;
+      const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<? OR (f.created_at=? AND f.${other}>?)) ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(target,before,before,before,beforeUser,limit).all()).results;
       return R(rows.map(x=>({...x,created_at:Number(x.created_at)})));
     }
     if(p==='/api/follows'&&M==='POST'){
