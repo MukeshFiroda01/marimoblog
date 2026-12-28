@@ -6,10 +6,7 @@ import { Script } from 'node:vm';
 const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../site/config.js', import.meta.url), 'utf8');
 const callback = readFileSync(new URL('../site/auth-callback.html', import.meta.url), 'utf8');
-const callbackScript = [...callback.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)]
-  .map(match => match[1])
-  .filter(Boolean)
-  .at(-1);
+const callbackScript = callback.slice(callback.lastIndexOf('<script>') + 8).split('</script>')[0];
 
 async function executeConfirmationCallback({ url = 'https://example.supabase.co', key = 'sb_publishable_test', session = { user: { id: 'test-user' } }, error = null, sdkAvailable = true } = {}) {
   const status = { textContent: '' };
