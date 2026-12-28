@@ -536,7 +536,7 @@ async function loadAnimeReviews(media){
     summary.innerHTML='<b>Combined community estimate: '+scoreText+'</b><div class="meta">'+sourceText+' · '+localText+'</div><div class="meta">AniList anchor weight: 10 (a calculation weight, not an external vote count). AniList popularity is shown separately as list popularity, not votes.</div>';
     list.innerHTML=data.reviews.length?data.reviews.map((r,i)=>{
       const body=r.review?'<p>'+(r.spoiler?'<button type="button" class="tag" data-review-reveal="'+i+'">Reveal spoiler review</button><span hidden data-review-body="'+i+'">'+esc(r.review)+'</span>':' '+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
-      return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span>'+esc(r.display_name||'Anime fan')+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+'</div>';
+      return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span><a href="#/reader/'+encodeURIComponent(r.user_id)+'">'+esc(r.display_name||'Anime fan')+'</a> · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+'</div>';
     }).join(''):'<p class="meta">Be the first to review this anime.</p>';
     list.querySelectorAll('[data-review-reveal]').forEach(button=>button.onclick=()=>{const body=list.querySelector('[data-review-body="'+button.dataset.reviewReveal+'"]');if(body){body.hidden=false;button.remove()}});
   };
@@ -815,6 +815,46 @@ async function trackPageView(h,a){
     await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost})});
   }catch{}
 }
+async function readerRequest(path,options={}){
+  const endpoint=new URL(window.NX_API.replace(/\/$/,'')+path);
+  const response=await fetch(endpoint,{...options,cache:'no-store'});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw Error(data.detail||'Reader request failed ('+response.status+').');
+  return data;
+}
+async function pgReader(id){
+  wait();
+  if(!id||id.length>80){oops('Reader not found.');return}
+  try{
+    const profile=await readerRequest('/api/readers/'+encodeURIComponent(id));
+    V.innerHTML=hd(['READER PROFILE'],'Reader profile',esc(profile.display_name||'Anime fan'))+
+      '<div class="card"><div class="stat"><b>'+esc(profile.display_name||'Anime fan')+'</b><span>'+esc(profile.avatar_character_name||'MarimoBlog reader')+'</span></div><p class="meta" style="margin-top:8px">'+profile.followers+' followers · '+profile.following+' following</p><div class="bar"><button id="readerFollow" type="button">Follow</button><span id="readerFollowStatus" class="meta" aria-live="polite"></span></div></div>'+
+      '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div>';
+    const follow=$('#readerFollow'),status=$('#readerFollowStatus');
+    let session=null,following=false;
+    try{session=await watchSession();if(session){const state=await readerRequest('/api/follows/status?user_ids='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.accessToken}});following=state.following_user_ids.includes(id)}}catch{}
+    follow.textContent=following?'Following · Unfollow':'Follow';
+    follow.onclick=async()=>{
+      if(!session){status.textContent='Sign in from Account to follow readers.';return}
+      follow.disabled=true;status.textContent=following?'Unfollowing…':'Following…';
+      try{
+        await readerRequest('/api/follows',{method:following?'DELETE':'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.accessToken},body:JSON.stringify({target_user_id:id})});
+        following=!following;follow.textContent=following?'Following · Unfollow':'Follow';
+        const updated=await readerRequest('/api/readers/'+encodeURIComponent(id));
+        V.querySelector('.meta').textContent=updated.followers+' followers · '+updated.following+' following';
+        status.textContent=following?'You are following this reader.':'You unfollowed this reader.';
+      }catch(error){status.textContent=error.message||'Could not update follow.'}
+      finally{follow.disabled=false}
+    };
+    for(const direction of ['followers','following']){
+      try{
+        const rows=await readerRequest('/api/follows?user_id='+encodeURIComponent(id)+'&direction='+direction+'&limit=25');
+        const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));
+        host.innerHTML=rows.length?rows.map(x=>'<p><a href="#/reader/'+encodeURIComponent(x.user_id)+'">'+esc(x.display_name||'Anime fan')+'</a></p>').join(''):'<p class="meta">No '+direction+' yet.</p>';
+      }catch(error){const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));if(host)host.textContent='Could not load this list.'}
+    }
+  }catch(error){oops(error.message||'Reader profile is unavailable.')}
+}
 function route(){
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
@@ -824,7 +864,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),watchlist:pgWatchlist,season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),reader:()=>pgReader(a),watchlist:pgWatchlist,season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
