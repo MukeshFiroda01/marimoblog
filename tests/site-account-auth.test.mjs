@@ -88,6 +88,11 @@ test('the complete public SPA inline script parses', () => {
   assert.doesNotThrow(() => new Script(inline.at(-1)));
 });
 
+test('Supabase SDK load failures clear the cached promise so readers can retry', () => {
+  assert.ok(page.includes("authClientPromise=null;reject(new Error('Authentication library did not initialize.'))"));
+  assert.ok(page.includes("authClientPromise=null;reject(new Error('Could not load the sign-in service.'))"));
+});
+
 test('Supabase SDK is pinned and loaded only when account auth is opened', () => {
   assert.ok(page.includes('@supabase/supabase-js@2.121.0'));
   assert.ok(page.includes('function loadAuthSdk()'));
