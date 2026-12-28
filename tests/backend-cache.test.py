@@ -1,6 +1,7 @@
 """Regression tests for the backend's bounded LRU cache helpers (stdlib only)."""
 import ast
 from collections import OrderedDict
+import threading
 from pathlib import Path
 import unittest
 
@@ -9,6 +10,7 @@ TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
 NODES = [n for n in TREE.body if isinstance(n, ast.FunctionDef) and n.name in {"_cache_get", "_cache_put"}]
 assert {n.name for n in NODES} == {"_cache_get", "_cache_put"}, "backend cache helpers missing"
 MODULE = ast.Module(body=NODES, type_ignores=[])
+_CACHE_LOCK = threading.RLock()
 exec(compile(MODULE, str(SOURCE), "exec"), globals())
 
 
@@ -32,6 +34,28 @@ class BackendCacheTests(unittest.TestCase):
             self.assertEqual(len(cache), limit)
             self.assertEqual(next(iter(cache)), 7)
             self.assertEqual(next(reversed(cache)), limit + 6)
+
+
+    def test_shared_cache_operations_are_thread_safe(self):
+        cache = OrderedDict()
+        failures = []
+
+        def worker(offset):
+            try:
+                for value in range(1000):
+                    key = (value + offset) % 120
+                    _cache_put(cache, key, key, 64)
+                    _cache_get(cache, key)
+            except Exception as error:
+                failures.append(error)
+
+        threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(failures, [])
+        self.assertLessEqual(len(cache), 64)
 
     def test_existing_backend_cache_limits_are_explicit(self):
         source = SOURCE.read_text(encoding="utf-8")
