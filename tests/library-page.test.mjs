@@ -16,7 +16,7 @@ test('My Library sync is opt-in, account authenticated and uses bounded batches'
   assert.match(html,/addEventListener\('click',sync\)/);
   assert.match(html,/Authorization:'Bearer '\+access/);
   assert.match(html,/i\+=50/);
-  assert.match(html,/method:'DELETE'/);
+  assert.match(html,/remote\('DELETE'/);
   assert.match(html,/reader-library\.synced-user\.v1/);
   assert.doesNotMatch(html,/fetch\(.*\/library/);
 });
