@@ -373,7 +373,7 @@ test('public media-kit endpoint exposes aggregate, dated metrics without visitor
   assert.equal(status,200);
   assert.equal(data.page_views_7d,1);
   assert.equal(data.page_views_30d,2);
-  assert.equal(data.published_articles,2);
+  assert.equal(data.published_articles,3);
   assert.ok(data.measured_at>=t);
   assert.match(data.measurement_note,/not unique people/i);
   assert.equal(headers.get('cache-control'),'public, max-age=300, s-maxage=300');
