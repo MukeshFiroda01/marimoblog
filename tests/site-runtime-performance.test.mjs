@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { Script } from 'node:vm';
 
 const site=fs.readFileSync(new URL('../site/index.html',import.meta.url),'utf8');
-const community=site.slice(site.indexOf('async function pgCommunity()'),site.indexOf('/* Marimo Social'));
+const community=site.slice(site.indexOf('async function pgCommunity()'),site.indexOf('async function pgSocial()'));
 const observer=site.slice(site.indexOf('/* authentic art:'),site.indexOf('/* auto-update:'));
 const route=site.slice(site.indexOf('function route(){'),site.indexOf("addEventListener('hashchange'"));
 const refresh=site.slice(site.indexOf('/* auto-update:'),site.indexOf('\nroute();'));
