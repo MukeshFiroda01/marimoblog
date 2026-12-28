@@ -24,7 +24,7 @@
 </section>
 <aside>
 <div class="panel"><h2>Explore platforms</h2><div class="chips"><span class="chip">YouTube</span><span class="chip">Spotify</span><span class="chip">SoundCloud</span><span class="chip">Twitch</span></div><p class="note">We'll add curated trailers, creator interviews, soundtracks, podcasts and live events as editorial collections. External embeds may be unavailable when creators or providers disable embedding.</p></div>
-<div class="panel"><h2>Your library stays yours</h2><p class="muted">Save links locally without creating a MarimoBlog account. Export your library to move it to another browser or device.</p><p style="margin-top:14px"><a class="button" href="../library/">Open My Library</a></p></div>
+<div class="panel"><h2>Find saved media</h2><p class="muted">Search links saved in this browser and narrow them by platform.</p><div class="field"><label for="media-library-search">Search saved titles</label><input id="media-library-search" type="search" placeholder="Search your saved media" autocomplete="off"></div><div class="field"><label for="media-library-type">Content type</label><select id="media-library-type"><option value="all">All saved media</option><option value="youtube">YouTube videos</option><option value="spotify">Spotify audio</option><option value="soundcloud">SoundCloud audio</option><option value="twitch">Twitch streams</option></select></div><div id="media-library-list" class="chips" aria-live="polite"></div><p class="note"><a href="../library/">Manage all saved items and reading status →</a></p></div><div class="panel"><h2>Your library stays yours</h2><p class="muted">Save links locally without creating a MarimoBlog account. Export your library to move it to another browser or device.</p><p style="margin-top:14px"><a class="button" href="../library/">Open My Library</a></p></div>
 <div class="panel"><h2>What we don't do</h2><p class="note">No bypassing paywalls, DRM, platform logins or regional restrictions. We use official embed experiences and link back to the provider.</p></div>
 </aside>
 </div>
@@ -33,6 +33,14 @@
 <script>
 (()=>{
 const $=id=>document.getElementById(id),KEY='marimoblog.reader-library.v1';
+function renderSavedMedia(){
+ const root=$('media-library-list');if(!root)return;root.replaceChildren();
+ let items=[];try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');items=Array.isArray(raw)?raw.filter(x=>{if(!x||typeof x.title!=='string'||typeof x.url!=='string'||x.url.length>2048||!['youtube','spotify','soundcloud','twitch','article','external'].includes(x.provider))return false;try{const u=new URL(x.url);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password}catch{return false}}):[]}catch{}
+ const q=$('media-library-search').value.trim().toLowerCase(),type=$('media-library-type').value;
+ const matches=items.filter(x=>x.provider!=='article'&&x.provider!=='external'&&(type==='all'||x.provider===type)&&(!q||[x.title,x.url,x.provider].join(' ').toLowerCase().includes(q))).slice(0,30);
+ if(!matches.length){const empty=document.createElement('p');empty.className='note';empty.textContent='No saved media matches. Save a supported player link to see it here.';root.append(empty);return}
+ for(const item of matches){const link=document.createElement('a');link.className='chip';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title+' · '+item.provider;root.append(link)}
+}
 function record(){const url=$('media-url').value.trim();let title=$('media-title').value.trim();if(!title){try{const u=new URL(url);title=u.hostname.replace(/^www\./,'')+u.pathname}catch{title='Saved media link'}}return {title:title.slice(0,240),url,provider:$('provider').value,savedAt:new Date().toISOString()}}
 function library(){
  try{
@@ -95,7 +103,7 @@ function saveLink(){
  const list=library();if(list.some(x=>x.url===item.url)){$('status').textContent='This link is already in your local library.';return}
  list.unshift(item);try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,500)));$('status').textContent='Saved in this browser. Open My Library to manage or export it.'}catch{$('status').textContent='Browser storage is full or unavailable. Export or clear some saved items.'}
 }
-$('play').addEventListener('click',loadPlayer);$('save').addEventListener('click',saveLink);
+$('play').addEventListener('click',loadPlayer);$('save').addEventListener('click',saveLink);$('media-library-search').addEventListener('input',renderSavedMedia);$('media-library-type').addEventListener('change',renderSavedMedia);renderSavedMedia();
 })();
 </script>
 </body></html>
