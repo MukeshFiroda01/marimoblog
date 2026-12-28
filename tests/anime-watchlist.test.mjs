@@ -23,11 +23,33 @@ test('watchlist stays browser-local and validates cover image origin',()=>{
   assert.match(html,/localStorage\.getItem\(WATCH_KEY\)/);
   assert.match(html,/localStorage\.setItem\(WATCH_KEY/);
   assert.ok(html.includes('anilist\\.co'));
-  assert.match(html,/not uploaded or shared/);
+  assert.match(html,/Watchlist stays local until you choose Sync/);
 });
 test('main application inline JavaScript parses',()=>{
   const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
   const app=scripts.find(x=>x.includes("const WATCH_KEY='marimoblog.anime-watchlist.v1'"));
   assert.ok(app,'application script containing watchlist code exists');
   assert.doesNotThrow(()=>new vm.Script(app));
+});
+
+test('watchlist offers opt-in account sync, safe tombstone deletion and account-copy clearing',()=>{
+  assert.match(html,/id="watchSync"/);
+  assert.match(html,/id="watchSyncStatus"/);
+  assert.match(html,/id="watchClearCloud"/);
+  assert.match(html,/marimoblog\.anime-watchlist\.synced-user\.v1/);
+  assert.match(html,/isDeleted:true/);
+  assert.match(html,/async function watchSession\(/);
+  assert.match(html,/async function syncWatchlist\(/);
+  assert.match(html,/watchRemote\('GET'/);
+  assert.match(html,/watchRemote\('POST'/);
+  assert.match(html,/watchRemote\('DELETE'/);
+  assert.match(html,/Sync across devices/);
+  assert.match(html,/removed entries sync as deletions/i);
+});
+test('Supabase SDK is loaded only when a reader requests account sync',()=>{
+  const app=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes("const WATCH_KEY='marimoblog.anime-watchlist.v1'"));
+  assert.ok(app);
+  assert.match(app,/function loadWatchSdk\(/);
+  assert.match(app,/script\.src='https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.121\.0'/);
+  assert.match(app,/id="watchSync"/);
 });
