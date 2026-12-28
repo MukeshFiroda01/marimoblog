@@ -328,12 +328,19 @@ async function pgArticle(id){
   try{
     const a=await api('/articles/'+id);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div></div>`;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
     const here=()=>location.hash==='#/article/'+id;
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});
-    const load=async force=>{$('#cl').innerHTML=(await api('/articles/'+id+'/comments?live=1'+(force?'&force=1':''))).map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('')};
+    const load=async(force,before=0)=>{
+      const qs=new URLSearchParams({live:'1',limit:'30'});if(force)qs.set('force','1');if(before)qs.set('before',String(before));
+      const rows=await api('/articles/'+id+'/comments?'+qs.toString());
+      const html=rows.map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('');
+      if(before)$('#cl').insertAdjacentHTML('beforeend',html);else $('#cl').innerHTML=html;
+      const more=$('#cmore');more.hidden=rows.length<30;more.disabled=false;more.dataset.before=rows.length&&rows[rows.length-1].id?String(rows[rows.length-1].id):'';
+      if(!more.dataset.before)more.hidden=true;
+    };
     $('#cb').onclick=async()=>{
       const x=$('#ct').value.trim(),b=$('#cb'),st=$('#cs');if(!x||b.disabled)return;b.disabled=true;st.textContent='Posting…';
       try{await api('/articles/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#cn').value||'Anonymous',text:x})});$('#ct').value='';st.textContent='Posted ✓';await load()}
@@ -341,6 +348,7 @@ async function pgArticle(id){
       finally{b.disabled=false}
     };
     $('#cr').onclick=async()=>{const b=$('#cr');b.disabled=true;try{await load(true)}catch(e){}finally{b.disabled=false}};
+    $('#cmore').onclick=async()=>{const b=$('#cmore'),cursor=Number(b.dataset.before);if(!cursor||b.disabled)return;b.disabled=true;try{await load(false,cursor)}catch(e){b.disabled=false}};
     load();
   }catch(e){V.innerHTML='<p class="meta" style="margin-top:26px">Article not found.</p>'}
 }
