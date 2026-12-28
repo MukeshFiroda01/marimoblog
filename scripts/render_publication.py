@@ -10,8 +10,9 @@ import shutil
 
 STATIC_PAGES = (
     "about.html", "editorial-policy.html", "privacy.html",
-    "terms.html", "disclosures.html", "contact.html", "offers.html", "media/", "library/",
+    "terms.html", "disclosures.html", "contact.html", "media/", "library/",
 )
+STATIC_PAGES = STATIC_PAGES + ("offers.html",)
 
 
 def _date(value):
