@@ -143,10 +143,11 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if art_files:
-    keep = {os.path.basename(k) for k in art_files}
-    for f in os.listdir(os.path.join(OUT, "a")):
-        if f.endswith(".json") and f not in keep: os.remove(os.path.join(OUT, "a", f))
+if ex_data and not ex_data.get("unchanged"):
+    # A successful full export is authoritative even when it contains zero
+    # articles. Remove stale detail snapshots without touching unrelated files.
+    from article_export import prune_stale_article_files
+    prune_stale_article_files(os.path.join(OUT, "a"), art_files)
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
