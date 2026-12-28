@@ -628,8 +628,8 @@ async function pgSeason(){
 }
 async function pgCommunity(){
   wait();
-  try{const[P,T,H,C,S]=await Promise.all([api('/poll'),api('/trending'),api('/polls/history').catch(()=>[]),api('/community/integrations').catch(()=>[]),api('/community/summary')]);
-    const all=S.discussions||[],md=(S.most_discussed||[]).map(a=>[a,Number(a.comments)||0]);
+  try{const[S,T]=await Promise.all([api('/community/page'),api('/trending')]);
+    const P=S.poll,H=S.poll_history||[],C=S.integrations||[],all=S.discussions||[],md=(S.most_discussed||[]).map(a=>[a,Number(a.comments)||0]);
     V.innerHTML=hd(['Community'],'Join the discussion','Vote in the latest community poll, read the latest comments and see which articles people are talking about.')
       +sec('Community poll',0,'<div class="card poll" id="cp"><b>Community poll</b></div>')
       +sec('Anime communities',0,`<div class="cards">${C.map(c=>{const platform=String(c.platform||'').toLowerCase(),embed=c.embed_url||'',host=(()=>{try{return new URL(embed).hostname.toLowerCase()}catch{return ''}})(),allowed={youtube:['youtube.com','www.youtube.com','www.youtube-nocookie.com'],reddit:['reddit.com','www.reddit.com','embed.reddit.com'],telegram:['t.me','telegram.me'],discord:['discord.com']},safe=!!embed&&(allowed[platform]||[]).includes(host),frame=safe?`<iframe src="${esc(embed)}" title="${esc(c.title)}" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:230px;border:0;border-radius:10px;background:#111"></iframe>`:'';return `<div class="card"><span class="tag">${esc(platform.toUpperCase())}</span><h3 style="margin:9px 0 5px">${esc(c.title)}</h3><p class="meta">${esc(c.description||'Join the community.')}</p>${frame}<a class="btn" href="${esc(c.join_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px">Join / Open community ↗</a></div>`}).join('')||'<p class="meta">Community links will appear here soon.</p>'}</div>`)
