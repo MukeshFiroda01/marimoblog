@@ -346,6 +346,63 @@ async function pgArticles(){
     newsPage();
   }catch(e){oops('Could not load articles.')}
 }
+function inlineMarkdown(value){
+  const source=String(value||'');
+  const pattern=/(\x60[^\x60]+\x60|\[[^\]]+\]\(https:\/\/[^\s)]+\)|\*\*.+?\*\*|\*[^*\n]+\*)/g;
+  let output='',cursor=0,match;
+  while((match=pattern.exec(source))!==null){
+    output+=esc(source.slice(cursor,match.index));
+    const token=match[0];
+    if(token[0]==='\x60'){
+      output+='<code>'+esc(token.slice(1,-1))+'</code>';
+    }else if(token[0]==='['){
+      const link=/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(token);
+      let safe=false;
+      if(link){
+        try{
+          const target=new URL(link[2]);
+          safe=target.protocol==='https:'&&!!target.hostname&&!target.username&&!target.password&&target.href.length<=2048;
+        }catch(error){}
+      }
+      output+=safe
+        ? '<a href="'+esc(link[2])+'" target="_blank" rel="noopener noreferrer">'+esc(link[1])+'</a>'
+        : esc(token);
+    }else if(token.startsWith('**')){
+      output+='<strong>'+esc(token.slice(2,-2))+'</strong>';
+    }else{
+      output+='<em>'+esc(token.slice(1,-1))+'</em>';
+    }
+    cursor=match.index+token.length;
+  }
+  return output+esc(source.slice(cursor));
+}
+function renderMarkdown(body){
+  const chunks=String(body||'').trim().split(/\n\s*\n/);
+  return chunks.map(chunk=>{
+    const value=chunk.trim();
+    if(!value)return '';
+    const fence=/^\x60\x60\x60(?:[a-z0-9_-]+)?\s*\n([\s\S]*?)\n\x60\x60\x60$/i.exec(value);
+    if(fence)return '<pre><code>'+esc(fence[1])+'</code></pre>';
+    if(/^\s*(?:---|\*\*\*|___)\s*$/.test(value))return '<hr>';
+    const heading=/^(#{1,6})\s+([\s\S]+?)\s*#*$/.exec(value);
+    if(heading){
+      const level=heading[1].length;
+      return '<h'+level+'>'+inlineMarkdown(heading[2])+'</h'+level+'>';
+    }
+    const lines=value.split(/\r?\n/);
+    const unordered=lines.map(line=>/^\s*[-*+]\s+(.+)$/.exec(line));
+    const ordered=lines.map(line=>/^\s*\d+[.)]\s+(.+)$/.exec(line));
+    if(lines.length&&unordered.every(Boolean))
+      return '<ul>'+unordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ul>';
+    if(lines.length&&ordered.every(Boolean))
+      return '<ol>'+ordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ol>';
+    if(lines.length&&lines.every(line=>/^\s*>\s?/.test(line))){
+      const quoted=lines.map(line=>line.replace(/^\s*>\s?/, '')).join(' ');
+      return '<blockquote><p>'+inlineMarkdown(quoted)+'</p></blockquote>';
+    }
+    return '<p>'+inlineMarkdown(value).replace(/\n/g,'<br>')+'</p>';
+  }).join('');
+}
 async function pgArticle(id){
   wait();
   const here=()=>location.hash==='#/article/'+id;
@@ -355,7 +412,7 @@ async function pgArticle(id){
     const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
     setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});
