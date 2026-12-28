@@ -59,7 +59,7 @@ test('Article save buttons use delegated events and only same-origin HTTPS URLs'
 test('Media Hub and My Library are discoverable and described in the privacy notice', () => {
   assert.match(index,/href="media\/">Media Hub/);
   assert.match(index,/href="library\/">My Library/);
-  assert.match(privacy,/items saved to My Library/);
+  assert.match(privacy,/[Ii]tems saved to My Library/);
   assert.match(privacy,/browser then connects directly to that provider/);
   assert.match(sitemap,/\/media\//);
   assert.match(sitemap,/\/library\//);
