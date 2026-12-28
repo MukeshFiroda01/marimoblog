@@ -750,6 +750,21 @@ test('anime watchlist migration is additive, repeatable and present in the fresh
 });
 
 
+test('blocked-reader list uses a covering index without a temporary sort',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  db.exec('CREATE TABLE quiz_profiles(user_id TEXT PRIMARY KEY,display_name TEXT)');
+  db.exec(fs.readFileSync(root+'worker/reader-social-reviews-migration.sql','utf8'));
+  const query='SELECT b.blocked_id user_id,p.display_name,b.created_at FROM reader_blocks b LEFT JOIN quiz_profiles p ON p.user_id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC,b.blocked_id LIMIT 500';
+  const before=db.prepare('EXPLAIN QUERY PLAN '+query).all('reader-one').map(x=>x.detail).join(' ');
+  assert.match(before,/USE TEMP B-TREE FOR ORDER BY/,'baseline query sorts blocked readers after lookup');
+  const migration=fs.readFileSync(root+'worker/reader-block-list-index-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  const after=db.prepare('EXPLAIN QUERY PLAN '+query).all('reader-one').map(x=>x.detail).join(' ');
+  assert.match(after,/reader_blocks_blocker_created/,'blocked-reader listing should use the ordered covering index');
+  assert.doesNotMatch(after,/USE TEMP B-TREE FOR ORDER BY/,'ordered index should remove the temporary sort');
+});
+
 test('reader social migration is additive and repeatable',()=>{
   const db=new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));

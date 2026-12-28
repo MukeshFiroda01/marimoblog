@@ -271,6 +271,9 @@ CREATE TABLE IF NOT EXISTS reader_blocks (
 );
 CREATE INDEX IF NOT EXISTS reader_blocks_blocked
   ON reader_blocks(blocked_id, blocker_id);
+-- Supports the user's blocked-reader list in its requested newest-first order.
+CREATE INDEX IF NOT EXISTS reader_blocks_blocker_created
+  ON reader_blocks(blocker_id, created_at DESC, blocked_id);
 
 CREATE TABLE IF NOT EXISTS reader_content_reports (
   report_id INTEGER PRIMARY KEY AUTOINCREMENT,
