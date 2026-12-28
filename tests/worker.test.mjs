@@ -59,12 +59,13 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
-  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  const monetization=fs.readFileSync(root+'worker/monetization-offers-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);db.exec(monetization);db.exec(monetization);
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
-  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
+  for(const name of ['monetization_offers','monetization_clicks','studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
   const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
   const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
