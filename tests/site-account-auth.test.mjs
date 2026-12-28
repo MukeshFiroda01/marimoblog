@@ -56,6 +56,15 @@ test('browser config contains only the public Supabase URL and publishable key',
   assert.doesNotMatch(config, /service_role|secret[_-]?key/i);
 });
 
+
+test('the complete public SPA inline script parses', () => {
+  const inline = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1])
+    .filter(Boolean);
+  assert.ok(inline.length > 0);
+  assert.doesNotThrow(() => new Script(inline.at(-1)));
+});
+
 test('Supabase SDK is pinned and loaded only when account auth is opened', () => {
   assert.ok(page.includes('@supabase/supabase-js@2.121.0'));
   assert.ok(page.includes('function loadAuthSdk()'));
