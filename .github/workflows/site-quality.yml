@@ -1,7 +1,7 @@
 name: site-quality
 on:
   push:
-    branches: [main, feature/media-hub-local-library, fix/build-worker-url-config]
+    branches: [main, feature/media-hub-local-library, fix/build-worker-url-config, feature/static-article-markdown-rendering, integration/article-pipeline-hardening]
   pull_request:
     branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation, feature/media-hub-local-library]
 permissions:
@@ -44,6 +44,8 @@ jobs:
         run: node --test tests/article-list-fallback.test.mjs
       - name: Test article image URL and attribute safety
         run: python3 tests/article-image-security.test.py
+      - name: Test browser article Markdown rendering
+        run: node --test tests/article-markdown.test.mjs
       - name: Test official media embeds and account-free local library
         run: python3 tests/media-library.test.py
       - name: Test media embed URL security and provider routing
