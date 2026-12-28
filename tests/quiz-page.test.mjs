@@ -25,6 +25,13 @@ test('quiz hub contains daily five, unlimited practice, streaks and opt-in leade
   assert.ok(!page.includes('const QUIZ_QUESTIONS=['),'the fixed five-question quiz should be replaced by randomized questions');
 });
 
+test('daily quiz recovers server-committed answers after a lost response',()=>{
+  assert.ok(page.includes("const fresh=await request('/api/quiz/daily')"));
+  assert.ok(page.includes("Number(fresh.answered_count)>index"));
+  assert.ok(page.includes("Your answer was saved, but the response was interrupted."));
+  assert.ok(page.includes("Could not confirm whether the answer was recorded."));
+});
+
 test('all inline JavaScript blocks in the public page parse successfully',()=>{
   let cursor=0,count=0;
   while((cursor=page.indexOf('<script',cursor))>=0){
