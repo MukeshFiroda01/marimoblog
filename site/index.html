@@ -147,7 +147,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -479,6 +479,29 @@ async function pgSocial(){
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
+const QUIZ_QUESTIONS=[
+ {q:'Which village is Naruto Uzumaki originally from?',o:['Sunagakure','Konohagakure','Kirigakure','Iwagakure'],a:1,why:'Naruto is from Konohagakure, the Hidden Leaf Village.'},
+ {q:'What is Monkey D. Luffy trying to become?',o:['The strongest Marine','The Pirate King','The world’s greatest swordsman','The ruler of Wano'],a:1,why:'Luffy’s central ambition is to become the Pirate King.'},
+ {q:'Which breathing style does Tanjiro first learn under Sakonji Urokodaki?',o:['Flame Breathing','Thunder Breathing','Water Breathing','Wind Breathing'],a:2,why:'Urokodaki trains Tanjiro in Water Breathing.'},
+ {q:'In Spy × Family, what unusual ability does Anya have?',o:['She can read minds','She can stop time','She can see the future','She can control shadows'],a:0,why:'Anya is a telepath and can read other people’s thoughts.'},
+ {q:'What is the name of the notebook in Death Note?',o:['Life Book','Shinigami Scroll','Death Note','Judgement Ledger'],a:2,why:'The supernatural notebook is called the Death Note.'}
+];
+async function pgQuiz(){
+ let index=0,score=0,locked=false,answers=[];
+ const draw=()=>{
+  if(index>=QUIZ_QUESTIONS.length){
+   const pct=Math.round(score/QUIZ_QUESTIONS.length*100);
+   const rows=QUIZ_QUESTIONS.map((q,i)=>'<div style="padding:12px;border:1px solid var(--line);border-radius:9px"><b>'+(i+1)+'. '+esc(q.q)+'</b><p class="meta" style="margin-top:5px">Your answer: '+esc(q.o[answers[i]])+' · '+(answers[i]===q.a?'Correct':'Incorrect')+'</p><p class="meta">'+esc(q.why)+'</p></div>').join('');
+   V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Your result is calculated locally in this browser. No account or personal data is required.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><span class="tag">Quiz complete</span><h2 style="margin:12px 0 4px">Your score</h2><p class="meta">'+score+' of '+QUIZ_QUESTIONS.length+' correct</p></div><div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) '+pct+'%,var(--alt) 0);position:relative"><div style="width:86px;height:86px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:24px;font-weight:700">'+pct+'%</div></div></div><div style="height:9px;background:var(--alt);border-radius:99px;overflow:hidden;margin:22px 0"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p style="margin-bottom:18px">'+(pct===100?'Perfect run. You know your anime lore.':pct>=60?'Solid knowledge. A couple of details escaped you.':'Good warm-up. Time for another anime rewatch.')+'</p><div style="display:grid;gap:12px">'+rows+'</div><button class="nm" id="quizAgain" style="margin-top:20px">Try again</button></div>';
+   $('#quizAgain').onclick=()=>{index=0;score=0;answers=[];locked=false;draw()};return;
+  }
+  const q=QUIZ_QUESTIONS[index],pct=Math.round(index/QUIZ_QUESTIONS.length*100);
+  const opts=q.o.map((v,i)=>'<button type="button" data-answer="'+i+'" class="card" style="text-align:left;color:var(--fg);font:inherit;cursor:pointer;padding:14px;border-color:var(--line)"><span class="tag">'+String.fromCharCode(65+i)+'</span>'+esc(v)+'</button>').join('');
+  V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Five quick questions. Choose one answer for each; your score stays in this browser.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;justify-content:space-between;gap:10px"><span class="tag">Question '+(index+1)+' / '+QUIZ_QUESTIONS.length+'</span><span class="meta">'+score+' correct so far</span></div><div style="height:6px;background:var(--alt);border-radius:99px;margin:16px 0 24px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div><h2 style="font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg);margin:0 0 18px">'+esc(q.q)+'</h2><div id="quizOptions" style="display:grid;gap:10px">'+opts+'</div><p id="quizFeedback" class="meta" role="status" aria-live="polite" style="min-height:42px;margin-top:14px"></p><button id="quizNext" class="nm" disabled>Next question</button></div>';
+  $('#quizOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;const n=Number(b.dataset.answer);answers[index]=n;if(n===q.a)score++;$('#quizOptions').querySelectorAll('button').forEach((x,j)=>{x.disabled=true;x.style.borderColor=j===q.a?'var(--accent)':j===n?'var(--amber)':'var(--line)';x.style.background=j===q.a?'var(--soft)':'var(--card)'});$('#quizFeedback').textContent=(n===q.a?'Correct. ':'Not quite. ')+q.why;$('#quizNext').disabled=false});
+  $('#quizNext').onclick=()=>{index++;locked=false;draw()};
+ };draw();
+}
 function route(){
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
@@ -487,7 +510,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
