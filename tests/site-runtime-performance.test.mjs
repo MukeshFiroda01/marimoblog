@@ -54,3 +54,21 @@ test('anime and manga search results ignore stale responses after newer input',(
   assert.match(mangaBrowse,/searchRevision\+\+/);
   assert.match(mangaBrowse,/revision!==searchRevision/);
 });
+
+test('news, blogs, videos and podcasts expose title/topic search through the existing backend query',()=>{
+  const news=site.slice(site.indexOf('function pgNewsList()'),site.indexOf('/* authentic art:'));
+  const listen=site.slice(site.indexOf('function pgListen()'),site.indexOf('/* prev/next pager:'));
+  assert.match(news,/id="newsSearch"/);
+  assert.match(news,/type=\x27\+k\+\x27&source=\x27\+s\+\x27&q=\x27\+encodeURIComponent\(q\)/);
+  assert.match(news,/\['blog','Blogs'\]/);
+  assert.match(news,/\['video','Videos'\]/);
+  assert.match(listen,/id="listenSearch"/);
+  assert.match(listen,/type=\x27\+k\+\x27&q=\x27\+encodeURIComponent\(q\)/);
+  assert.match(site,/if\(Number\(box\.dataset\.request\)!==request\)return/);
+});
+
+test('article, anime and manga discovery pages retain their search controls',()=>{
+  assert.match(site,/id="articleSearch"/);
+  assert.match(site,/id="bq"/);
+  assert.match(site,/id="mq"/);
+});
