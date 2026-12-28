@@ -759,6 +759,24 @@ test('reader follows require accounts, prevent self/duplicate follows and return
   });
 });
 
+test('reader profiles expose only public fields and authenticated follow status',async()=>{
+  const x=make();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,avatar_character_name,avatar_character_url,updated_at) VALUES(?,?,?,?,?)')
+    .run('reader-two','Second Reader','Luffy','https://cdn.myanimelist.net/images/characters/1/1.jpg',nowS());
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',nowS());
+  let [status,data]=await x.call('GET','/api/readers/reader-two');
+  assert.equal(status,200);assert.equal(data.display_name,'Second Reader');assert.equal(data.followers,1);assert.equal(data.following,0);
+  assert.equal(Object.hasOwn(data,'email'),false);
+  [status,data]=await x.call('GET','/api/follows/status?user_ids=reader-two');assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/follows/status?user_ids=reader-two',undefined,quizAuth);
+    assert.equal(status,200);assert.deepEqual(data.following_user_ids,['reader-two']);
+    [status,data]=await x.call('GET','/api/follows/status?user_ids='+quizUser.id,undefined,quizAuth);
+    assert.equal(status,400);
+    [status,data]=await x.call('GET','/api/readers/missing-reader');
+    assert.equal(status,404);
+  });
+});
 test('anime and manga reviews are public, account-owned, editable and independently aggregated',async()=>{
   const x=make(),cover='https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx42.jpg';
   let [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false});assert.equal(status,401);
