@@ -78,7 +78,9 @@ test('public reads work while direct public article writes remain disabled',asyn
   assert.equal(s,200);assert.equal(rows.length,1);
   [s]=await x.call('POST','/api/articles',{title:'Direct write',body:'No'} ,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
   [s]=await x.call('DELETE','/api/articles/1',undefined,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
-  [s]=await x.call('GET','/api/articles/1');assert.equal(s,200);
+  x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(1,'Reader','First comment',nowS());
+  x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(1,'Reader','Second comment',nowS());
+  const [detailStatus,detail]=await x.call('GET','/api/articles/1');assert.equal(detailStatus,200);assert.equal(detail.comments,2);assert.equal(Object.hasOwn(detail,'studio_draft_id'),false);
 });
 
 test('signed bridge rejects unsigned, tampered, replayed, stale and wrong-secret requests',async()=>{
