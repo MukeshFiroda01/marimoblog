@@ -22,7 +22,7 @@ test('watchlist supports statuses, search, ratings, private notes and removal',(
 test('watchlist stays browser-local and validates cover image origin',()=>{
   assert.match(html,/localStorage\.getItem\(WATCH_KEY\)/);
   assert.match(html,/localStorage\.setItem\(WATCH_KEY/);
-  assert.match(html,/anilist\\\.co/);
+  assert.ok(html.includes('anilist\\.co'));
   assert.match(html,/not uploaded or shared/);
 });
 test('main application inline JavaScript parses',()=>{
