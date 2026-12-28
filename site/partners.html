@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Partner with MarimoBlog through transparent anime, manga and entertainment sponsorships.">
+<meta name="robots" content="index,follow">
+<title>Partner with MarimoBlog</title>
+<style>
+:root{color-scheme:light;--paper:#fbf7ee;--ink:#111;--green:#173d2a;--muted:#647267;--line:#ded8cb;--gold:#d7a62d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+a{color:var(--green)}.wrap{width:min(1080px,calc(100% - 36px));margin:auto}
+header{padding:24px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;font-weight:800;letter-spacing:-.4px}
+.hero{padding:76px 0 48px;max-width:780px}.eyebrow{text-transform:uppercase;letter-spacing:2px;color:var(--green);font-size:12px;font-weight:800}
+h1{font-size:clamp(38px,7vw,68px);line-height:1.02;letter-spacing:-3px;margin:15px 0 18px}h2{font-size:27px;letter-spacing:-1px;margin:0 0 10px}p{color:var(--muted);margin:0 0 16px}.hero p{font-size:19px;max-width:690px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0}.stat,.panel{border:1px solid var(--line);border-radius:16px;background:#fffdf8}.stat{padding:20px}.stat strong{display:block;font-size:32px;letter-spacing:-1px;color:var(--green)}.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:22px 0 42px}.panel{padding:23px}.panel h3{margin:0 0 7px;font-size:18px}.tag{display:inline-block;color:var(--green);background:#e9efe7;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.rule{border-top:1px solid var(--line);padding:34px 0}.cta{display:inline-block;background:var(--green);color:#fff;text-decoration:none;padding:13px 18px;border-radius:9px;font-weight:750;margin-top:8px}
+.note{font-size:12px;color:var(--muted)}footer{padding:24px 0 45px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+@media(max-width:640px){.hero{padding:52px 0 32px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}h1{letter-spacing:-2px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="./">marimoblog</a></div></header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Brand partnerships · Media kit</div>
+<h1>Stories worth sharing.<br>Partnerships worth trusting.</h1>
+<p>Reach readers who care about anime, manga, animation, games and the stories shaping entertainment culture. We work with relevant brands on clearly labelled, reader-first campaigns.</p>
+<span class="tag">Independent anime editorial</span>
+</section>
+<section aria-labelledby="audience">
+<h2 id="audience">Audience snapshot</h2>
+<p>Live first-party measurements. Page views are not the same as unique visitors, and no audience figure is estimated or invented.</p>
+<div class="stats" aria-live="polite">
+<div class="stat"><span>Page views · last 7 days</span><strong id="views7">—</strong></div>
+<div class="stat"><span>Page views · last 30 days</span><strong id="views30">—</strong></div>
+<div class="stat"><span>Published articles</span><strong id="articles">—</strong></div>
+</div>
+<p class="note" id="measurement">Loading current measurements…</p>
+</section>
+<section class="rule" aria-labelledby="formats">
+<h2 id="formats">Ways to work together</h2>
+<p>Campaigns are considered for relevance, audience value, available editorial capacity and substantiated product claims.</p>
+<div class="grid">
+<article class="panel"><h3>Sponsored editorial feature</h3><p>A clearly labelled feature that introduces a relevant launch, event or service. Commercial copy is reviewed before publication.</p></article>
+<article class="panel"><h3>Product or service spotlight</h3><p>A transparent placement for licensed merchandise, manga, streaming services, games, conventions or creator tools.</p></article>
+<article class="panel"><h3>Seasonal campaign</h3><p>A themed partnership around a seasonal anime guide, release calendar or audience-interest moment.</p></article>
+<article class="panel"><h3>Event and launch coverage</h3><p>Coverage proposals for legitimate events, screenings, launches and creator announcements, subject to access and verification.</p></article>
+</div>
+</section>
+<section class="rule">
+<h2>Trust comes first</h2>
+<div class="grid">
+<article class="panel"><h3>Clear disclosures</h3><p>Paid placements and affiliate relationships are labelled prominently. Sponsored links are qualified appropriately.</p></article>
+<article class="panel"><h3>Editorial independence</h3><p>Payment does not buy a positive review, change an editorial verdict, influence award voting or guarantee coverage.</p></article>
+<article class="panel"><h3>Rights-respecting content</h3><p>We work with official, licensed and authorised products or assets. We do not promote piracy or unauthorised downloads.</p></article>
+<article class="panel"><h3>Measured reporting</h3><p>Campaign reporting uses available first-party measurements and clearly identifies the measurement window and limitations.</p></article>
+</div>
+<a class="cta" href="contact.html">Discuss a partnership</a>
+</section>
+</main>
+<footer><div class="wrap">MarimoBlog · <a href="disclosures.html">Disclosures</a> · <a href="privacy.html">Privacy</a> · <a href="editorial-policy.html">Editorial policy</a></div></footer>
+<script src="config.js"></script>
+<script>
+(async()=>{
+ const api=String(window.NX_API||'').replace(/\/$/,'');
+ const status=document.getElementById('measurement');
+ try{
+  if(!api)throw new Error('metrics endpoint unavailable');
+  const response=await fetch(api+'/api/media-kit/metrics',{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('metrics endpoint unavailable');
+  const data=await response.json();
+  document.getElementById('views7').textContent=Number(data.page_views_7d||0).toLocaleString('en-IN');
+  document.getElementById('views30').textContent=Number(data.page_views_30d||0).toLocaleString('en-IN');
+  document.getElementById('articles').textContent=Number(data.published_articles||0).toLocaleString('en-IN');
+  status.textContent='Measured '+new Date(Number(data.measured_at)*1000).toLocaleString()+' · '+(data.measurement_note||'First-party page-view counts.');
+ }catch(error){status.textContent='Live audience metrics are temporarily unavailable. No estimated figures are shown.'}
+})();
+</script>
+</body>
+</html>
