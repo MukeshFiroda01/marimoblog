@@ -45,4 +45,6 @@ class PruneStaleArticleFilesTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(stream=sys.stdout)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(PruneStaleArticleFilesTests)
+    result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
+    sys.exit(not result.wasSuccessful())
