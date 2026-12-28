@@ -143,9 +143,15 @@ async function studioBridge(req,env){
         env.DB.prepare('SELECT route,content_id,count(*) views FROM page_views WHERE created_at>? GROUP BY route,content_id ORDER BY views DESC LIMIT 10').bind(now()-7*86400).all(),
         env.DB.prepare("SELECT referrer_host,count(*) views FROM page_views WHERE created_at>? AND referrer_host!='' GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all()
       ]);
+      // Public page-view tracking samples 5% of browsers to keep D1 writes and Worker
+      // invocations bounded. Scale sampled counts for an approximate site-wide estimate.
+      const sampleMultiplier=20;
       return out({tracked_events_1h:hits.n,articles:articles.n,comments:comments.n,votes:votes.n,
-        page_views_24h:views24.n,page_views_7d:views7.n,page_views_30d:views30.n,
-        distinct_network_hashes_30d:networks30.n,top_pages:topPages.results,top_referrers:topReferrers.results});
+        page_views_24h:Math.round(views24.n*sampleMultiplier),page_views_7d:Math.round(views7.n*sampleMultiplier),page_views_30d:Math.round(views30.n*sampleMultiplier),
+        distinct_network_hashes_30d:Math.round(networks30.n*sampleMultiplier),
+        top_pages:topPages.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
+        top_referrers:topReferrers.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
+        analytics_sample_rate:0.05,analytics_is_estimate:true});
     }
     if(d.action==='upsert_article'){
       const title=String(d.title||'').trim().slice(0,200),bodyText=String(d.body||'').trim(),kind=String(d.kind||'News').trim().slice(0,30)||'News',aid=intOrNull(d.anime_id);
