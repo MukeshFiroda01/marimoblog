@@ -135,7 +135,8 @@ async function quizDailySession(env,user){
     const ids=JSON.parse(existing.question_ids),orders=JSON.parse(existing.option_orders_json);
     const answers=(await env.DB.prepare('SELECT question_id,choice_index,is_correct FROM quiz_answers WHERE session_id=? ORDER BY answered_at,question_id').bind(existing.session_id).all()).results;
     const orderedAnswers=ids.map(id=>answers.find(a=>a.question_id===id)||null);
-    const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+    const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in,last_played_day FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+    if(profile&&profile.last_played_day!==day&&profile.last_played_day!==shiftDay(day,-1))profile.current_streak=0;
     return {session_id:existing.session_id,day_key:day,completed:!!existing.completed_at,answered_count:existing.answered_count,correct_count:existing.correct_count,points:existing.points,profile,questions:await quizQuestionRows(env,ids,orders,!!existing.completed_at,orderedAnswers)};
   }
   const recent=(await env.DB.prepare('SELECT question_ids FROM quiz_daily_sessions WHERE user_id=? AND day_key>=? ORDER BY day_key DESC LIMIT 7').bind(user.id,shiftDay(day,-6)).all()).results;
@@ -148,7 +149,8 @@ async function quizDailySession(env,user){
   const created=await env.DB.prepare('INSERT OR IGNORE INTO quiz_daily_sessions(session_id,user_id,day_key,question_ids,option_orders_json,started_at,answered_count,correct_count,points) VALUES(?,?,?,?,?,?,0,0,0)')
     .bind(sessionId,user.id,day,JSON.stringify(ids),JSON.stringify(orders),now()).run();
   if(!created.meta.changes)return await quizDailySession(env,user);
-  const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+  const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in,last_played_day FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+  if(profile&&profile.last_played_day!==day&&profile.last_played_day!==shiftDay(day,-1))profile.current_streak=0;
   return {session_id:sessionId,day_key:day,completed:false,answered_count:0,correct_count:0,points:0,profile,questions:await quizQuestionRows(env,ids,orders)};
 }
 async function quizComplete(env,user,session,day,correctCount){
@@ -163,13 +165,15 @@ async function quizLeaderboard(env,period){
   const day=istDayKey();
   if(period==='week'){
     const since=shiftDay(day,-6);
-    return (await env.DB.prepare(`SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,p.current_streak,
+    return (await env.DB.prepare(`SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,
+      CASE WHEN p.last_played_day IN (?,?) THEN p.current_streak ELSE 0 END current_streak,
       SUM(s.points) points FROM quiz_profiles p JOIN quiz_daily_sessions s ON s.user_id=p.user_id
       WHERE p.leaderboard_opt_in=1 AND s.completed_at IS NOT NULL AND s.day_key>=?
-      GROUP BY p.user_id ORDER BY points DESC,p.current_streak DESC,p.display_name COLLATE NOCASE LIMIT 25`).bind(since).all()).results;
+      GROUP BY p.user_id ORDER BY points DESC,current_streak DESC,p.display_name COLLATE NOCASE LIMIT 25`).bind(day,shiftDay(day,-1),since).all()).results;
   }
-  return (await env.DB.prepare(`SELECT display_name,avatar_character_name,avatar_character_url,current_streak,total_points points
-    FROM quiz_profiles WHERE leaderboard_opt_in=1 ORDER BY total_points DESC,current_streak DESC,display_name COLLATE NOCASE LIMIT 25`).all()).results;
+  return (await env.DB.prepare(`SELECT display_name,avatar_character_name,avatar_character_url,
+    CASE WHEN last_played_day IN (?,?) THEN current_streak ELSE 0 END current_streak,total_points points
+    FROM quiz_profiles WHERE leaderboard_opt_in=1 ORDER BY total_points DESC,current_streak DESC,display_name COLLATE NOCASE LIMIT 25`).bind(day,shiftDay(day,-1)).all()).results;
 }
 
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
