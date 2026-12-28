@@ -17,6 +17,8 @@ test('watch tracker is guest-first and persists bounded progress in browser stor
   assert.match(tools, /marimoblog\.watch\.v1/);
   assert.match(tools, /localStorage\.getItem/);
   assert.match(tools, /localStorage\.setItem/);
+  assert.match(tools, /id="trackerStats"/);
+  assert.match(tools, /st\.innerHTML/);
   assert.match(tools, /slice\(0,100\)/);
   assert.match(tools, /https:\/\/graphql\.anilist\.co/);
   assert.doesNotMatch(tools, /\/api\/login|ADMIN_PASSWORD|STUDIO_DB/);
