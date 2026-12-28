@@ -479,7 +479,7 @@ async function pgSocial(){
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
-let authClientPromise=null,authClient=null;
+let authClientPromise=null,authClient=null,authSubscription=null;
 function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error('Authentication library did not initialize.'));s.onerror=()=>reject(new Error('Could not load the sign-in service.'));document.head.appendChild(s)});return authClientPromise}
 async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
 async function pgAccount(){
@@ -495,7 +495,7 @@ async function pgAccount(){
  if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
  };
  const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);
- client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)});
+ if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
  }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
 }
 function route(){
