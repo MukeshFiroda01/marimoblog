@@ -19,6 +19,9 @@ This change adds the first server-side foundation for reader-to-reader follows a
 - `POST /api/follows` with `{ "target_user_id": "..." }` — authenticated follow.
 - `DELETE /api/follows?target_user_id=...` — authenticated unfollow.
 
+### Reader activity feed
+- `GET /api/social/feed?limit=25` — authenticated activity from readers the current account follows, ordered by recent review updates. Blocks in either direction suppress the activity.
+
 ### Anime and manga reviews
 - `GET /api/reviews?type=ANIME|MANGA&media_id=...` — public aggregate score, review count and up to 50 newest reviews. Authenticated readers also receive their own review separately, even if it is older than the public 50-review page, so the UI can prefill edit controls.
 - `POST /api/reviews` — authenticated upsert:
