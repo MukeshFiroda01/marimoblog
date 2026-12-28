@@ -91,7 +91,7 @@ _, previous_missing = snapshot_article_files(OUT, [a.get("id") for a in previous
 # once so the Worker sends the full article bodies needed to repair the static copy.
 ex_data = export_articles("" if previous_missing else S.get("export_fp"))
 export_fp = S.get("export_fp"); art_files = {}; missing_article_files = []
-if ex_data and not ex_data.get("unchanged"):
+if export_response_is_authoritative(ex_data) and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
             "comments": a["comments"], "min": max(1, math.ceil(len((a["body"] or "").split()) / 200))} for a in A]
