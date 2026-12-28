@@ -49,3 +49,10 @@ test('article navigation updates the document title and description, then resets
   assert.match(site, /function route\(\)\{\s*setPageMeta\(\);/);
   assert.match(site, /slice\(0,180\)/);
 });
+
+test('stale article requests cannot overwrite a newer SPA route', () => {
+  const article = site.slice(site.indexOf('async function pgArticle(id)'), site.indexOf('\nasync function ', site.indexOf('async function pgArticle(id)') + 1));
+  assert.match(article, /const here=\(\)=>location\.hash==='#\\/article\/'\+id/);
+  assert.match(article, /const a=await api\('\/articles\/'\+id\);\s*if\(!here\(\)\)return/);
+  assert.match(article, /catch\(e\)\{if\(here\(\)\)V\.innerHTML=/);
+});
