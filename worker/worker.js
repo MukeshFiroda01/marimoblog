@@ -558,7 +558,7 @@ export default{async fetch(req,env,ctx){
         const review=await env.DB.prepare('SELECT user_id FROM reader_reviews WHERE user_id=? AND media_type=? AND media_id=?').bind(target,mediaType,mediaId).first();
         if(!review)return R({detail:'reported content not found'},404);
       }
-      await env.DB.prepare('INSERT OR IGNORE INTO reader_content_reports(reporter_id,target_user_id,content_type,media_type,media_id,reason,details,status,created_at) VALUES(?,?,?,?,?,?,?,"OPEN",?)').bind(user.id,target,contentType,contentType==='REVIEW'?mediaType:null,contentType==='REVIEW'?mediaId:null,reason,details,now()).run();
+      await env.DB.prepare('INSERT OR IGNORE INTO reader_content_reports(reporter_id,target_user_id,content_type,media_type,media_id,reason,details,status,created_at) VALUES(?,?,?,?,?,?,?,'OPEN',?)').bind(user.id,target,contentType,contentType==='REVIEW'?mediaType:null,contentType==='REVIEW'?mediaId:null,reason,details,now()).run();
       return R({ok:true,received:true});
     }
     if(p==='/api/follows/status'&&M==='GET'){
