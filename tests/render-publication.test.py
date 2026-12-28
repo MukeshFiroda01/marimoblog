@@ -179,6 +179,27 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertNotIn('href="javascript:', page)
 
 
+    def test_rejects_malformed_image_hosts_and_ports_without_failing_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                "![Malformed host](https://[broken/path.jpg)\\n\\n"
+                "![Invalid port](https://images.example.test:invalid/bad.jpg)"
+            )
+            (data / "22.json").write_text(json.dumps({
+                "article": {"id": 22, "kind": "Guide", "title": "Malformed image URLs",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 22}], "https://example.test/marimoblog")
+            page = (site / "articles" / "22" / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn('<img src="https://[broken/path.jpg"', page)
+            self.assertNotIn('<img src="https://images.example.test:invalid/bad.jpg"', page)
+            self.assertIn("Malformed host", page)
+            self.assertIn("Invalid port", page)
+
     def test_escapes_image_alt_text_and_captions(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = pathlib.Path(tmp) / "site"
