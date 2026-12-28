@@ -25,7 +25,7 @@ test('session persistence and sign-out are enabled', () => {
 
 test('Google OAuth is explicitly gated until provider setup', () => {
   assert.ok(page.includes('window.NX_AUTH_GOOGLE?'));
-  assert.ok(page.includes("window.NX_AUTH_GOOGLE=false"));
+  assert.ok(config.includes("window.NX_AUTH_GOOGLE=false"));
 });
 
 test('guest browsing remains available when auth is missing or fails', () => {
