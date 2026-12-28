@@ -814,6 +814,35 @@ test('content reports are authenticated, target-validated, deduplicated and kept
   assert.equal(x.db.prepare('SELECT count(*) n FROM reader_content_reports').get().n,2);
   assert.equal(x.db.prepare("SELECT count(*) n FROM reader_content_reports WHERE status='OPEN'").get().n,2);
 });
+test('signed private Studio bridge lists reader reports and records immutable moderation decisions',async()=>{
+  const x=make(),stamp=nowS();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reporter-one','Reporter',stamp);
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('target-one','Reported reader',stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,review,spoiler,created_at,updated_at) VALUES('target-one','ANIME',22,'Report context anime',4,'Reported text',1,?,?)").run(stamp,stamp);
+  const inserted=x.db.prepare("INSERT INTO reader_content_reports(reporter_id,target_user_id,content_type,media_type,media_id,reason,details,status,created_at) VALUES('reporter-one','target-one','REVIEW','ANIME',22,'HARASSMENT','Repeated targeted abuse.','OPEN',?)").run(stamp);
+  let [status,data]=await bridge(x,{action:'list_reader_reports',status:'OPEN',limit:20});
+  assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].report_id,Number(inserted.lastInsertRowid));assert.equal(data[0].review_title,'Report context anime');assert.equal(data[0].review_text,'Reported text');assert.equal(data[0].review_spoiler,true);
+  [status,data]=await bridge(x,{action:'update_reader_report',report_id:Number(inserted.lastInsertRowid),status:'REVIEWING',note:'Reviewing evidence.'});
+  assert.equal(status,200);assert.equal(data.status,'REVIEWING');
+  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_report_actions WHERE report_id=?').get(Number(inserted.lastInsertRowid)).n,1);
+  [status,data]=await bridge(x,{action:'update_reader_report',report_id:Number(inserted.lastInsertRowid),status:'ACTIONED',note:'Confirmed violation.'});
+  assert.equal(status,200);assert.equal(data.status,'ACTIONED');
+  [status,data]=await bridge(x,{action:'update_reader_report',report_id:Number(inserted.lastInsertRowid),status:'DISMISSED',note:''});
+  assert.equal(status,409,'closed reports cannot be silently reclassified');
+  [status,data]=await bridge(x,{action:'list_reader_reports',status:'ALL',limit:20});
+  assert.equal(status,200);assert.equal(data[0].status,'ACTIONED');
+  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_report_actions WHERE report_id=?').get(Number(inserted.lastInsertRowid)).n,2);
+});
+test('private Studio moderation bridge rejects invalid filters and unauthorized signatures',async()=>{
+  const x=make();
+  let [status,data]=await bridge(x,{action:'list_reader_reports',status:'PENDING'});
+  assert.equal(status,400);
+  const raw=JSON.stringify({action:'list_reader_reports',status:'OPEN'});
+  [status,data]=await x.call('POST','/api/studio/bridge',undefined,{},raw);
+  assert.equal(status,401);
+  [status,data]=await bridge(x,{action:'update_reader_report',report_id:999,status:'ACTIONED',note:''});
+  assert.equal(status,404);
+});
 test('reader profiles expose only public fields and authenticated follow status',async()=>{
   const x=make();
   x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,avatar_character_name,avatar_character_url,updated_at) VALUES(?,?,?,?,?)')

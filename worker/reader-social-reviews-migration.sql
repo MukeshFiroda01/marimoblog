@@ -66,3 +66,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS reader_reports_review_once
   WHERE content_type='REVIEW';
 CREATE INDEX IF NOT EXISTS reader_reports_queue
   ON reader_content_reports(status,created_at DESC);
+
+
+-- Private Studio moderation action history.
+CREATE TABLE IF NOT EXISTS reader_report_actions (
+  action_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_id INTEGER NOT NULL,
+  from_status TEXT NOT NULL CHECK(from_status IN ('OPEN','REVIEWING')),
+  to_status TEXT NOT NULL CHECK(to_status IN ('REVIEWING','ACTIONED','DISMISSED')),
+  note TEXT NOT NULL DEFAULT '' CHECK(length(note) <= 1000),
+  actor TEXT NOT NULL DEFAULT 'studio_admin' CHECK(actor='studio_admin'),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reader_report_actions_report ON reader_report_actions(report_id,created_at DESC);

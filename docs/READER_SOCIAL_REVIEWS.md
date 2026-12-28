@@ -49,7 +49,7 @@ The same numeric AniList ID may exist in both media types; the type is always pa
 - Anime and manga detail pages both provide the review form and public review list; Manga browse/detail data is loaded from AniList GraphQL.
 - Reviewer names link to public reader profiles with Follow/Unfollow controls and follower/following lists.
 - Combined ratings currently use the AniList score as a provisional prior with a visible effective weight of 10, then incorporate MarimoBlog's local mean and review count. This weight is not an external vote count and still requires calibration. AniList list popularity is never treated as a vote count.
-- Reports currently have a private intake table but no moderator dashboard, automated review, appeals flow, or account suspension workflow. A designated moderator process must be established before broad public rollout.
+- Reports have a private intake table and a private Studio moderation queue. Moderators can move open reports to reviewing, actioned, or dismissed and leave a private audit note. Every status change is recorded in `reader_report_actions`; closed reports are immutable. This is a manual review tool, not automated enforcement or an appeals system. A designated moderator process must be established before broad public rollout.
 - Comment replies, reactions, notifications, and profile privacy settings remain follow-up work.
 
 ## Rollout
