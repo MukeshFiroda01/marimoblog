@@ -21,6 +21,8 @@ on:
       - 'tests/article_file_state.test.py'
       - 'tests/publication-readiness.test.py'
       - 'tests/build-data-order.test.py'
+      - 'tests/backend-cache.test.py'
+      - 'backend/main.py'
       - 'tests/render-publication.test.py'
       - 'scripts/article_export.py'
       - 'scripts/article_file_state.py'
@@ -49,6 +51,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'backend/main.py'
+      - 'tests/backend-cache.test.py'
       - 'worker/**'
       - 'tests/publication-readiness.test.py'
       - 'tests/render-publication.test.py'
@@ -110,7 +114,9 @@ jobs:
       - name: Worker regression, bridge and admin-page tests
         run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-runtime-performance.test.mjs tests/nx-shim-storage.test.mjs tests/site-markdown.test.mjs tests/media-library.test.mjs tests/library-page.test.mjs tests/anime-watchlist.test.mjs tests/query-performance.test.mjs tests/staging-load-test.test.mjs
       - name: Static builder Python syntax check
-        run: python3 -m py_compile scripts/build_data.py scripts/article_export.py scripts/article_file_state.py scripts/render_publication.py
+        run: python3 -m py_compile backend/main.py scripts/build_data.py scripts/article_export.py scripts/article_file_state.py scripts/render_publication.py
+      - name: Backend bounded-cache regression tests
+        run: python3 tests/backend-cache.test.py
       - name: Static article export cache-repair regression tests
         run: python3 tests/article_file_state.test.py
       - name: Static article export cleanup regression tests
