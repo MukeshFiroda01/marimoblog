@@ -208,6 +208,32 @@ async function studioBridge(req,env){
   let d;try{d=JSON.parse(raw)}catch{return new Response(JSON.stringify({error:'invalid json'}),{status:400})}
   const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   try{
+    if(d.action==='list_reader_reports'){
+      const status=String(d.status||'OPEN').toUpperCase(),before=Number(d.before||0),limit=Math.min(100,Math.max(1,Number(d.limit)||50));
+      if(!['OPEN','REVIEWING','ACTIONED','DISMISSED','ALL'].includes(status)||!Number.isSafeInteger(before)||before<0)return out({error:'invalid report filters'},400);
+      const where=status==='ALL'?'':'AND r.status=?';
+      const bind=status==='ALL'?[before,before,limit]:[status,before,before,limit];
+      const rows=(await env.DB.prepare(`SELECT r.report_id,r.reporter_id,r.target_user_id,r.content_type,r.media_type,r.media_id,r.reason,r.details,r.status,r.created_at,
+        reporter.display_name reporter_name,target.display_name target_name,v.title review_title,v.rating review_rating,v.review review_text,v.spoiler review_spoiler
+        FROM reader_content_reports r
+        LEFT JOIN quiz_profiles reporter ON reporter.user_id=r.reporter_id
+        LEFT JOIN quiz_profiles target ON target.user_id=r.target_user_id
+        LEFT JOIN reader_reviews v ON r.content_type='REVIEW' AND v.user_id=r.target_user_id AND v.media_type=r.media_type AND v.media_id=r.media_id
+        WHERE (?=0 OR r.report_id<?) ${where}
+        ORDER BY r.report_id DESC LIMIT ?`).bind(...(status==='ALL'?[before,before,limit]:[before,before,status,limit])).all()).results;
+      return out(rows.map(r=>({...r,report_id:Number(r.report_id),media_id:r.media_id==null?null:Number(r.media_id),created_at:Number(r.created_at),review_rating:r.review_rating==null?null:Number(r.review_rating),review_spoiler:!!r.review_spoiler})));
+    }
+    if(d.action==='update_reader_report'){
+      const id=Number(d.report_id),status=String(d.status||'').toUpperCase(),note=String(d.note||'').trim();
+      if(!Number.isSafeInteger(id)||id<1||!['REVIEWING','ACTIONED','DISMISSED'].includes(status)||note.length>1000)return out({error:'invalid moderation update'},400);
+      const current=await env.DB.prepare('SELECT report_id,status FROM reader_content_reports WHERE report_id=?').bind(id).first();
+      if(!current)return out({error:'report not found'},404);
+      if(current.status==='ACTIONED'||current.status==='DISMISSED')return out({error:'closed reports cannot be changed; reopen through a new report if needed'},409);
+      const changed=await env.DB.prepare('UPDATE reader_content_reports SET status=? WHERE report_id=? AND status=?').bind(status,id,current.status).run();
+      if(!Number(changed.meta.changes||0))return out({error:'report changed; refresh the queue'},409);
+      await env.DB.prepare('INSERT INTO reader_report_actions(report_id,from_status,to_status,note,actor,created_at) VALUES(?,?,?,?,?,?)').bind(id,current.status,status,note,'studio_admin',now()).run();
+      return out({ok:true,report_id:id,status});
+    }
     if(d.action==='overview'){
       const [a,c]=await Promise.all([env.DB.prepare('SELECT count(*) n FROM articles').first(),env.DB.prepare('SELECT count(*) n FROM comments').first()]);
       return out({articles:a.n,comments:c.n});
