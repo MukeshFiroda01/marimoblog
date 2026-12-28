@@ -21,7 +21,7 @@ test('SPA route changes send bounded page-view events only for supported public 
   assert.match(page, /return Number\(sample\)<5/);
   assert.match(page, /catch\{return false\}/);
   assert.match(page, /monthly rotating HMAC of the request IP/);
-  assert.match(page, /raw IP addresses and full referrer URLs are not stored/);
+  assert.match(page, /[Rr]aw IP addresses and full referrer URLs are not stored/);
   const inline = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1]).filter(Boolean);
   assert.ok(inline.length);
