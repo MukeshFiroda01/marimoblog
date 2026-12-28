@@ -304,3 +304,35 @@ test('Studio analytics reports pageviews, distinct network hashes and ranked pag
   assert.equal(data.top_referrers[0].referrer_host,'google.com');
   assert.equal(data.top_referrers[0].views,2);
 });
+
+
+// Regression coverage carried from PR #24 onto the analytics-integrated bridge.
+test('concurrent requests cannot bind one Studio draft to two existing public articles',async()=>{
+  const x=make({},1),draft='b4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  x.db.prepare("INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)").run('News','Second article','Second body',null,nowS());
+  const results=await Promise.all([
+    bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Winner A',body:'Body A'}),
+    bridge(x,{action:'upsert_article',draft_id:draft,id:2,kind:'News',title:'Winner B',body:'Body B'})
+  ]);
+  assert.equal(results.filter(r=>r[0]===200).length,1);
+  assert.equal(results.filter(r=>r[0]===409).length,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
+});
+
+test('bridge does not report success when an unrelated article update fails',async()=>{
+  const x=make(),draft='e4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const original=x.env.DB.prepare;
+  x.env.DB.prepare=(sql)=>{
+    const query=original(sql);
+    if(sql.startsWith('UPDATE articles SET kind=')){
+      return {bind(...args){
+        const bound=query.bind(...args);
+        return {run:async()=>{throw new Error('D1_ERROR: transient write failure');}};
+      }};
+    }
+    return query;
+  };
+  const [status]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Should not be reported saved',body:'Write must fail.'});
+  assert.equal(status,500);
+  assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
+});
