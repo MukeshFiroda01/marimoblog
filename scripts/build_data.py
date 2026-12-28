@@ -84,7 +84,7 @@ if ex_data and not ex_data.get("unchanged"):
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
             "comments": a["comments"], "min": max(1, math.ceil(len((a["body"] or "").split()) / 200))} for a in A]
     poll = ex_data.get("poll", [])
-    art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created")}, "comments": C.get(str(a["id"]), [])} for a in A}
+    art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created")} | {"comments": a["comments"]}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
     prev = load("articles.json"); lst, poll = prev.get("list", []), prev.get("poll", [])
 
