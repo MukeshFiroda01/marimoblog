@@ -485,6 +485,9 @@ export default{async fetch(req,env,ctx){
         if(savedAt<946684800||savedAt>now()+86400)return R({detail:'invalid saved date'},400);
         items.push({url,title,provider,savedAt});
       }
+      const current=await env.DB.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').bind(user.id).first();
+      const present=await env.DB.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=? AND url IN (SELECT value FROM json_each(?))').bind(user.id,JSON.stringify(items.map(x=>x.url))).first();
+      if(Number(current?.n||0)+items.length-Number(present?.n||0)>500)return R({detail:'your account library is limited to 500 saved items'},409);
       const statements=items.map(item=>env.DB.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,url) DO UPDATE SET title=excluded.title,provider=excluded.provider,saved_at=MAX(reader_library_items.saved_at,excluded.saved_at),updated_at=excluded.updated_at').bind(user.id,item.url,item.title,item.provider,item.savedAt,now()));
       await env.DB.batch(statements);
       return R({ok:true,upserted:items.length});
