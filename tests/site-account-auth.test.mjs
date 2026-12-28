@@ -123,3 +123,9 @@ test('confirmation callback fails safely when public auth configuration is missi
   assert.equal(result.link.hidden, false);
   assert.match(result.status.textContent, /not configured/i);
 });
+
+
+test('account status resolves after session lookup for both signed-in and guest visitors', () => {
+  assert.ok(page.includes("status.textContent=data.session?'Signed in.':'You are browsing as a guest.'"));
+  assert.ok(page.includes('Checking account configuration…'));
+});
