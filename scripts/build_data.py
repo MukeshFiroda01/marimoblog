@@ -3,6 +3,7 @@ backend/sources.json plus AniList's lists, then writes plain JSON files into sit
 embeds the first-screen data into site/index.html so the home page needs no extra requests. Writes changed=true|false
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
+from article_file_state import missing_article_files
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -78,7 +79,17 @@ def export_articles(prev_fp):
         with urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "marimoblog-build"}), timeout=30) as r: return json.load(r)
     except Exception as e: print("articles export failed (keeping the previous copy):", e); return None
 
-S = state(); ex_data = export_articles(S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
+previous_articles = load("articles.json")
+previous_list = previous_articles.get("list") if isinstance(previous_articles, dict) else None
+index_needs_refresh = not isinstance(previous_list, list)
+previous_list = previous_list if isinstance(previous_list, list) else []
+previous_ids = [article.get("id") if isinstance(article, dict) else None for article in previous_list]
+missing_files = missing_article_files(OUT, previous_ids)
+force_full_export = index_needs_refresh or bool(missing_files)
+if force_full_export:
+    reasons = missing_files or ["articles.json index"]
+    print("articles: repairing incomplete static cache:", ", ".join(reasons))
+S = state(); ex_data = export_articles("" if force_full_export else S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
 if ex_data and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
@@ -86,7 +97,7 @@ if ex_data and not ex_data.get("unchanged"):
     poll = ex_data.get("poll", [])
     art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created", "comments")}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
-    prev = load("articles.json"); lst, poll = prev.get("list", []), prev.get("poll", [])
+    prev = previous_articles; lst, poll = prev.get("list", []), prev.get("poll", [])
 
 # 4) static anime details (first screen, trending, season, upcoming and anime linked from articles): visitors read these
 # instead of every browser asking AniList. The query is read from the page's own code so the two can never drift apart.
@@ -143,11 +154,16 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if ex_data and not ex_data.get("unchanged"):
-    # A successful full export is authoritative even when it contains zero
-    # articles. Remove stale detail snapshots without touching unrelated files.
+if ex_data and (not ex_data.get("unchanged") or not force_full_export):
+    # A full export or a verified unchanged fingerprint is authoritative.
+    # The latter also cleans orphaned snapshots left by earlier builder versions.
     from article_export import prune_stale_article_files
-    prune_stale_article_files(os.path.join(OUT, "a"), art_files)
+    current_files = art_files if not ex_data.get("unchanged") else {
+        "a/%s.json" % article["id"]: None
+        for article in lst
+        if isinstance(article, dict) and article.get("id") is not None
+    }
+    prune_stale_article_files(os.path.join(OUT, "a"), current_files)
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
