@@ -144,7 +144,7 @@ test('two-device sync uses the correct API route and never mixes two signed-in a
     }
   };
   vm.runInNewContext(appScript.slice(helperStart,helperEnd)+appScript.slice(syncStart,syncEnd)+
-    '\\nglobalThis.runSync=syncWatchlist;',context);
+    '\nglobalThis.runSync=syncWatchlist;',context);
   context.currentUser='account-A';
   await context.runSync();
   assert.ok((cloud.get('account-A')||[]).some(x=>x.id===901),'first account should receive the guest list');
