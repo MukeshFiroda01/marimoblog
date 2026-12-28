@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT / "scripts"))
-from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication
+from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication, export_response_is_authoritative
 
 
 class ArticleFileStateTests(unittest.TestCase):
@@ -54,8 +54,11 @@ class ArticleFileStateTests(unittest.TestCase):
         self.assertTrue(should_preserve_publication(None, ["7.json"]))
         self.assertTrue(should_preserve_publication({"error": "upstream"}, ["7.json"]))
         self.assertFalse(should_preserve_publication(None, []))
-        self.assertFalse(should_preserve_publication({"unchanged": True}, ["7.json"]))
+        self.assertTrue(should_preserve_publication({"unchanged": True}, ["7.json"]))
         self.assertFalse(should_preserve_publication({"articles": []}, ["7.json"]))
+        self.assertTrue(export_response_is_authoritative({"unchanged": True}))
+        self.assertTrue(export_response_is_authoritative({"articles": []}))
+        self.assertFalse(export_response_is_authoritative({"error": "bad response"}))
 
     def test_full_then_unchanged_snapshot_has_identical_fingerprint_input(self):
         with tempfile.TemporaryDirectory() as tmp:
