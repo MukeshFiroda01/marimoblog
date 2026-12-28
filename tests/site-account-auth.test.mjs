@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 
 const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../site/config.js', import.meta.url), 'utf8');
+const callback = readFileSync(new URL('../site/auth-callback.html', import.meta.url), 'utf8');
 
 test('account route is reachable from primary navigation and SPA routing', () => {
   assert.ok(page.includes('href="#/account"'));
   assert.ok(page.includes('account:pgAccount'));
+  assert.ok(page.includes('quiz:pgQuiz'));
+  assert.ok(page.includes('href="#/quiz"'));
 });
 
 test('email sign-in and sign-up are wired to Supabase Auth', () => {
@@ -21,6 +25,17 @@ test('session persistence and sign-out are enabled', () => {
   assert.ok(page.includes('persistSession:true'));
   assert.ok(page.includes('autoRefreshToken:true'));
   assert.ok(page.includes('client.auth.signOut()'));
+});
+
+
+test('email confirmation uses a dedicated callback that avoids the SPA hash route', () => {
+  assert.ok(page.includes("+'auth-callback.html'"));
+  assert.ok(callback.includes('detectSessionInUrl:true'));
+  assert.ok(callback.includes('client.auth.getSession()'));
+  assert.ok(callback.includes("location.replace('./#/account')"));
+  const inline = [...callback.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
+  assert.ok(inline);
+  assert.doesNotThrow(() => new Script(inline));
 });
 
 test('Google OAuth is explicitly gated until provider setup', () => {
