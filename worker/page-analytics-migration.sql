@@ -2,7 +2,7 @@
 -- Additive and repeatable. Does not alter articles, comments, polls, or existing hit records.
 CREATE TABLE IF NOT EXISTS page_views (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  route TEXT NOT NULL CHECK(route IN ('home','articles','article','news','anime','season','trending','listen','social','community')),
+  route TEXT NOT NULL CHECK(route IN ('home','articles','article','news','anime','season','trending','listen','social','community','partners')),
   content_id INTEGER,
   referrer_host TEXT NOT NULL DEFAULT '',
   visitor_hash TEXT NOT NULL,
