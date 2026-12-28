@@ -114,6 +114,7 @@ test('two-device sync uses the correct API route and never mixes two signed-in a
     ['account-B',[{id:903,title:'Account B anime',status:'Plan to watch',rating:0,note:'B private',updatedAt:'2026-12-28T12:00:00.000Z'}]]
   ]);
   const paths=[];
+  let currentUser='account-A';
   const elements=new Map([
     ['#watchSync',{disabled:false}],
     ['#watchSyncStatus',{textContent:''}],
@@ -126,7 +127,7 @@ test('two-device sync uses the correct API route and never mixes two signed-in a
   const context={
     URL,Map,Set,Number,Date,JSON,encodeURIComponent,Promise,Error,
     localStorage:{getItem:key=>local.get(key)||null,setItem:(key,value)=>local.set(key,value),removeItem:key=>local.delete(key)},
-    window:{NX_API:'https://api.example.workers.dev',NX_AUTH_URL:'https://auth.example',NX_AUTH_KEY:'public-test-key',supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'token-'+globalThis.currentUser,user:{id:globalThis.currentUser}}},error:null})}})}},
+    window:{NX_API:'https://api.example.workers.dev',NX_AUTH_URL:'https://auth.example',NX_AUTH_KEY:'public-test-key',supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'token-'+currentUser,user:{id:currentUser}}},error:null})}})}},
     document:{createElement:()=>({}),head:{append:()=>{}}},
     $:selector=>elements.get(selector),
     drawWatchlistItems:()=>{},
@@ -145,18 +146,18 @@ test('two-device sync uses the correct API route and never mixes two signed-in a
   };
   vm.runInNewContext(appScript.slice(helperStart,helperEnd)+appScript.slice(syncStart,syncEnd)+
     '\nglobalThis.runSync=syncWatchlist;',context);
-  context.currentUser='account-A';
+  currentUser='account-A';
   await context.runSync();
   assert.ok((cloud.get('account-A')||[]).some(x=>x.id===901),'first account should receive the guest list');
   assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-A'),'first account local copy should be account-scoped');
-  context.currentUser='account-B';
+  currentUser='account-B';
   await context.runSync();
   assert.equal((cloud.get('account-B')||[]).some(x=>x.id===901),false,'guest/Account A data must not transfer to Account B');
   assert.equal((cloud.get('account-B')||[]).some(x=>x.id===902),false,'Account A cloud data must not transfer to Account B');
   assert.ok((cloud.get('account-B')||[]).some(x=>x.id===903),'Account B cloud data should remain intact');
   assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-A'),'switching accounts must preserve Account A local data');
   assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-B'),'Account B must get a separate local copy');
-  context.currentUser='account-A';
+  currentUser='account-A';
   await context.runSync();
   assert.equal((cloud.get('account-A')||[]).some(x=>x.id===903),false,'Account B data must not transfer back to Account A');
   assert.ok(paths.length>=6);
