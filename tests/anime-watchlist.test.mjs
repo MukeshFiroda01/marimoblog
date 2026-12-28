@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html=fs.readFileSync(new URL('../site/index.html',import.meta.url),'utf8');
-const appScript=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(x=>x[1]).find(x=>x.includes("const WATCH_KEY='marimoblog.anime-watchlist.v1'"));
+const appScript=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes("const WATCH_KEY='marimoblog.anime-watchlist.v1'"));
 function runWatchHelpers(source,initial=[]){
   const store=new Map([['marimoblog.anime-watchlist.v1',JSON.stringify(initial)]]);
   const context={URL,Map,Set,Number,Date,JSON,localStorage:{getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value)}};
-  vm.runInNewContext(source+'\\nglobalThis.__watchHelpers={watchEntries,putWatchEntries,watchCover};',context);
+  vm.runInNewContext(source+'\nglobalThis.__watchHelpers={watchEntries,putWatchEntries,watchCover};',context);
   return {helpers:context.__watchHelpers,store};
 }
 
@@ -87,10 +87,10 @@ test('local watchlist sanitizer preserves deletion markers and strips invalid co
 });
 test('watchlist merge selects the newest record, including deletion markers, without truncation',()=>{
   const start=appScript.indexOf('function mergeWatchEntries(');
-  const end=appScript.indexOf('\\nasync function syncWatchlist',start);
+  const end=appScript.indexOf('\nasync function syncWatchlist',start);
   assert.ok(start>=0&&end>start);
   const context={Map,Number,Date};
-  vm.runInNewContext(appScript.slice(start,end)+'\\nglobalThis.mergeWatchEntries=mergeWatchEntries;',context);
+  vm.runInNewContext(appScript.slice(start,end)+'\nglobalThis.mergeWatchEntries=mergeWatchEntries;',context);
   const merged=context.mergeWatchEntries([
     {id:22,title:'Old device',status:'Watching',updatedAt:'2026-12-27T12:00:00.000Z'},
     {id:22,title:'Removed',status:'Watching',isDeleted:true,updatedAt:'2026-12-28T12:00:00.123Z'},
