@@ -833,7 +833,7 @@ async function pgReader(id){
     const follow=$('#readerFollow'),status=$('#readerFollowStatus');
     let session=null,following=false;
     try{session=await watchSession();if(session){const state=await readerRequest('/api/follows/status?user_ids='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.accessToken}});following=state.following_user_ids.includes(id)}}catch{}
-    follow.textContent=following?'Following · Unfollow':'Follow';
+    if(session&&session.userId===id){follow.disabled=true;follow.textContent='Your profile'}else follow.textContent=following?'Following · Unfollow':'Follow';
     follow.onclick=async()=>{
       if(!session){status.textContent='Sign in from Account to follow readers.';return}
       follow.disabled=true;status.textContent=following?'Unfollowing…':'Following…';
@@ -841,7 +841,7 @@ async function pgReader(id){
         await readerRequest('/api/follows',{method:following?'DELETE':'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.accessToken},body:JSON.stringify({target_user_id:id})});
         following=!following;follow.textContent=following?'Following · Unfollow':'Follow';
         const updated=await readerRequest('/api/readers/'+encodeURIComponent(id));
-        V.querySelector('.meta').textContent=updated.followers+' followers · '+updated.following+' following';
+        $('#readerCounts').textContent=updated.followers+' followers · '+updated.following+' following';
         status.textContent=following?'You are following this reader.':'You unfollowed this reader.';
       }catch(error){status.textContent=error.message||'Could not update follow.'}
       finally{follow.disabled=false}
