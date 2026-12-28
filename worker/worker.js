@@ -439,6 +439,7 @@ export default{async fetch(req,env,ctx){
       if(!question)return R({detail:'question unavailable'},410);
       const order=orders[answerIndex];
       let saved=await env.DB.prepare('SELECT choice_index,is_correct FROM quiz_answers WHERE session_id=? AND question_id=?').bind(sessionId,questionId).first();
+      const hadSaved=!!saved;
       if(!saved){
         if(session.completed_at)return R({detail:'daily challenge already completed'},409);
         if(answerIndex!==index)return R({detail:'answer the current question first'},409);
@@ -453,6 +454,7 @@ export default{async fetch(req,env,ctx){
         await quizComplete(env,user,session,session.day_key,Number(session.correct_count||0));
         return R({detail:'daily challenge already completed'},409);
       }
+      if(hadSaved&&Number(session.answered_count)!==answerIndex)return R({detail:'this question was already answered'},409);
       if(Number(session.answered_count)===answerIndex){
         const nextCount=answerIndex+1,nextCorrect=Number(session.correct_count)+Number(saved.is_correct),completed=nextCount===ids.length;
         const awardPoints=completed?(nextCorrect*100+(nextCorrect===5?100:0)+50):0;
