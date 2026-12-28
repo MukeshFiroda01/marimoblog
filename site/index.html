@@ -536,10 +536,11 @@ async function loadMediaReviews(media,type){
     summary.innerHTML='<b>Combined community estimate: '+scoreText+'</b><div class="meta">'+sourceText+' · '+localText+'</div><div class="meta">AniList anchor weight: 10 (a calculation weight, not an external vote count). AniList popularity is shown separately as list popularity, not votes.</div>';
     list.innerHTML=data.reviews.length?data.reviews.map((r,i)=>{
       const body=r.review?'<p>'+(r.spoiler?'<button type="button" class="tag" data-review-reveal="'+i+'">Reveal spoiler review</button><span hidden data-review-body="'+i+'">'+esc(r.review)+'</span>':' '+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
-      return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span><a href="#/reader/'+encodeURIComponent(r.user_id)+'">'+esc(r.display_name||'Anime fan')+'</a> · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+'<div class="bar" style="justify-content:flex-end;margin-top:8px"><button type="button" class="nm" data-review-report="'+i+'">Report</button></div></div>';
+      const reportButton=reviewSession&&reviewSession.userId===r.user_id?'':'<div class="bar" style="justify-content:flex-end;margin-top:8px"><button type="button" class="nm" data-review-report="'+i+'">Report</button></div>';
+      return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span><a href="#/reader/'+encodeURIComponent(r.user_id)+'">'+esc(r.display_name||'Anime fan')+'</a> · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+reportButton+'</div>';
     }).join(''):'<p class="meta">Be the first to review this media.</p>';
     list.querySelectorAll('[data-review-reveal]').forEach(button=>button.onclick=()=>{const body=list.querySelector('[data-review-body="'+button.dataset.reviewReveal+'"]');if(body){body.hidden=false;button.remove()}});
-    list.querySelectorAll('[data-review-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:data.reviews[Number(button.dataset.reviewReport)].user_id,media_type:type,media_id:Number(media.id)}))button.textContent='Reported';}catch(error){feedback.textContent=error.message||'Could not submit report.';button.disabled=false}});
+    list.querySelectorAll('[data-review-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:data.reviews[Number(button.dataset.reviewReport)].user_id,media_type:type,media_id:Number(media.id)}))button.textContent='Reported';else button.disabled=false;}catch(error){feedback.textContent=error.message||'Could not submit report.';button.disabled=false}});
   };
   let reviewSession=null;try{reviewSession=await watchSession()}catch{}
   try{draw(await animeReviewRequest(type,media.id,'GET',reviewSession?.accessToken))}catch(error){summary.textContent=error.message;list.innerHTML=''}
@@ -862,7 +863,7 @@ async function readerRequest(path,options={}){
 }
 async function submitReaderReport(payload){
   const session=await watchSession();if(!session)throw Error('Sign in from Account to report content.');
-  const choice=window.prompt('Report reason:\\n1 Spam\\n2 Harassment or bullying\\n3 Hate or discrimination\\n4 Sexual content\\n5 Violence or threats\\n6 Misinformation\\n7 Other','7');
+  const choice=window.prompt('Report reason:\n1 Spam\n2 Harassment or bullying\n3 Hate or discrimination\n4 Sexual content\n5 Violence or threats\n6 Misinformation\n7 Other','7');
   if(choice===null)return false;
   const reasons={1:'SPAM',2:'HARASSMENT',3:'HATE',4:'SEXUAL_CONTENT',5:'VIOLENCE',6:'MISINFORMATION',7:'OTHER'};
   const reason=reasons[String(choice).trim()];if(!reason)throw Error('Choose a reason from 1 to 7.');
@@ -918,7 +919,7 @@ async function pgReader(id){
       }catch(error){status.textContent=error.message||'Could not update block.'}
       finally{block.disabled=false}
     };
-    report.onclick=async()=>{report.disabled=true;try{if(await submitReaderReport({content_type:'PROFILE',target_user_id:id}))report.textContent='Reported'}catch(error){status.textContent=error.message||'Could not report profile.';report.disabled=false}};
+    report.onclick=async()=>{report.disabled=true;try{if(await submitReaderReport({content_type:'PROFILE',target_user_id:id}))report.textContent='Reported';else report.disabled=false}catch(error){status.textContent=error.message||'Could not report profile.';report.disabled=false}};
     follow.onclick=async()=>{
       if(!session){status.textContent='Sign in from Account to follow readers.';return}
       follow.disabled=true;status.textContent=following?'Unfollowing…':'Following…';
