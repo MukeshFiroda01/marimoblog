@@ -21,3 +21,11 @@ def prune_stale_article_files(article_dir: str, current_files: Mapping[str, obje
             os.remove(path)
             removed.append(name)
     return sorted(removed)
+
+def export_response_is_authoritative(export_data: object) -> bool:
+    """Accept only the Worker export contract; never treat an error object as empty content."""
+    if not isinstance(export_data, dict):
+        return False
+    if export_data.get("unchanged") is True:
+        return True
+    return isinstance(export_data.get("articles"), list) and isinstance(export_data.get("fp"), str) and bool(export_data.get("fp"))
