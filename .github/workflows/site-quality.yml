@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Check inline site JavaScript
         run: python3 tests/site-syntax.test.py
+      - name: Test explicit staging API opt-in and production default
+        run: node --test tests/api-environment-config.test.mjs
       - name: Check standalone article image renderer JavaScript
         run: node --check site/article-images.js
       - name: Check Python/JavaScript title matching
