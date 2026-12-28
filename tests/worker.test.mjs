@@ -115,7 +115,6 @@ test('concurrent requests cannot bind one Studio draft to two existing public ar
   assert.equal(results.filter(r=>r[0]===200).length,1);
   assert.equal(results.filter(r=>r[0]===409).length,1);
   assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
-  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
 });
 
 test('concurrent Studio retries converge on one public article',async()=>{
