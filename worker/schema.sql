@@ -207,3 +207,15 @@ VALUES
 (48,'Who leads the hero party that Frieren travels with in her memories?','["Stark","Himmel","Heiter","Eisen"]',1,'Himmel is the hero who led the party that defeated the Demon King.','Frieren','medium',1,unixepoch(),unixepoch()),
 (49,'What is the name of Sasuke''s clan in Naruto?','["Hyuga","Nara","Uchiha","Akimichi"]',2,'Sasuke belongs to the Uchiha clan.','Naruto','easy',1,unixepoch(),unixepoch()),
 (50,'What role does Sanji serve aboard the Straw Hat Pirates'' ship?','["Navigator","Cook","Doctor","Shipwright"]',1,'Sanji is the crew''s cook and a skilled fighter.','One Piece','easy',1,unixepoch(),unixepoch());
+
+-- Optional account-backed library sync. Guest libraries remain browser-local.
+CREATE TABLE IF NOT EXISTS reader_library_items (
+  user_id TEXT NOT NULL,
+  url TEXT NOT NULL CHECK(length(url) BETWEEN 9 AND 2048),
+  title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 240),
+  provider TEXT NOT NULL CHECK(provider IN ('youtube','spotify','soundcloud','twitch','article','external')),
+  saved_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,url)
+);
+CREATE INDEX IF NOT EXISTS reader_library_user_saved ON reader_library_items(user_id,saved_at DESC);
