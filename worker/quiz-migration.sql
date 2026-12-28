@@ -80,3 +80,34 @@ VALUES
 (23,'What role does Ichigo Kurosaki take on in Bleach?','["Soul Reaper","Quincy captain","Hollow king","Bount hunter"]',0,'Ichigo becomes a Substitute Soul Reaper.','Bleach','easy',1,unixepoch(),unixepoch()),
 (24,'What is the name of the Quirk passed down to Izuku Midoriya?','["Explosion","Engine","One For All","Half-Cold Half-Hot"]',2,'All Might passes One For All to Midoriya.','My Hero Academia','easy',1,unixepoch(),unixepoch()),
 (25,'Which sport does Shoyo Hinata play in Haikyu!!?','["Basketball","Volleyball","Badminton","Handball"]',1,'Hinata is determined to become a great volleyball player.','Haikyu!!','easy',1,unixepoch(),unixepoch());
+
+
+-- Expanded starter pool: keeps the no-repeat window useful beyond the first few days.
+INSERT OR IGNORE INTO quiz_questions
+(id,prompt,options_json,answer_index,explanation,category,difficulty,is_published,created_at,updated_at)
+VALUES
+(26,'What is the name of the Hunter x Hunter technique that lets users manipulate life energy?','["Nen","Alchemy","Chakra","Reiatsu"]',0,'Nen is the technique for controlling and using one''s life energy.','Hunter x Hunter','medium',1,unixepoch(),unixepoch()),
+(27,'What title does Edward Elric earn as a State Alchemist?','["Crimson Alchemist","Flame Alchemist","Fullmetal Alchemist","Silver Alchemist"]',2,'Edward is known as the Fullmetal Alchemist.','Fullmetal Alchemist','easy',1,unixepoch(),unixepoch()),
+(28,'What is the name of the organization that Rukia belongs to in Bleach?','["Survey Corps","Soul Society","Phantom Troupe","Black Bulls"]',1,'Rukia is a Soul Reaper associated with the Soul Society.','Bleach','medium',1,unixepoch(),unixepoch()),
+(29,'Which school does Izuku Midoriya attend to train as a hero?','["Shiketsu High","U.A. High School","Kyoto Jujutsu High","Karasuno High"]',1,'Midoriya attends U.A. High School, a leading hero academy.','My Hero Academia','easy',1,unixepoch(),unixepoch()),
+(30,'Which high school team does Shoyo Hinata play for?','["Nekoma","Aoba Johsai","Karasuno","Shiratorizawa"]',2,'Hinata joins Karasuno High''s volleyball team.','Haikyu!!','easy',1,unixepoch(),unixepoch()),
+(31,'What is Frieren''s race?','["Demon","Elf","Dwarf","Human"]',1,'Frieren is an elf mage with an exceptionally long lifespan.','Frieren','easy',1,unixepoch(),unixepoch()),
+(32,'What is the name of Denji''s devil companion in Chainsaw Man?','["Power","Beam","Pochita","Makima"]',2,'Pochita is the Chainsaw Devil who becomes Denji''s heart.','Chainsaw Man','easy',1,unixepoch(),unixepoch()),
+(33,'What is the name of the first JoJo protagonist?','["Joseph Joestar","Jotaro Kujo","Jonathan Joestar","Josuke Higashikata"]',2,'Jonathan Joestar is the protagonist of Phantom Blood.','JoJo''s Bizarre Adventure','medium',1,unixepoch(),unixepoch()),
+(34,'What is unusual about Asta in Black Clover?','["He has two grimoires","He was born without magic","He can stop time","He is a royal elf"]',1,'Asta is born without magic and later wields anti-magic.','Black Clover','easy',1,unixepoch(),unixepoch()),
+(35,'Who is Shigeo ''Mob'' Kageyama''s self-proclaimed psychic mentor?','["Teruki Hanazawa","Dimple","Arataka Reigen","Ritsu Kageyama"]',2,'Reigen is Mob''s mentor and runs the Spirits and Such Consultation Office.','Mob Psycho 100','medium',1,unixepoch(),unixepoch()),
+(36,'What is Senku Ishigami determined to rebuild in Dr. Stone?','["The Roman Empire","Human civilization through science","A space station","The world''s strongest army"]',1,'Senku uses science to rebuild civilization after humanity is petrified.','Dr. Stone','easy',1,unixepoch(),unixepoch()),
+(37,'What is Saitama''s hero motivation in One-Punch Man?','["To become king","To be a hero for fun","To avenge his village","To find a cure"]',1,'Saitama says he became a hero for fun.','One-Punch Man','easy',1,unixepoch(),unixepoch()),
+(38,'Who is Thorfinn''s father in Vinland Saga?','["Askeladd","Canute","Thors","Thorkell"]',2,'Thors is Thorfinn''s father and a legendary warrior.','Vinland Saga','medium',1,unixepoch(),unixepoch()),
+(39,'What sport is the focus of Blue Lock?','["Basketball","Football (soccer)","Rugby","Baseball"]',1,'Blue Lock is a project to develop Japan''s ultimate striker in football.','Blue Lock','easy',1,unixepoch(),unixepoch()),
+(40,'What hunter rank does Sung Jinwoo initially receive in Solo Leveling?','["S-Rank","A-Rank","E-Rank","National Level"]',2,'Jinwoo begins as an E-Rank hunter, widely regarded as exceptionally weak.','Solo Leveling','medium',1,unixepoch(),unixepoch()),
+(41,'What is the name of the swordsmith-forged blades used by Demon Slayer Corps members?','["Zanpakuto","Nichirin blades","Dragon Slayers","Cursed Tools"]',1,'Demon Slayers use Nichirin blades, made from special ore exposed to sunlight.','Demon Slayer','medium',1,unixepoch(),unixepoch()),
+(42,'What does Gaara famously control in Naruto?','["Lightning","Sand","Ice","Wood"]',1,'Gaara manipulates sand, often using the gourd he carries.','Naruto','easy',1,unixepoch(),unixepoch()),
+(43,'What is a common consequence of eating a Devil Fruit in One Piece?','["You lose the ability to swim","You become a Marine","You lose your memory","You can only eat one meal a day"]',0,'Devil Fruit users gain special abilities but lose the ability to swim.','One Piece','medium',1,unixepoch(),unixepoch()),
+(44,'What is Vegeta''s royal title in Dragon Ball?','["King of Earth","Prince of all Saiyans","Grand Kai","Supreme Guardian"]',1,'Vegeta is the Prince of the Saiyan race.','Dragon Ball','easy',1,unixepoch(),unixepoch()),
+(45,'What is the name of Satoru Gojo''s Domain Expansion?','["Malevolent Shrine","Unlimited Void","Chimera Shadow Garden","Idle Death Gamble"]',1,'Gojo''s Domain Expansion is Unlimited Void.','Jujutsu Kaisen','hard',1,unixepoch(),unixepoch()),
+(46,'Which character is known as humanity''s strongest soldier in Attack on Titan?','["Erwin Smith","Jean Kirstein","Levi Ackerman","Reiner Braun"]',2,'Levi Ackerman is widely known as humanity''s strongest soldier.','Attack on Titan','easy',1,unixepoch(),unixepoch()),
+(47,'What special ability does Bond Forger have in Spy x Family?','["Read minds","See the future","Turn invisible","Control electricity"]',1,'Bond can see glimpses of future events.','Spy x Family','easy',1,unixepoch(),unixepoch()),
+(48,'Who leads the hero party that Frieren travels with in her memories?','["Stark","Himmel","Heiter","Eisen"]',1,'Himmel is the hero who led the party that defeated the Demon King.','Frieren','medium',1,unixepoch(),unixepoch()),
+(49,'What is the name of Sasuke''s clan in Naruto?','["Hyuga","Nara","Uchiha","Akimichi"]',2,'Sasuke belongs to the Uchiha clan.','Naruto','easy',1,unixepoch(),unixepoch()),
+(50,'What role does Sanji serve aboard the Straw Hat Pirates'' ship?','["Navigator","Cook","Doctor","Shipwright"]',1,'Sanji is the crew''s cook and a skilled fighter.','One Piece','easy',1,unixepoch(),unixepoch());
