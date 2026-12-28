@@ -14,9 +14,14 @@ test('SPA route changes send bounded page-view events only for supported public 
   assert.match(page, /\['article','anime'\]\.includes\(route\)/);
   assert.match(page, /if\(!route\)return/);
   assert.match(page, /trackPageView\(h,a\)/);
-  assert.match(page, /Analytics notice: page views and referring-site hostnames are recorded/);
+  assert.match(page, /Analytics notice: a random 5% browser sample is used to estimate page views and referring-site hostnames/);
+  assert.match(page, /Estimates are scaled by 20/);
+  assert.match(page, /function shouldTrackAnalytics\(\)/);
+  assert.match(page, /crypto\.getRandomValues\(bytes\)/);
+  assert.match(page, /return Number\(sample\)<5/);
+  assert.match(page, /catch\{return false\}/);
   assert.match(page, /monthly rotating HMAC of the request IP/);
-  assert.match(page, /raw IP addresses and full referrer URLs are not stored/);
+  assert.match(page, /[Rr]aw IP addresses and full referrer URLs are not stored/);
   const inline = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1]).filter(Boolean);
   assert.ok(inline.length);
