@@ -3,6 +3,7 @@ backend/sources.json plus AniList's lists, then writes plain JSON files into sit
 embeds the first-screen data into site/index.html so the home page needs no extra requests. Writes changed=true|false
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
+from article_file_state import missing_article_files
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -78,7 +79,12 @@ def export_articles(prev_fp):
         with urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "marimoblog-build"}), timeout=30) as r: return json.load(r)
     except Exception as e: print("articles export failed (keeping the previous copy):", e); return None
 
-S = state(); ex_data = export_articles(S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
+previous_articles = load("articles.json")
+previous_list = previous_articles.get("list", [])
+missing_files = missing_article_files(OUT, [article.get("id") for article in previous_list])
+if missing_files:
+    print("articles: repairing missing/corrupt static snapshots:", ", ".join(missing_files))
+S = state(); ex_data = export_articles("" if missing_files else S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
 if ex_data and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
@@ -86,7 +92,7 @@ if ex_data and not ex_data.get("unchanged"):
     poll = ex_data.get("poll", [])
     art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created", "comments")}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
-    prev = load("articles.json"); lst, poll = prev.get("list", []), prev.get("poll", [])
+    prev = previous_articles; lst, poll = prev.get("list", []), prev.get("poll", [])
 
 # 4) static anime details (first screen, trending, season, upcoming and anime linked from articles): visitors read these
 # instead of every browser asking AniList. The query is read from the page's own code so the two can never drift apart.
