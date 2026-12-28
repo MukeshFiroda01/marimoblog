@@ -773,6 +773,8 @@ test('reader blocks remove mutual follows and hide blocked profiles and reviews 
     assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows WHERE (follower_id=? AND following_id=?) OR (follower_id=? AND following_id=?)').get(quizUser.id,'reader-two','reader-two',quizUser.id).n,0);
     [status,data]=await x.call('GET','/api/blocks',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');
     [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/follows?user_id=reader-two&direction=followers',undefined,quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/follows/status?user_ids=reader-two',undefined,quizAuth);assert.equal(status,200);assert.deepEqual(data.following_user_ids,[]);
     [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
     [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,404);
     [status,data]=await x.call('DELETE','/api/blocks?target_user_id=reader-two',undefined,quizAuth);assert.equal(status,200);assert.equal(data.blocked,false);
