@@ -100,7 +100,10 @@ if export_response_is_authoritative(ex_data) and not ex_data.get("unchanged"):
     poll = ex_data.get("poll", [])
     art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created", "comments")}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
-    prev = previous_articles if isinstance(previous_articles, dict) else {}; lst, poll = prev.get("list", []), prev.get("poll", [])
+    prev = previous_articles if isinstance(previous_articles, dict) else {}
+    raw_list, raw_poll = prev.get("list", []), prev.get("poll", [])
+    lst = [item for item in raw_list if isinstance(item, dict)] if isinstance(raw_list, list) else []
+    poll = raw_poll if isinstance(raw_poll, list) else []
 
 # 4) static anime details (first screen, trending, season, upcoming and anime linked from articles): visitors read these
 # instead of every browser asking AniList. The query is read from the page's own code so the two can never drift apart.
