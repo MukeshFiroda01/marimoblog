@@ -260,8 +260,8 @@ export default{async fetch(req,env,ctx){
       const last='where article_id in (select id from articles order by id desc limit 60)';
       const A=(await env.DB.prepare('select id,kind,title,body,anime_id,created from articles order by id desc limit 60').all()).results;
       const N={};(await env.DB.prepare('select article_id,count(*) n from comments '+last+' group by article_id').all()).results.forEach(r=>N[r.article_id]=r.n);
-      const C={};(await env.DB.prepare('select id,article_id,name,text,created from comments '+last+' order by id desc limit 1500').all()).results.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];if(l.length<30)l.push({id:r.id,name:r.name,text:r.text,created:r.created})});
       let size=0;const out=[];for(const a of A){size+=(a.body||'').length;if(out.length&&size>600000)break;out.push({...a,comments:N[a.id]||0})} // keeps the response (and Worker CPU) bounded; older ones fall back to live reads
+      const C={};if(out.length){const ids=out.map(a=>a.id),slots=ids.map(()=>'?').join(',');const rows=(await env.DB.prepare('select id,article_id,name,text,created from (select id,article_id,name,text,created,row_number() over(partition by article_id order by id desc) rn from comments where article_id in ('+slots+')) where rn<=30 order by id desc').bind(...ids).all()).results;rows.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];l.push({id:r.id,name:r.name,text:r.text,created:r.created})})}
       return R({fp:f.fp,articles:out,comments:C,poll:await activePoll(env)});
     }
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
