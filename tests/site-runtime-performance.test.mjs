@@ -30,7 +30,7 @@ test('home-only news previews are not fetched during deep-link page loads',()=>{
 });
 
 test('main inline application script remains syntactically valid',()=>{
-  const inline=[...site.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(m=>m[1]).filter(Boolean);
+  const inline=[...site.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(Boolean);
   assert.ok(inline.length);
   assert.doesNotThrow(()=>new Script(inline.at(-1)));
 });
