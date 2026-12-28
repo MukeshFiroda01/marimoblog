@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const root=new URL('../',import.meta.url).pathname;
 const schema=fs.readFileSync(root+'worker/schema.sql','utf8');
@@ -335,4 +336,11 @@ test('bridge does not report success when an unrelated article update fails',asy
   const [status]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Should not be reported saved',body:'Write must fail.'});
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
+});
+
+
+test('static article export cleanup removes stale snapshots after an empty export',()=>{
+  const output=execFileSync('python3',[root+'tests/article_export.test.py'],{cwd:root,encoding:'utf8'});
+  assert.match(output,/Ran 3 tests/);
+  assert.match(output,/OK/);
 });
