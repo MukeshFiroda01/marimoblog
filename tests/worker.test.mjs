@@ -118,6 +118,24 @@ test('concurrent requests cannot bind one Studio draft to two existing public ar
   assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
 });
 
+test('bridge does not report success when an unrelated article update fails',async()=>{
+  const x=make(),draft='e4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const original=x.env.DB.prepare;
+  x.env.DB.prepare=(sql)=>{
+    const query=original(sql);
+    if(sql.startsWith('UPDATE articles SET kind=')){
+      return {bind(...args){
+        const bound=query.bind(...args);
+        return {run:async()=>{throw new Error('D1_ERROR: transient write failure');}};
+      }};
+    }
+    return query;
+  };
+  const [status]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Should not be reported saved',body:'Write must fail.'});
+  assert.equal(status,500);
+  assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
+});
+
 test('concurrent Studio retries converge on one public article',async()=>{
   const x=make({},1),draft='c4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
   const results=await Promise.all(Array.from({length:8},(_,i)=>bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Retry '+i,body:'Same draft key.'})));
