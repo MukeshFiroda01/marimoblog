@@ -152,13 +152,8 @@ def calm(o):
     return o
 core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": art_files}  # whole article + comments, so edits made in Studio are noticed
 fp = hashlib.sha256(json.dumps(calm(core), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json")) or publication["changed"]
-updated = int(time.time()) if changed else S.get("updated", int(time.time()))
-
-# 6) write everything (same content when nothing changed) and embed the first screen into index.html
-save("news.json", {"updated": updated, "items": items, "sources": sources})
-save("home.json", home)
-save("articles.json", {"updated": updated, "poll": poll, "list": lst})
+# 6) refresh article snapshots and publication pages before calculating the site fingerprint.
+# The renderer reads the just-written snapshots, and its changed flag participates in the build result.
 for k, v in art_files.items(): save(k, v)
 if export_response_is_authoritative(ex_data) and (not ex_data.get("unchanged") or not force_full_export):
     # A full export or a verified unchanged fingerprint is authoritative.
@@ -173,6 +168,13 @@ if export_response_is_authoritative(ex_data) and (not ex_data.get("unchanged") o
 
 publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL, authoritative=export_response_is_authoritative(ex_data) and (not ex_data.get("unchanged") or not force_full_export))
 print("publication pages: %d | sitemap URLs: %d | complete: %s" % (publication["article_pages"], publication["sitemap_urls"], publication["complete"]))
+changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json")) or publication["changed"]
+updated = int(time.time()) if changed else S.get("updated", int(time.time()))
+
+# Persist the remaining indexes with one shared update timestamp.
+save("news.json", {"updated": updated, "items": items, "sources": sources})
+save("home.json", home)
+save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
