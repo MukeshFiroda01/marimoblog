@@ -89,7 +89,7 @@ a.card{display:block}.pair a{display:block}.anime li a:hover,.sch a:hover,.pair 
 .vp:before{content:"";position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(0,0,0,.65)}
 .vp:after{content:"";position:absolute;left:50%;top:50%;margin:-10px 0 0 -6px;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff}
 .vp.on:before,.vp.on:after{display:none}.srcbox{margin-top:22px}.srcbox a{color:var(--accent)}
-/* phones: the name sits on its own row and all six links share the row below, so Community stays in view */
+/* compact primary navigation and responsive horizontal more-menu grid */
 @media(max-width:639px){
   header .w{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:2px;gap:0}
   nav{order:2;width:100%;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0 6px}
@@ -151,9 +151,11 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 .social-status.ready{color:var(--amber)}
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
+
+.more-toggle{border:1px solid var(--line);background:var(--alt);color:var(--fg);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer;line-height:1.3}.more-menu{position:absolute;right:max(20px,calc((100vw - 1280px)/2));top:calc(100% + 8px);width:min(520px,calc(100vw - 40px));padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #0008}.more-menu[hidden]{display:none}.more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.more-grid a{padding:11px 10px;border:1px solid var(--line);border-radius:8px;background:var(--alt);font-size:13px;color:var(--fg);text-align:center}.more-grid a:hover{border-color:var(--accent);color:var(--accent)}.menu-account{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.menu-account a{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:13px}.menu-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:700;overflow:hidden}.menu-avatar img{width:100%;height:100%;object-fit:cover}@media(max-width:639px){header .w{flex-wrap:nowrap;height:58px;padding-block:0;gap:12px}nav#primaryNav{order:0;width:auto;justify-content:flex-end;gap:clamp(8px,3vw,16px);font-size:13px;overflow:visible}nav#primaryNav a{flex:none}.more-menu{right:20px}.more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){nav#primaryNav{gap:7px;font-size:12px}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav id="primaryNav" aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/anime">Anime</a><a href="#/quiz">Quiz</a><button id="moreToggle" class="more-toggle" type="button" aria-expanded="false" aria-controls="moreMenu" aria-label="Open more sections">☰</button></nav><div id="moreMenu" class="more-menu" hidden><nav class="more-grid" aria-label="More sections"><a href="#/news">News</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/trending">Trending</a></nav><div id="menuAccount" class="menu-account" hidden></div></div></div></header>
 <main class="w">
 <div id="home">
 
@@ -165,7 +167,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 <h2>Latest articles <a href="#/articles">View all</a></h2>
 <div class="cards"><div class="card skc sk" aria-hidden="true"></div><div class="card skc sk" aria-hidden="true"></div><div class="card skc sk" aria-hidden="true"></div><div class="card skc sk" aria-hidden="true"></div></div>
 
-<h2>From around the web <a href="#/news">View all</a></h2>
+<h2>Latest anime news <a href="#/news">View all</a></h2>
 <div id="hn"><div class="cards nl"><div class="card skc sk" aria-hidden="true"></div><div class="card skc sk" aria-hidden="true"></div></div></div>
 
 <div id="hw"></div>
@@ -583,6 +585,13 @@ async function pgQuiz(){
   $('#quizNext').onclick=()=>{index++;locked=false;draw()};
  };draw();
 }
+let menuUser=null;
+function renderMenuAccount(user){menuUser=user||null;const box=$('#menuAccount');if(!box)return;if(!menuUser){box.hidden=true;box.innerHTML='';return}const email=String(menuUser.email||'Account'),name=email.split('@')[0]||'Account',avatar=menuUser.user_metadata?.avatar_url||menuUser.user_metadata?.picture||'';box.hidden=false;box.innerHTML='<a href="#/account"><span class="menu-avatar">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':esc(name.slice(0,1).toUpperCase()))+'</span><span><b>'+esc(name)+'</b><br><span class="meta">Account details</span></span></a>'}
+const menuToggle=$('#moreToggle'),moreMenu=$('#moreMenu');
+menuToggle?.addEventListener('click',()=>{const open=menuToggle.getAttribute('aria-expanded')!=='true';menuToggle.setAttribute('aria-expanded',String(open));moreMenu.hidden=!open});
+document.addEventListener('click',e=>{if(moreMenu&&!moreMenu.hidden&&!moreMenu.contains(e.target)&&!menuToggle.contains(e.target)){moreMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&moreMenu&&!moreMenu.hidden){moreMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.focus()}});
+moreMenu?.addEventListener('click',e=>{if(e.target.closest('a')){moreMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false')}});
 let authClientPromise=null,authClient=null,authSubscription=null;
 function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>{if(window.supabase?.createClient)resolve(window.supabase);else{authClientPromise=null;reject(new Error('Authentication library did not initialize.'))}};s.onerror=()=>{authClientPromise=null;reject(new Error('Could not load the sign-in service.'))};document.head.appendChild(s)});return authClientPromise}
 async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
@@ -592,7 +601,7 @@ async function pgAccount(){
  const panel=$('#accountPanel'),status=$('#accountStatus');
  if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY){status.textContent='Guest mode is available. Account sign-in will appear after the authentication service is configured.';panel.innerHTML='<p class="meta">No sign-in provider is connected yet. Your local reading library and public-site features continue to work without an account.</p><p style="margin-top:16px"><a class="tag" href="#/">Continue as guest</a></p>';return}
  try{const client=await getAuthClient();
- const draw=session=>{if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';draw(null)}};return}
+ const draw=session=>{renderMenuAccount(session?.user);if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';renderMenuAccount(null);draw(null)}};return}
  panel.innerHTML='<form id="accountForm" class="f"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><div class="bar"><button type="submit">Sign in</button><button type="button" class="nm" id="accountCreate">Create account</button></div></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
  $('#accountForm').onsubmit=async e=>{e.preventDefault();const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;status.textContent='Signing in…';const {data,error}=await client.auth.signInWithPassword({email,password});if(error){status.textContent=error.message;return}status.textContent='Signed in successfully.';draw(data.session)};
  $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
@@ -605,7 +614,7 @@ async function pgAccount(){
 
 let lastTrackedPageView='';
 async function trackPageView(h,a){
-  const route=!h?'home':(['articles','news','season','trending','listen','social','community'].includes(h)?h:['article','anime'].includes(h)?h:null);
+  const route=!h?'home':(['articles','news','season','trending','listen','social','community','quiz','account'].includes(h)?h:['article','anime'].includes(h)?h:null);
   if(!route)return;
   const key=location.hash||'#/';if(key===lastTrackedPageView)return;lastTrackedPageView=key;
   const contentId=['article','anime'].includes(route)?Number(a):null;
@@ -623,7 +632,7 @@ function route(){
   trackPageView(h,a);
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
-  $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  $('#primaryNav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
   ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
