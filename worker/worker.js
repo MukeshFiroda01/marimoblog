@@ -343,8 +343,6 @@ async function studioBridge(req,env){
       const r=await env.DB.prepare('INSERT INTO community_integrations(platform,title,description,join_url,embed_url,section,sort_order,is_featured,is_active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(platform,title,description,join,embed||null,section,sort,featured,active,now(),now()).run();return out({ok:true,id:r.meta.last_row_id},201);
     }
     if(d.action==='delete_community'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare('DELETE FROM community_integrations WHERE id=?').bind(id).run();return out({ok:true});}
-    return out({error:'unknown action'},400);
-  }catch(e){console.error('studio bridge:',e&&e.message);return out({error:'bridge operation failed'},500)}
     if(d.action==='list_quiz_questions'){
       const rows=(await env.DB.prepare(`SELECT q.id,q.prompt,q.options_json,q.answer_index,q.explanation,q.category,q.difficulty,q.is_published,q.created_at,q.updated_at,
         (SELECT count(*) FROM quiz_daily_sessions s,json_each(s.question_ids) j WHERE CAST(j.value AS INTEGER)=q.id) used_count
@@ -381,6 +379,9 @@ async function studioBridge(req,env){
       const result=await env.DB.prepare('UPDATE quiz_questions SET is_published=0,updated_at=? WHERE id=?').bind(now(),id).run();
       return result.meta.changes?out({ok:true}):out({error:'Question not found.'},404);
     }
+    return out({error:'unknown action'},400);
+  }catch(e){console.error('studio bridge:',e&&e.message);return out({error:'bridge operation failed'},500)}
+
 
 }
 export default{async fetch(req,env,ctx){
