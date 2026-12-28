@@ -9,7 +9,10 @@ on:
       - 'tests/site-account-auth.test.mjs'
       - 'tests/site-analytics.test.mjs'
       - 'tests/staging-load-test.test.mjs'
+      - 'tests/article_export.test.py'
+      - 'scripts/article_export.py'
       - 'scripts/staging-load-test.mjs'
+      - 'scripts/build_data.py'
       - 'site/index.html'
       - 'site/config.js'
       - 'site/auth-callback.html'
@@ -53,6 +56,8 @@ jobs:
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
         run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/staging-load-test.test.mjs
+      - name: Static article export cleanup regression tests
+        run: python3 tests/article_export.test.py
       - name: Verify load-test default is a no-network dry run
         run: node scripts/staging-load-test.mjs
       - name: Optional read-only staging load test
