@@ -25,7 +25,7 @@ def snapshot_article_files(output_dir, article_ids):
         try:
             with open(os.path.join(directory, filename), encoding="utf-8") as handle:
                 snapshot[relative] = json.load(handle)
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeError, json.JSONDecodeError):
             missing.append(filename)
     return snapshot, missing
 
