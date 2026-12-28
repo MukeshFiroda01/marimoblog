@@ -485,7 +485,7 @@ export default{async fetch(req,env,ctx){
         if(savedAt<946684800||savedAt>now()+86400)return R({detail:'invalid saved date'},400);
         items.push({url,title,provider,savedAt});
       }
-      const statements=items.map(item=>env.DB.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,url) DO UPDATE SET title=excluded.title,provider=excluded.provider,updated_at=excluded.updated_at').bind(user.id,item.url,item.title,item.provider,item.savedAt,now()));
+      const statements=items.map(item=>env.DB.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,url) DO UPDATE SET title=excluded.title,provider=excluded.provider,saved_at=MAX(reader_library_items.saved_at,excluded.saved_at),updated_at=excluded.updated_at').bind(user.id,item.url,item.title,item.provider,item.savedAt,now()));
       await env.DB.batch(statements);
       return R({ok:true,upserted:items.length});
     }
