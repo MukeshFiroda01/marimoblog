@@ -336,6 +336,7 @@ async function pgArticle(id){
     const load=async(force,before=0)=>{
       const qs=new URLSearchParams({live:'1',limit:'30'});if(force)qs.set('force','1');if(before)qs.set('before',String(before));
       const rows=await api('/articles/'+id+'/comments?'+qs.toString());
+      const status=$('#cs');if(status)status.textContent='';
       const html=rows.map(x=>`<div class="card" style="margin-top:10px"><b>${esc(x.name)}</b> <span class="meta">${when(x.created)}</span><p>${esc(x.text)}</p></div>`).join('');
       if(before)$('#cl').insertAdjacentHTML('beforeend',html);else $('#cl').innerHTML=html;
       const more=$('#cmore'),total=Number(a.comments)||0;more.hidden=rows.length<30||(total>0&&total<=rows.length);more.disabled=false;more.dataset.before=rows.length&&rows[rows.length-1].id?String(rows[rows.length-1].id):'';
@@ -348,7 +349,7 @@ async function pgArticle(id){
       finally{b.disabled=false}
     };
     $('#cr').onclick=async()=>{const b=$('#cr');b.disabled=true;try{await load(true)}catch(e){}finally{b.disabled=false}};
-    $('#cmore').onclick=async()=>{const b=$('#cmore'),cursor=Number(b.dataset.before);if(!cursor||b.disabled)return;b.disabled=true;try{await load(false,cursor)}catch(e){b.disabled=false}};
+    $('#cmore').onclick=async()=>{const b=$('#cmore'),cursor=Number(b.dataset.before);if(!cursor||b.disabled)return;b.disabled=true;try{await load(false,cursor)}catch(e){$('#cs').textContent='Could not load older comments. Please try again.';b.disabled=false}};
     load();
   }catch(e){V.innerHTML='<p class="meta" style="margin-top:26px">Article not found.</p>'}
 }
