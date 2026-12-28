@@ -138,7 +138,7 @@ async function quizDailySession(env,user){
     const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
     return {session_id:existing.session_id,day_key:day,completed:!!existing.completed_at,answered_count:existing.answered_count,correct_count:existing.correct_count,points:existing.points,profile,questions:await quizQuestionRows(env,ids,orders,!!existing.completed_at,orderedAnswers)};
   }
-  const recent=(await env.DB.prepare('SELECT question_ids FROM quiz_daily_sessions WHERE user_id=? AND day_key>=? ORDER BY day_key DESC LIMIT 14').bind(user.id,shiftDay(day,-13)).all()).results;
+  const recent=(await env.DB.prepare('SELECT question_ids FROM quiz_daily_sessions WHERE user_id=? AND day_key>=? ORDER BY day_key DESC LIMIT 7').bind(user.id,shiftDay(day,-13)).all()).results;
   const used=new Set();for(const row of recent){try{JSON.parse(row.question_ids).forEach(id=>used.add(id))}catch{}}
   const bank=(await env.DB.prepare('SELECT id,options_json FROM quiz_questions WHERE is_published=1 ORDER BY id DESC LIMIT 500').all()).results;
   if(bank.length<5)throw new Error('QUIZ_BANK_NOT_READY');
