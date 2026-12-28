@@ -56,12 +56,19 @@ else: items = old_news.get("items", [])  # never replace good news with an empty
 async def home_lists():
     old, new = load("home.json"), {}
     jobs = {"trending": main.trending, "season": main.season, "upcoming": main.upcoming, "calendar": main.schedule}
-    for k, fn in jobs.items():
-        try: new[k] = await fn()
-        except Exception as e: print("anilist", k, "failed:", e); new[k] = old.get(k)
-    for s in ("trending", "popular", "score", "new"):
-        try: new["browse_" + s] = await main.browse(sort=s)
-        except Exception as e: print("anilist browse", s, "failed:", e); new["browse_" + s] = old.get("browse_" + s)
+    jobs.update({"browse_" + s: (lambda s=s: main.browse(sort=s)) for s in ("trending", "popular", "score", "new")})
+    sem = asyncio.Semaphore(3)  # keep AniList concurrency conservative while avoiding seven serial round trips
+
+    async def fetch(name, fn):
+        async with sem:
+            try:
+                return name, await fn()
+            except Exception as e:
+                print("anilist", name, "failed:", e)
+                return name, old.get(name)
+
+    for name, value in await asyncio.gather(*(fetch(k, fn) for k, fn in jobs.items())):
+        new[name] = value
     new["trending"] = new.get("trending") or []; new["upcoming"] = new.get("upcoming") or []; new["calendar"] = new.get("calendar") or []
     new["season"] = new.get("season") or {"season": "", "year": 0, "media": []}
     return {k: v for k, v in new.items() if v is not None}
