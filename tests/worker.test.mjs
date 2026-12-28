@@ -74,19 +74,21 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
 });
 
 
-test('community summary returns recent discussions and top discussed articles in two bounded reads',async()=>{
+test('community page combines poll, integrations, discussions and ranking in one bounded request',async()=>{
   const x=make();
   const one=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('Review','One','Body',?)").run(nowS()).lastInsertRowid);
   const two=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('News','Two','Body',?)").run(nowS()+1).lastInsertRowid);
   x.db.prepare("INSERT INTO comments(article_id,name,text,created) VALUES(?,'A','First',?),(?,'B','Second',?),(?,'C','Third',?)").run(one,nowS(),one,nowS()+1,two,nowS()+2);
   const reads=x.ops.reads;
-  const [status,data]=await x.call('GET','/api/community/summary');
+  const [status,data]=await x.call('GET','/api/community/page');
   assert.equal(status,200);
   assert.equal(data.discussions.length,3);
   assert.equal(data.discussions[0].article_title,'Two');
   assert.equal(data.most_discussed[0].id,one);
   assert.equal(data.most_discussed[0].comments,2);
-  assert.equal(x.ops.reads-reads,2,'summary should use two grouped queries, not one request per article');
+  assert.ok(Array.isArray(data.poll_history));
+  assert.ok(Array.isArray(data.integrations));
+  assert.ok(x.ops.reads-reads<=7,'one endpoint should combine a bounded number of indexed D1 reads');
 });
 
 test('public reads work while direct public article writes remain disabled',async()=>{
