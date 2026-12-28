@@ -80,11 +80,16 @@ def export_articles(prev_fp):
     except Exception as e: print("articles export failed (keeping the previous copy):", e); return None
 
 previous_articles = load("articles.json")
-previous_list = previous_articles.get("list", [])
-missing_files = missing_article_files(OUT, [article.get("id") for article in previous_list])
-if missing_files:
-    print("articles: repairing missing/corrupt static snapshots:", ", ".join(missing_files))
-S = state(); ex_data = export_articles("" if missing_files else S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
+previous_list = previous_articles.get("list") if isinstance(previous_articles, dict) else None
+index_needs_refresh = not isinstance(previous_list, list)
+previous_list = previous_list if isinstance(previous_list, list) else []
+previous_ids = [article.get("id") if isinstance(article, dict) else None for article in previous_list]
+missing_files = missing_article_files(OUT, previous_ids)
+force_full_export = index_needs_refresh or bool(missing_files)
+if force_full_export:
+    reasons = missing_files or ["articles.json index"]
+    print("articles: repairing incomplete static cache:", ", ".join(reasons))
+S = state(); ex_data = export_articles("" if force_full_export else S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
 if ex_data and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
