@@ -135,7 +135,8 @@ async function quizDailySession(env,user){
     const ids=JSON.parse(existing.question_ids),orders=JSON.parse(existing.option_orders_json);
     const answers=(await env.DB.prepare('SELECT question_id,choice_index,is_correct FROM quiz_answers WHERE session_id=? ORDER BY answered_at,question_id').bind(existing.session_id).all()).results;
     const orderedAnswers=ids.map(id=>answers.find(a=>a.question_id===id)||null);
-    return {session_id:existing.session_id,day_key:day,completed:!!existing.completed_at,answered_count:existing.answered_count,correct_count:existing.correct_count,points:existing.points,questions:await quizQuestionRows(env,ids,orders,!!existing.completed_at,orderedAnswers)};
+    const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+    return {session_id:existing.session_id,day_key:day,completed:!!existing.completed_at,answered_count:existing.answered_count,correct_count:existing.correct_count,points:existing.points,profile,questions:await quizQuestionRows(env,ids,orders,!!existing.completed_at,orderedAnswers)};
   }
   const recent=(await env.DB.prepare('SELECT question_ids FROM quiz_daily_sessions WHERE user_id=? AND day_key>=? ORDER BY day_key DESC LIMIT 14').bind(user.id,shiftDay(day,-13)).all()).results;
   const used=new Set();for(const row of recent){try{JSON.parse(row.question_ids).forEach(id=>used.add(id))}catch{}}
@@ -147,7 +148,8 @@ async function quizDailySession(env,user){
   const created=await env.DB.prepare('INSERT OR IGNORE INTO quiz_daily_sessions(session_id,user_id,day_key,question_ids,option_orders_json,started_at,answered_count,correct_count,points) VALUES(?,?,?,?,?,?,0,0,0)')
     .bind(sessionId,user.id,day,JSON.stringify(ids),JSON.stringify(orders),now()).run();
   if(!created.meta.changes)return await quizDailySession(env,user);
-  return {session_id:sessionId,day_key:day,completed:false,answered_count:0,correct_count:0,points:0,questions:await quizQuestionRows(env,ids,orders)};
+  const profile=await env.DB.prepare('SELECT current_streak,longest_streak,total_points,leaderboard_opt_in FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+  return {session_id:sessionId,day_key:day,completed:false,answered_count:0,correct_count:0,points:0,profile,questions:await quizQuestionRows(env,ids,orders)};
 }
 async function quizComplete(env,user,session,day,correctCount){
   const points=correctCount*100+(correctCount===5?100:0)+50;
