@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from render_publication import render_publication
 from news_quality import annotate_related_coverage
 from worker_config import get_worker_url
-from article_file_state import snapshot_article_files, prune_stale_article_files
+from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://mukeshfiroda01.github.io/marimoblog").rstrip("/")
@@ -90,7 +90,7 @@ _, previous_missing = snapshot_article_files(OUT, [a.get("id") for a in previous
 # If an expected article JSON file is missing/corrupt, bypass the export fingerprint
 # once so the Worker sends the full article bodies needed to repair the static copy.
 ex_data = export_articles("" if previous_missing else S.get("export_fp"))
-export_fp = S.get("export_fp"); art_files = {}
+export_fp = S.get("export_fp"); art_files = {}; missing_article_files = []
 if ex_data and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
@@ -164,8 +164,13 @@ if ex_data is not None:
     # A fresh full export (including an empty one) or an unchanged response is
     # authoritative for the article list; remove orphaned JSON files accordingly.
     prune_stale_article_files(OUT, [a.get("id") for a in lst])
-publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL)
-print("publication pages: %d | sitemap URLs: %d" % (publication["article_pages"], publication["sitemap_urls"]))
+if should_preserve_publication(ex_data, missing_article_files):
+    # Do not let a transient Worker outage plus a damaged local cache delete
+    # previously generated crawlable pages or rewrite the last good sitemap.
+    print("publication: preserving existing article pages and sitemap; export unavailable and article cache incomplete")
+else:
+    publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL)
+    print("publication pages: %d | sitemap URLs: %d" % (publication["article_pages"], publication["sitemap_urls"]))
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
