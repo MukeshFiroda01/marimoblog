@@ -505,6 +505,22 @@ export default{async fetch(req,env,ctx){
       const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
+    if(p.startsWith('/api/readers/')&&M==='GET'){
+      const target=decodeURIComponent(p.slice('/api/readers/'.length));
+      if(!target||target.length>80||target.includes('/'))return R({detail:'valid reader id required'},400);
+      const profile=await env.DB.prepare('SELECT display_name,avatar_character_name,avatar_character_url FROM quiz_profiles WHERE user_id=?').bind(target).first();
+      if(!profile)return R({detail:'reader profile not found'},404);
+      const counts=await env.DB.prepare('SELECT (SELECT count(*) FROM reader_follows WHERE following_id=?) followers,(SELECT count(*) FROM reader_follows WHERE follower_id=?) following').bind(target,target).first();
+      return R({user_id:target,...profile,followers:Number(counts.followers||0),following:Number(counts.following||0)},200,'public, max-age=30, s-maxage=60');
+    }
+    if(p==='/api/follows/status'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view follow status'},401);
+      const ids=String(u.searchParams.get('user_ids')||'').split(',').map(x=>x.trim()).filter(Boolean);
+      if(!ids.length||ids.length>50||ids.some(x=>x.length>80||x===user.id))return R({detail:'provide 1–50 valid reader ids'},400);
+      const marks=ids.map(()=>'?').join(',');
+      const rows=(await env.DB.prepare('SELECT following_id FROM reader_follows WHERE follower_id=? AND following_id IN ('+marks+')').bind(user.id,...ids).all()).results;
+      return R({following_user_ids:rows.map(x=>x.following_id)});
+    }
     if(p==='/api/follows/counts'&&M==='GET'){
       const target=String(u.searchParams.get('user_id')||'').trim();
       if(!target||target.length>80)return R({detail:'user_id required'},400);
