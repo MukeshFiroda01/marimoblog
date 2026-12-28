@@ -9,7 +9,7 @@ const worker = fs.readFileSync(new URL('../worker/worker.js', import.meta.url), 
 test('article comments render bounded cursor pages and expose an older-comments control', () => {
   assert.match(site, /id="cmore"/);
   assert.match(site, /new URLSearchParams\(\{live:'1',limit:'30'\}\)/);
-  assert.match(site, /before:\s*String\(before\)/);
+  assert.match(site, /qs\.set\('before',String\(before\)\)/);
   assert.match(site, /insertAdjacentHTML\('beforeend',html\)/);
   assert.match(site, /rows\.length<30/);
   assert.match(site, /esc\(x\.name\)/);
