@@ -602,12 +602,12 @@ function pgBrowse(){
   const G=['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
   V.innerHTML=hd(['Anime'],'Browse anime','Search the AniList database, then read what we have written about it.')
     +`<div class="f bar" style="margin-top:14px"><input id="bq" placeholder="Search title"><select id="bg"><option value="">Any genre</option>${G.map(g=>`<option>${g}</option>`).join('')}</select><select id="by"><option value="">Any year</option>${[2026,2025,2024,2023,2022,2021,2020].map(y=>`<option>${y}</option>`).join('')}</select><select id="bs"><option value="popular">Popular</option><option value="trending">Trending</option><option value="score">Top rated</option><option value="new">Newest</option></select></div><div id="bres"></div>${sec('Latest anime news',['All news','#/articles'],'<div id="bn"></div>')}`;
-  let tm;const go=async()=>{const q=$('#bq').value.trim(),g=$('#bg').value,y=$('#by').value,s=$('#bs').value;
-    try{if(!q&&!g&&!y&&s==='popular'){const[T,S,R]=await Promise.all([api('/trending'),api('/season'),api('/browse?sort=score')]);
+  let tm,searchRevision=0;const go=async()=>{const revision=++searchRevision,q=$('#bq').value.trim(),g=$('#bg').value,y=$('#by').value,s=$('#bs').value;
+    try{if(!q&&!g&&!y&&s==='popular'){const[T,S,R]=await Promise.all([api('/trending'),api('/season'),api('/browse?sort=score')]);if(revision!==searchRevision)return;
         $('#bres').innerHTML=sec('Trending now',['View all','#/trending'],row(T))+sec('Airing this season · '+S.season+' '+S.year,['Calendar','#/season'],row(S.media,label))+sec('Top rated',0,row(R))}
-      else{const l=await api(`/browse?q=${encodeURIComponent(q)}&genre=${encodeURIComponent(g)}&year=${y||0}&sort=${s}`);$('#bres').innerHTML=sec('Results',0,l.length?grid(l):'<p class="meta">No results.</p>')}
-    }catch(e){$('#bres').textContent='Could not load results.'}};
-  $$('.bar input,.bar select').forEach(e=>e.oninput=()=>{clearTimeout(tm);tm=setTimeout(go,300)});go();newsInto('#bn','',6);
+      else{const l=await api(`/browse?q=${encodeURIComponent(q)}&genre=${encodeURIComponent(g)}&year=${y||0}&sort=${s}`);if(revision!==searchRevision)return;$('#bres').innerHTML=sec('Results',0,l.length?grid(l):'<p class="meta">No results.</p>')}
+    }catch(e){if(revision===searchRevision)$('#bres').textContent='Could not load results.'}};
+  $('.bar input,.bar select').forEach(e=>e.oninput=()=>{searchRevision++;clearTimeout(tm);tm=setTimeout(go,300)});go();newsInto('#bn','',6);
 }
 async function pgTrending(){
   V.innerHTML=hd(['Trending'],'Trending now','What AniList users are watching and discussing this week.')+'<div id="tr"></div>';
@@ -877,15 +877,16 @@ async function mangaGraphql(query,variables,ttl=600){
 async function pgMangaBrowse(){
   V.innerHTML=hd(['MANGA'],'Browse manga','Search manga from AniList and publish reader ratings and reviews.')+
     '<div class="f bar" style="margin-top:14px"><input id="mq" placeholder="Search manga titles" maxlength="100"><select id="ms"><option value="POPULARITY_DESC">Popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div><div id="mres" class="cards"></div>';
-  let timer;const search=async()=>{
-    const query=$('#mq').value.trim(),sort=$('#ms').value,host=$('#mres');host.textContent='Loading…';
+  let timer,searchRevision=0;const search=async()=>{
+    const revision=++searchRevision,query=$('#mq').value.trim(),sort=$('#ms').value,host=$('#mres');host.textContent='Loading…';
     try{
       const data=await mangaGraphql('query($search:String,$sort:[MediaSort]){Page(perPage:18){media(type:MANGA,search:$search,sort:$sort){id title{romaji english} coverImage{large} averageScore meanScore popularity format chapters volumes}}}',{search:query||null,sort:[sort]});
+      if(revision!==searchRevision)return;
       const rows=data.Page.media||[];
       host.innerHTML=rows.length?rows.map(m=>'<a class="card" href="#/manga/'+m.id+'"><img src="'+esc(m.coverImage?.large||'')+'" alt="" loading="lazy" style="width:100%;max-height:210px;object-fit:contain"><b>'+esc(m.title.english||m.title.romaji||'Untitled')+'</b><span class="meta">'+esc(m.format||'Manga')+' · '+(m.averageScore?(m.averageScore/10).toFixed(1)+'/10 AniList':'No AniList score')+'</span></a>').join(''):'<p class="meta">No manga found.</p>';
-    }catch(error){host.textContent=error.message||'Could not load manga.'}
+    }catch(error){if(revision===searchRevision)host.textContent=error.message||'Could not load manga.'}
   };
-  $('#mq').oninput=()=>{clearTimeout(timer);timer=setTimeout(search,350)};$('#ms').onchange=search;search();
+  $('#mq').oninput=()=>{searchRevision++;clearTimeout(timer);timer=setTimeout(search,350)};$('#ms').onchange=()=>{searchRevision++;search()};search();
 }
 async function pgManga(id){
   wait();
