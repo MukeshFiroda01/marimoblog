@@ -446,6 +446,53 @@ test('daily five uses a stable shuffled session, scores answers once, tracks str
   });
 });
 
+test('daily answer retry repairs an answer row saved before session progress was advanced',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    const session=x.db.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    const ids=JSON.parse(session.question_ids),questionId=ids[0];
+    const question=x.db.prepare('SELECT answer_index FROM quiz_questions WHERE id=?').get(questionId);
+    x.db.prepare('INSERT INTO quiz_answers(session_id,question_id,choice_index,is_correct,answered_at) VALUES(?,?,?,?,?)')
+      .run(daily.session_id,questionId,question.answer_index,1,nowS());
+    assert.equal(x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id).answered_count,0);
+    const [status,result]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:questionId,choice_index:0},quizAuth);
+    assert.equal(status,200);
+    assert.equal(result.correct,true);
+    assert.equal(result.answered_count,1);
+    assert.equal(result.correct_count,1);
+    assert.equal(x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id).answered_count,1);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM quiz_answers WHERE session_id=?').get(daily.session_id).n,1);
+    const [duplicateStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:questionId,choice_index:0},quizAuth);
+    assert.equal(duplicateStatus,409);
+  });
+});
+
+test('completed daily quiz reads repair missing profile awards without double-counting',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    const session=x.db.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json);
+    for(let i=0;i<ids.length;i++){
+      const question=x.db.prepare('SELECT answer_index FROM quiz_questions WHERE id=?').get(ids[i]);
+      const choice=orders[i].indexOf(question.answer_index);
+      const [status]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:ids[i],choice_index:choice},quizAuth);
+      assert.equal(status,200);
+    }
+    x.db.prepare('UPDATE quiz_profiles SET total_points=0,current_streak=0,longest_streak=0,last_played_day=NULL WHERE user_id=?').run(quizUser.id);
+    const [firstStatus,first]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(firstStatus,200);
+    assert.equal(first.completed,true);
+    assert.equal(first.profile.total_points,650);
+    assert.equal(first.profile.current_streak,1);
+    const [secondStatus,second]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(secondStatus,200);
+    assert.equal(second.profile.total_points,650);
+    assert.equal(second.profile.current_streak,1);
+  });
+});
+
 test('daily answer order and duplicate protection prevent skipping or replaying questions',async()=>{
   const x=make();
   await withQuizAuth(quizUser,async()=>{
