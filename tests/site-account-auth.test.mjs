@@ -6,9 +6,10 @@ import { Script } from 'node:vm';
 const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../site/config.js', import.meta.url), 'utf8');
 const callback = readFileSync(new URL('../site/auth-callback.html', import.meta.url), 'utf8');
+const passwordReset = readFileSync(new URL('../site/password-reset.html', import.meta.url), 'utf8');
 const callbackScript = callback.slice(callback.lastIndexOf('<script>') + 8).split('</script>')[0];
 
-async function executeConfirmationCallback({ url = 'https://example.supabase.co', key = 'sb_publishable_test', session = { user: { id: 'test-user' } }, error = null, sdkAvailable = true } = {}) {
+async function executeConfirmationCallback({ url = 'https://example.supabase.co', key = 'sb_publishable_test', session = { user: { id: 'test-user' } }, error = null, sdkAvailable = true, authType = 'signup' } = {}) {
   const status = { textContent: '' };
   const link = { hidden: true };
   let redirect = null;
@@ -22,7 +23,8 @@ async function executeConfirmationCallback({ url = 'https://example.supabase.co'
   const context = {
     window: { NX_AUTH_URL: url, NX_AUTH_KEY: key, supabase },
     document: { getElementById: id => id === 'status' ? status : link },
-    location: { replace: value => { redirect = value; } }
+    location: { hash: '#access_token=test&type=' + authType, search: '', replace: value => { redirect = value; } },
+    URLSearchParams
   };
   new Script(callbackScript).runInNewContext(context);
   await new Promise(resolve => setImmediate(resolve));
@@ -55,7 +57,7 @@ test('email confirmation uses a dedicated callback that avoids the SPA hash rout
   assert.ok(page.includes("+'auth-callback.html'"));
   assert.ok(callback.includes('detectSessionInUrl:true'));
   assert.ok(callback.includes('client.auth.getSession()'));
-  assert.ok(callback.includes("location.replace('./#/account')"));
+  assert.ok(callback.includes("authType==='recovery'?'./password-reset.html':'./#/account'"));
   const inline = [...callback.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
   assert.ok(inline);
   assert.doesNotThrow(() => new Script(inline));
@@ -128,4 +130,27 @@ test('confirmation callback fails safely when public auth configuration is missi
 test('account status resolves after session lookup for both signed-in and guest visitors', () => {
   assert.ok(page.includes("status.textContent=data.session?'Signed in.':'You are browsing as a guest.'"));
   assert.ok(page.includes('Checking account configuration…'));
+});
+
+test('password reset is available from account sign-in and uses Supabase recovery', () => {
+  assert.ok(page.includes('id="accountReset"'));
+  assert.ok(page.includes('client.auth.resetPasswordForEmail(email,{redirectTo:redirect})'));
+  assert.ok(callback.includes("'./password-reset.html'"));
+  assert.ok(passwordReset.includes('client.auth.updateUser({password})'));
+  assert.ok(passwordReset.includes('client.auth.getSession()'));
+  assert.ok(passwordReset.includes('minlength="8"'));
+});
+
+test('confirmation callback routes password recovery separately from signup confirmation', async () => {
+  const result = await executeConfirmationCallback({ authType: 'recovery' });
+  assert.equal(result.redirect, './password-reset.html');
+  const signup = await executeConfirmationCallback({ authType: 'signup' });
+  assert.equal(signup.redirect, './#/account');
+});
+
+test('password reset page script parses and keeps guest reading independent', () => {
+  const inline = [...passwordReset.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
+  assert.ok(inline.length);
+  assert.doesNotThrow(()=>new Script(inline.at(-1)));
+  assert.ok(page.includes('You can keep browsing without signing in.'));
 });
