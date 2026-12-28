@@ -132,6 +132,7 @@ async function quizQuestionRows(env,ids,orders,includeAnswers=false,answers=[]){
 async function quizDailySession(env,user){
   const day=istDayKey(),existing=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE user_id=? AND day_key=?').bind(user.id,day).first();
   if(existing){
+    if(existing.completed_at)await quizComplete(env,user,existing,day,Number(existing.correct_count||0));
     const ids=JSON.parse(existing.question_ids),orders=JSON.parse(existing.option_orders_json);
     const answers=(await env.DB.prepare('SELECT question_id,choice_index,is_correct FROM quiz_answers WHERE session_id=? ORDER BY answered_at,question_id').bind(existing.session_id).all()).results;
     const orderedAnswers=ids.map(id=>answers.find(a=>a.question_id===id)||null);
@@ -155,10 +156,11 @@ async function quizDailySession(env,user){
 }
 async function quizComplete(env,user,session,day,correctCount){
   const points=correctCount*100+(correctCount===5?100:0)+50;
+  const totals=await env.DB.prepare('SELECT COALESCE(SUM(points),0) total_points FROM quiz_daily_sessions WHERE user_id=? AND completed_at IS NOT NULL').bind(user.id).first();
   const profile=await env.DB.prepare('SELECT current_streak,longest_streak,last_played_day FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
   const streak=profile?.last_played_day===day?Number(profile.current_streak||1):(profile?.last_played_day===shiftDay(day,-1)?Number(profile.current_streak||0)+1:1);
   const longest=Math.max(streak,Number(profile?.longest_streak||0));
-  await env.DB.prepare('UPDATE quiz_profiles SET total_points=total_points+?,current_streak=?,longest_streak=?,last_played_day=?,updated_at=? WHERE user_id=?').bind(points,streak,longest,day,now(),user.id).run();
+  await env.DB.prepare('UPDATE quiz_profiles SET total_points=?,current_streak=?,longest_streak=?,last_played_day=?,updated_at=? WHERE user_id=?').bind(Number(totals?.total_points||0),streak,longest,day,now(),user.id).run();
   return {points,streak,longest_streak:longest};
 }
 async function quizLeaderboard(env,period){
@@ -428,26 +430,41 @@ export default{async fetch(req,env,ctx){
       const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
       const sessionId=String(d.session_id||''),questionId=Number(d.question_id),choice=Number(d.choice_index);
       if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(questionId)||questionId<1||!Number.isInteger(choice)||choice<0||choice>7)return R({detail:'invalid answer'},400);
-      const session=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=? AND user_id=?').bind(sessionId,user.id).first();
+      let session=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=? AND user_id=?').bind(sessionId,user.id).first();
       if(!session)return R({detail:'daily session not found'},404);
       if(session.day_key!==istDayKey())return R({detail:'daily challenge expired; start today’s challenge'},410);
-      if(session.completed_at)return R({detail:'daily challenge already completed'},409);
-      const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json),index=Number(session.answered_count);
-      if(index>=ids.length||ids[index]!==questionId)return R({detail:'answer the current question first'},409);
+      const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json),index=Number(session.answered_count),answerIndex=ids.indexOf(questionId);
+      if(answerIndex<0)return R({detail:'question does not belong to this session'},409);
       const question=await env.DB.prepare('SELECT options_json,answer_index,explanation FROM quiz_questions WHERE id=? AND is_published=1').bind(questionId).first();
       if(!question)return R({detail:'question unavailable'},410);
-      const order=orders[index],originalChoice=order[choice];
-      if(!Number.isInteger(originalChoice))return R({detail:'invalid answer choice'},400);
-      const isCorrect=originalChoice===question.answer_index?1:0;
-      const inserted=await env.DB.prepare('INSERT OR IGNORE INTO quiz_answers(session_id,question_id,choice_index,is_correct,answered_at) VALUES(?,?,?,?,?)').bind(sessionId,questionId,originalChoice,isCorrect,now()).run();
-      if(!inserted.meta.changes)return R({detail:'this question was already answered'},409);
-      const nextCount=index+1,nextCorrect=Number(session.correct_count)+isCorrect,completed=nextCount===ids.length;
-      const awardPoints=completed?(nextCorrect*100+(nextCorrect===5?100:0)+50):0;
-      const updated=await env.DB.prepare('UPDATE quiz_daily_sessions SET answered_count=?,correct_count=?,completed_at=CASE WHEN ?=1 THEN COALESCE(completed_at,?) ELSE completed_at END,points=CASE WHEN ?=1 THEN ? ELSE points END WHERE session_id=? AND answered_count=? AND completed_at IS NULL')
-        .bind(nextCount,nextCorrect,completed?1:0,now(),completed?1:0,awardPoints,sessionId,index).run();
-      if(!updated.meta.changes)return R({detail:'answer was already recorded'},409);
-      const final=completed?await quizComplete(env,user,session,session.day_key,nextCorrect):null;
-      return R({correct:!!isCorrect,correct_index:order.indexOf(question.answer_index),explanation:question.explanation,answered_count:nextCount,correct_count:nextCorrect,completed,points:final?.points||0,streak:final?.streak||null,longest_streak:final?.longest_streak||null});
+      const order=orders[answerIndex];
+      let saved=await env.DB.prepare('SELECT choice_index,is_correct FROM quiz_answers WHERE session_id=? AND question_id=?').bind(sessionId,questionId).first();
+      const hadSaved=!!saved;
+      if(!saved){
+        if(session.completed_at)return R({detail:'daily challenge already completed'},409);
+        if(answerIndex!==index)return R({detail:'answer the current question first'},409);
+        const originalChoice=order[choice];
+        if(!Number.isInteger(originalChoice))return R({detail:'invalid answer choice'},400);
+        const isCorrect=originalChoice===question.answer_index?1:0;
+        await env.DB.prepare('INSERT OR IGNORE INTO quiz_answers(session_id,question_id,choice_index,is_correct,answered_at) VALUES(?,?,?,?,?)').bind(sessionId,questionId,originalChoice,isCorrect,now()).run();
+        saved=await env.DB.prepare('SELECT choice_index,is_correct FROM quiz_answers WHERE session_id=? AND question_id=?').bind(sessionId,questionId).first();
+        if(!saved)return R({detail:'answer could not be recorded; retry safely'},503);
+      }
+      if(session.completed_at){
+        await quizComplete(env,user,session,session.day_key,Number(session.correct_count||0));
+        return R({detail:'daily challenge already completed'},409);
+      }
+      if(hadSaved&&Number(session.answered_count)!==answerIndex)return R({detail:'this question was already answered'},409);
+      if(Number(session.answered_count)===answerIndex){
+        const nextCount=answerIndex+1,nextCorrect=Number(session.correct_count)+Number(saved.is_correct),completed=nextCount===ids.length;
+        const awardPoints=completed?(nextCorrect*100+(nextCorrect===5?100:0)+50):0;
+        await env.DB.prepare('UPDATE quiz_daily_sessions SET answered_count=?,correct_count=?,completed_at=CASE WHEN ?=1 THEN COALESCE(completed_at,?) ELSE completed_at END,points=CASE WHEN ?=1 THEN ? ELSE points END WHERE session_id=? AND answered_count=? AND completed_at IS NULL')
+          .bind(nextCount,nextCorrect,completed?1:0,now(),completed?1:0,awardPoints,sessionId,answerIndex).run();
+        session=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=? AND user_id=?').bind(sessionId,user.id).first();
+      }
+      if(Number(session.answered_count)!==answerIndex+1)return R({detail:'answer was already recorded or the session advanced'},409);
+      const completed=!!session.completed_at,final=completed?await quizComplete(env,user,session,session.day_key,Number(session.correct_count)):null;
+      return R({correct:!!Number(saved.is_correct),correct_index:order.indexOf(question.answer_index),explanation:question.explanation,answered_count:Number(session.answered_count),correct_count:Number(session.correct_count),completed,points:final?.points||0,streak:final?.streak||null,longest_streak:final?.longest_streak||null});
     }
     if(p==='/api/quiz/leaderboard'&&M==='GET'){
       const period=u.searchParams.get('period')==='week'?'week':'all';
