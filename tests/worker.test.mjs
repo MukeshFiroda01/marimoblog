@@ -773,6 +773,7 @@ test('reader blocks remove mutual follows and hide blocked profiles and reviews 
     assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows WHERE (follower_id=? AND following_id=?) OR (follower_id=? AND following_id=?)').get(quizUser.id,'reader-two','reader-two',quizUser.id).n,0);
     [status,data]=await x.call('GET','/api/blocks',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');
     [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/readers/reader-two/reviews',undefined,quizAuth);assert.equal(status,404);
     [status,data]=await x.call('GET','/api/follows?user_id=reader-two&direction=followers',undefined,quizAuth);assert.equal(status,404);
     [status,data]=await x.call('GET','/api/follows/status?user_ids=reader-two',undefined,quizAuth);assert.equal(status,200);assert.deepEqual(data.following_user_ids,[]);
     [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
@@ -824,6 +825,7 @@ test('anime and manga reviews are public, account-owned, editable and independen
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false},quizAuth);
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');assert.equal(data.my_review.rating,9);
+    [status,data]=await x.call('GET','/api/readers/'+quizUser.id+'/reviews?limit=10',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].media_type,'MANGA');assert.equal(data[0].media_id,42);assert.equal(Object.hasOwn(data[0],'email'),false);
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:7,review:'Revised review.',spoiler:true},quizAuth);
     assert.equal(status,200);
     [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);assert.equal(data.my_review.rating,7);assert.equal(data.my_review.spoiler,true);
