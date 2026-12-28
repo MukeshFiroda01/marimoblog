@@ -38,10 +38,10 @@ test("browser article renderer supports safe Markdown blocks and inline formatti
 
 test("browser article renderer rejects malformed image hosts and ports", () => {
   const rendered = window.NX_articleImages(
-    "![Malformed host](https://[broken/path.jpg)\\n\\n" +
+    "![Malformed host](https://[broken/path.jpg)\n\n" +
     "![Invalid port](https://images.example.test:invalid/bad.jpg)"
   );
-  assert.doesNotMatch(rendered.body, /<img\\b/);
+  assert.doesNotMatch(rendered.body, /<img\b/);
   assert.match(rendered.body, /Malformed host/);
   assert.match(rendered.body, /Invalid port/);
 });
