@@ -4,9 +4,11 @@ embeds the first-screen data into site/index.html so the home page needs no extr
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
 from article_file_state import missing_article_files
+from render_publication import render_publication
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://mukeshfiroda01.github.io/marimoblog').rstrip('/')
 os.chdir(os.path.join(ROOT, "backend")); sys.path.insert(0, os.getcwd())
 import main  # the original backend, used only for its feed + AniList code
 
@@ -146,7 +148,7 @@ def calm(o):
     return o
 core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": art_files}  # whole article + comments, so edits made in Studio are noticed
 fp = hashlib.sha256(json.dumps(calm(core), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json"))
+changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json")) or publication["changed"]
 updated = int(time.time()) if changed else S.get("updated", int(time.time()))
 
 # 6) write everything (same content when nothing changed) and embed the first screen into index.html
@@ -164,6 +166,9 @@ if ex_data and (not ex_data.get("unchanged") or not force_full_export):
         if isinstance(article, dict) and article.get("id") is not None
     }
     prune_stale_article_files(os.path.join(OUT, "a"), current_files)
+
+publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL, authoritative=bool(ex_data))
+print("publication pages: %d | sitemap URLs: %d | complete: %s" % (publication["article_pages"], publication["sitemap_urls"], publication["complete"]))
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
