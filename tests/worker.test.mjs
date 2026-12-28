@@ -783,6 +783,20 @@ test('reader blocks remove mutual follows and hide blocked profiles and reviews 
   });
   [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77');assert.equal(status,200);assert.equal(data.review_count,2);
 });
+test('reader activity feed is authenticated and excludes blocked followed readers',async()=>{
+  const x=make(),stamp=nowS();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',stamp);
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,review,created_at,updated_at) VALUES('reader-two','ANIME',99,'Feed Anime',8,'Fresh review',?,?)").run(stamp,stamp);
+  let [status,data]=await x.call('GET','/api/social/feed');assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/social/feed?limit=10',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');assert.equal(data[0].title,'Feed Anime');
+    x.db.prepare('INSERT INTO reader_blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',stamp);
+    [status,data]=await x.call('GET','/api/social/feed?limit=10',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(data.length,0);
+  });
+});
 test('content reports are authenticated, target-validated, deduplicated and kept private',async()=>{
   const x=make(),stamp=nowS();
   x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',stamp);
