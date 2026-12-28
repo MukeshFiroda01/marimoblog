@@ -24,4 +24,4 @@ For a fresh database, `worker/schema.sql` includes the same table and index.
 - `POST /api/library` — upsert 1–50 validated items.
 - `DELETE /api/library?url=...` — remove one URL from the authenticated account.
 
-The browser uses the existing public Supabase publishable key and the existing Supabase session. No service-role key, paid service or new runtime package is required.
+The browser loads the existing Supabase JavaScript SDK only after the reader clicks Sync, then uses the existing public Supabase publishable key and session. No service-role key, paid service or new runtime package is required.
