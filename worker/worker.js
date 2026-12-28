@@ -519,8 +519,9 @@ export default{async fetch(req,env,ctx){
       const statuses=new Set(['Plan to watch','Watching','Completed','On hold','Dropped']),seen=new Set(),items=[];
       for(const item of d.items){
         if(!item||typeof item!=='object'||Array.isArray(item))return R({detail:'invalid anime item'},400);
-        const id=Number(item.id),title=String(item.title||'').trim(),status=String(item.status||''),rating=item.rating===undefined?0:Number(item.rating),note=String(item.note||''),cover=String(item.cover||'').trim(),isDeleted=item.isDeleted===true;
-        if(!Number.isSafeInteger(id)||id<1||id>2147483647||!title||title.length>240||!statuses.has(status)||!Number.isInteger(rating)||rating<0||rating>10||note.length>500||cover.length>2048)return R({detail:'invalid anime item fields'},400);
+        const id=Number(item.id),title=typeof item.title==='string'?item.title.trim():'',status=typeof item.status==='string'?item.status:'',rating=item.rating===undefined?0:item.rating,note=item.note===undefined?'':item.note,cover=item.cover===undefined?'':item.cover,isDeleted=item.isDeleted===true;
+        if(!Number.isSafeInteger(id)||id<1||id>2147483647||!title||title.length>240||!statuses.has(status)||!Number.isInteger(rating)||rating<0||rating>10||typeof note!=='string'||note.length>500||typeof cover!=='string'||cover.length>2048||(item.isDeleted!==undefined&&typeof item.isDeleted!=='boolean'))return R({detail:'invalid anime item fields'},400);
+        
         if(cover){let parsed;try{parsed=new URL(cover)}catch{return R({detail:'invalid anime cover URL'},400)}if(parsed.protocol!=='https:'||!/(^|\.)anilist\.co$/i.test(parsed.hostname)||parsed.username||parsed.password)return R({detail:'anime covers must use HTTPS AniList image URLs'},400)}
         if(seen.has(id))return R({detail:'duplicate anime ID in batch'},400);seen.add(id);
         const hasUpdated=item.updatedAt!==undefined,parsedDate=typeof item.updatedAt==='string'?Date.parse(item.updatedAt):NaN;
