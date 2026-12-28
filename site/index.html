@@ -231,7 +231,13 @@ return(p,o)=>{
 };
 const DEMO=(p,o)=>(DEMO.f||(DEMO.f=mkDemo()))(p,o);
 const LIVE=NX.live;
-const api=async(p,o)=>{if(!await LIVE)return DEMO(p,o);return NX.api(p,o)};
+const api=async(p,o)=>{
+  const path=new URL(p,'http://x').pathname;
+  // Articles have their own static JSON and Worker fallbacks; do not gate them on the homepage cache.
+  if(path==='/articles'||path.startsWith('/articles/'))return NX.api(p,o);
+  if(!await LIVE)return DEMO(p,o);
+  return NX.api(p,o);
+};
 const t=m=>m.title.english||m.title.romaji;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cover=u=>`background:url(${cssu(u)}) center/cover,#2a2e35`;
