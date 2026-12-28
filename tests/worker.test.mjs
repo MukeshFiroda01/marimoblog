@@ -391,6 +391,25 @@ test('guest practice returns five randomized questions and reveals answers only 
   for(const q of data.questions){assert.equal(q.options.length,4);assert.ok(q.answer_index>=0&&q.answer_index<4);assert.ok(q.explanation)}
 });
 
+test('practice excludes recently served questions until the filtered pool is exhausted',async()=>{
+  const x=make();
+  const ids=x.db.prepare('SELECT id FROM quiz_questions WHERE is_published=1 ORDER BY id').all().map(row=>Number(row.id));
+  assert.ok(ids.length>=5);
+  const excluded=ids.slice(5).join(',');
+  const [freshStatus,fresh]=await x.call('GET','/api/quiz/practice?exclude='+encodeURIComponent(excluded));
+  assert.equal(freshStatus,200);
+  assert.equal(fresh.recycled,false);
+  assert.ok(fresh.questions.every(q=>ids.slice(0,5).includes(q.id)));
+  assert.equal(new Set(fresh.questions.map(q=>q.id)).size,5);
+  const [recycledStatus,recycled]=await x.call('GET','/api/quiz/practice?exclude='+encodeURIComponent(ids.join(',')));
+  assert.equal(recycledStatus,200);
+  assert.equal(recycled.recycled,true);
+  assert.equal(recycled.questions.length,5);
+  assert.equal(new Set(recycled.questions.map(q=>q.id)).size,5);
+  const [invalidStatus]=await x.call('GET','/api/quiz/practice?exclude='+('1'.repeat(6001)));
+  assert.equal(invalidStatus,400);
+});
+
 test('daily ranked quiz requires a valid Supabase account session',async()=>{
   const x=make();
   const [status]=await x.call('GET','/api/quiz/daily');
