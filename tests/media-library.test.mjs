@@ -9,6 +9,7 @@ const save = fs.readFileSync(new URL('../site/save-article.js', import.meta.url)
 const index = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const renderer = fs.readFileSync(new URL('../scripts/render_publication.py', import.meta.url), 'utf8');
 const privacy = fs.readFileSync(new URL('../site/privacy.html', import.meta.url), 'utf8');
+const sitemap = fs.readFileSync(new URL('../site/sitemap.xml', import.meta.url), 'utf8');
 
 const start = media.indexOf('function safeEmbed(provider,raw)');
 const end = media.indexOf('function loadPlayer()', start);
@@ -60,4 +61,7 @@ test('Media Hub and My Library are discoverable and described in the privacy not
   assert.match(index,/href="library\/">My Library/);
   assert.match(privacy,/items saved to My Library/);
   assert.match(privacy,/browser then connects directly to that provider/);
+  assert.match(sitemap,/\/media\//);
+  assert.match(sitemap,/\/library\//);
+  assert.match(renderer,/"media\/", "library\/"/);
 });
