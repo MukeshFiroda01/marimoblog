@@ -332,26 +332,37 @@ const oops=s=>{V.innerHTML=`<div role="alert" style="margin-top:26px"><p class="
 async function pgArticles(){
   wait();
   try{
-    const A=await api('/articles'),N=await Promise.all(A.map(cnt));
-    let k='All',q='',sort='newest';
+    const A=await api('/articles'),N=A.map(a=>Number(a.comments||0));
+    let k='All',q='',sort='newest',searchRows=[],searchBefore=0,searchMore=false,searchBusy=false,searchError=false,searchSeq=0,searchTimer=0;
     const kinds=['All',...new Set(A.map(a=>a.kind))];
+    const loadSearch=async(reset=true)=>{
+      if(reset){searchRows=[];searchBefore=0;searchMore=false;searchError=false}
+      const seq=++searchSeq;searchBusy=true;draw(1);
+      const params=new URLSearchParams({q,limit:'40'});if(k!=='All')params.set('kind',k);if(!reset&&searchBefore)params.set('before',String(searchBefore));
+      try{const data=await api('/articles/search?'+params.toString());if(seq!==searchSeq)return;const rows=Array.isArray(data.items)?data.items:[];searchRows=reset?rows:searchRows.concat(rows);searchBefore=Number(data.next_before)||0;searchMore=!!data.has_more}
+      catch{if(seq===searchSeq)searchError=true}
+      finally{if(seq===searchSeq){searchBusy=false;draw(1)}}
+    };
+
     V.innerHTML=(A[0]?hd([A[0].kind],A[0].title,deck(A[0].excerpt),'articles/'+A[0].id+'/'):hd(['Articles'],'Articles','Nothing published yet.'))
       +sec('Browse by type',0,'<div class="tabs" id="tb"></div>')
-      +sec('Latest articles',0,'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><input id="articleSearch" type="search" aria-label="Search articles" placeholder="Search titles, summaries or categories" style="flex:1;min-width:220px;max-width:440px"><select id="articleSort" aria-label="Sort articles" style="max-width:190px"><option value="newest">Newest first</option><option value="discussed">Most discussed</option><option value="az">Title A–Z</option></select><span class="meta" id="articleResultCount" aria-live="polite"></span></div><div class="cards" id="al"></div><div id="alp"></div>')
+      +sec('Latest articles',0,'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><input id="articleSearch" type="search" aria-label="Search articles" placeholder="Search titles, summaries or categories" style="flex:1;min-width:220px;max-width:440px"><select id="articleSort" aria-label="Sort articles" style="max-width:190px"><option value="newest">Newest first</option><option value="discussed">Most discussed</option><option value="az">Title A–Z</option></select><span class="meta" id="articleResultCount" aria-live="polite"></span></div><div class="cards" id="al"></div><div id="alp"></div><div id="articleSearchMore"></div>')
       +sec('Most discussed',0,'<div class="cards" id="md"></div>')
       +sec('From around the web',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')
       +sec('Sources and podcasts',0,'<div id="ns"></div>');
     const draw=(pg=1)=>{
       $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" role="button" tabindex="0" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
-      $('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
-      let L=A.map((a,i)=>[a,N[i]]).filter(([a])=>(k==='All'||a.kind===k)&&(`${a.title} ${a.excerpt||''} ${a.kind}`).toLowerCase().includes(q));
+      $('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;if(q){clearTimeout(searchTimer);loadSearch(true)}else draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
+      let L=q?searchRows.map(a=>[a,Number(a.comments||0)]):A.map((a,i)=>[a,N[i]]).filter(([a])=>k==='All'||a.kind===k);
       if(sort==='discussed')L.sort((x,y)=>y[1]-x[1]||String(y[0].created||'').localeCompare(String(x[0].created||'')));
       if(sort==='az')L.sort((x,y)=>String(x[0].title).localeCompare(String(y[0].title)));
-      $('#articleResultCount').textContent=L.length+' article'+(L.length===1?'':'s');
-      $('#al').innerHTML=L.slice((pg-1)*12,pg*12).map(([a,n])=>card(a,n)).join('')||'<p class="meta">No articles match. Clear your search or choose another category.</p>';
+      $('#articleResultCount').textContent=q?(searchBusy?'Searching…':searchError?'Search unavailable':searchRows.length+(searchMore?'+ matches':' matches')):L.length+' article'+(L.length===1?'':'s');
+      $('#al').innerHTML=L.slice((pg-1)*12,pg*12).map(([a,n])=>card(a,n)).join('')||(q&&searchBusy?'<p class="meta">Searching all published articles…</p>':'<p class="meta">No articles match. Try another term or category.</p>');
       pager($('#alp'),pg,Math.ceil(L.length/12),n=>{draw(n);$('#al').scrollIntoView()});
+      $('#articleSearchMore').innerHTML=q&&searchMore?'<button type="button" class="nm" id="articleSearchMoreButton" '+(searchBusy?'disabled':'')+'>Load more results</button>':'';
+      $('#articleSearchMoreButton')?.addEventListener('click',()=>loadSearch(false));
     };
-    $('#articleSearch').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw(1)});
+    $('#articleSearch').addEventListener('input',e=>{q=e.target.value.trim();clearTimeout(searchTimer);searchSeq++;searchRows=[];searchBefore=0;searchMore=false;searchError=false;searchBusy=!!q;draw(1);if(q)searchTimer=setTimeout(()=>loadSearch(true),250)});
     $('#articleSort').addEventListener('change',e=>{sort=e.target.value;draw(1)});
     draw();
     $('#md').innerHTML=A.map((a,i)=>[a,N[i]]).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([a,n])=>card(a,n)).join('');
