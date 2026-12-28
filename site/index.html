@@ -561,7 +561,7 @@ async function pgSocial(){
 }
 
 async function pgQuiz(){
- let auth=null,session=null,token='',daily=null,mode='home',questions=[],index=0,score=0,combo=0,locked=false,finalAnswer=null,leaderboardPeriod='week',practiceFilter='All anime · Any difficulty';
+ let auth=null,session=null,token='',daily=null,mode='home',questions=[],index=0,score=0,combo=0,locked=false,finalAnswer=null,leaderboardPeriod='week',practiceFilter='All anime · Any difficulty',practiceRecycled=false;
  const apiBase=String(window.NX_API||'').replace(/\/$/,'');
  const request=async(path,options={})=>{
   const headers={'Accept':'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})};
@@ -614,7 +614,10 @@ async function pgQuiz(){
   try{await loadLeaderboard(leaderboardPeriod)}catch(e){const box=$('#quizLeaderboard');if(box)box.textContent='Leaderboard is temporarily unavailable.'}
  };
  const startDaily=()=>{if(!daily)return;mode='daily';questions=daily.questions;index=Number(daily.answered_count||0);score=Number(daily.correct_count||0);combo=0;locked=false;drawQuestion()};
- const startPractice=async()=>{try{mode='practice';const category=$('#practiceCategory')?.value||'',difficulty=$('#practiceDifficulty')?.value||'',filters=[];if(category)filters.push('category='+encodeURIComponent(category));if(difficulty)filters.push('difficulty='+encodeURIComponent(difficulty));practiceFilter=(category||'All anime')+' · '+(difficulty||'Any difficulty');const pack=await request('/api/quiz/practice'+(filters.length?'?'+filters.join('&'):''));questions=pack.questions;index=0;score=0;combo=0;locked=false;drawQuestion()}catch(e){oops('Practice is temporarily unavailable: '+e.message)}};
+ const PRACTICE_SEEN_KEY='nx:quiz:practice-seen:v1';
+ const readPracticeSeen=()=>{try{const ids=JSON.parse(localStorage.getItem(PRACTICE_SEEN_KEY)||'[]');return Array.isArray(ids)?ids.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0).slice(-500):[]}catch{return[]}};
+ const rememberPracticeSeen=(ids,reset=false)=>{try{const previous=reset?[]:readPracticeSeen(),next=Array.from(new Set([...previous,...ids.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0)])).slice(-500);localStorage.setItem(PRACTICE_SEEN_KEY,JSON.stringify(next))}catch{}};
+ const startPractice=async()=>{try{mode='practice';const category=$('#practiceCategory')?.value||'',difficulty=$('#practiceDifficulty')?.value||'',filters=[],seen=readPracticeSeen();if(category)filters.push('category='+encodeURIComponent(category));if(difficulty)filters.push('difficulty='+encodeURIComponent(difficulty));if(seen.length)filters.push('exclude='+encodeURIComponent(seen.join(',')));practiceFilter=(category||'All anime')+' · '+(difficulty||'Any difficulty');const pack=await request('/api/quiz/practice'+(filters.length?'?'+filters.join('&'):''));questions=pack.questions;practiceRecycled=!!pack.recycled;rememberPracticeSeen(questions.map(q=>q.id),practiceRecycled);index=0;score=0;combo=0;locked=false;drawQuestion()}catch(e){oops('Practice is temporarily unavailable: '+e.message)}};
  const drawQuestion=()=>{
   if(index>=questions.length){if(mode==='practice')showPracticeResult();else showDailyResult(score,finalAnswer?.points||0,finalAnswer?.streak||daily?.profile?.current_streak||0,false);return}
   const q=questions[index],progress=Math.round(index/questions.length*100);
@@ -647,7 +650,7 @@ async function pgQuiz(){
  };
  const showPracticeResult=()=>{
   V.innerHTML=hd(['PRACTICE COMPLETE'],'One more round?',practiceFilter+' · Practice results do not affect your streak or leaderboard.')+
-   '<div class="card" style="max-width:620px;margin:24px auto;padding:28px;text-align:center"><h2 style="font-size:34px">'+score+'/5</h2><p class="meta">Correct answers</p><p>'+(score===5?'Flawless anime brain.':score>=3?'Solid run. Keep sharpening it.':'That was a warm-up. The next set is random too.')+'</p><button id="practiceAgain">Another random round</button> <button class="nm" id="practiceHome">Quiz hub</button></div>';
+   '<div class="card" style="max-width:620px;margin:24px auto;padding:28px;text-align:center"><h2 style="font-size:34px">'+score+'/5</h2><p class="meta">Correct answers</p><p>'+(score===5?'Flawless anime brain.':score>=3?'Solid run. Keep sharpening it.':'That was a warm-up. The next set is random too.')+'</p>'+(practiceRecycled?'<p class="meta">You have reached the end of the recent question pool. A fresh cycle has started, so some older questions may return.</p>':'')+'<button id="practiceAgain">Another random round</button> <button class="nm" id="practiceHome">Quiz hub</button></div>';
   $('#practiceAgain').onclick=startPractice;$('#practiceHome').onclick=showHome;
  };
  try{
