@@ -78,7 +78,7 @@ test('public reads work while direct public article writes remain disabled',asyn
   assert.equal(s,200);assert.equal(rows.length,1);
   [s]=await x.call('POST','/api/articles',{title:'Direct write',body:'No'} ,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
   [s]=await x.call('DELETE','/api/articles/1',undefined,{'x-admin-key':'legacy-admin-key'});assert.equal(s,403);
-  [s]=await x.call('GET','/api/articles/1');assert.equal(s,200);
+  [s,rows]=await x.call('GET','/api/articles/1');assert.equal(s,200);assert.equal(rows.title,'Welcome to marimoblog');assert.equal(Object.hasOwn(rows,'studio_draft_id'),false,'private Studio linkage must not be exposed by the public article detail API');
 });
 
 test('signed bridge rejects unsigned, tampered, replayed, stale and wrong-secret requests',async()=>{
