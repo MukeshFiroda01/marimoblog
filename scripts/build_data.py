@@ -73,12 +73,10 @@ def worker_url():
     try:
         with open(os.path.join(ROOT, "site", "config.js"), encoding="utf-8") as f:
             return get_worker_url(f.read())
-    except Exception:
-        return ""
-
+    except Exception: return ""
 def export_articles(prev_fp):
     url = worker_url()
-    if not url: print("articles: site/config.js has no production Worker address, skipping"); return None
+    if not url: print("articles: site/config.js has no Worker address yet, skipping"); return None
     q = url + "/api/export" + ("?fp=" + prev_fp if prev_fp and os.path.exists(os.path.join(OUT, "articles.json")) else "")
     try:
         with urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "marimoblog-build"}), timeout=30) as r: return json.load(r)
@@ -133,6 +131,38 @@ media = asyncio.run(anime_details(ids))
 cover = lambda m: ((m.get("coverImage") or {}).get("extraLarge") or (m.get("coverImage") or {}).get("large") or "")
 anime_index = {str(i): {"n": [x for x in [(m.get("title") or {}).get("english"), (m.get("title") or {}).get("romaji"), *(m.get("synonyms") or [])[:4]] if x],
                         "b": m.get("bannerImage") or "", "c": cover(m)} for i, m in media.items()}
+
+# 5) did anything visitors can see change? (ignores timestamps and fast-moving counters such as popularity)
+def calm(o):
+    if isinstance(o, dict): return {k: calm(v) for k, v in o.items() if k not in ("popularity", "averageScore", "checked")}
+    if isinstance(o, list): return [calm(v) for v in o]
+    return o
+core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": art_files}  # whole article + comments, so edits made in Studio are noticed
+fp = hashlib.sha256(json.dumps(calm(core), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+changed = fp != S.get("fp") or not os.path.exists(os.path.join(OUT, "news.json"))
+updated = int(time.time()) if changed else S.get("updated", int(time.time()))
+
+# 6) write everything (same content when nothing changed) and embed the first screen into index.html
+save("news.json", {"updated": updated, "items": items, "sources": sources})
+save("home.json", home)
+save("articles.json", {"updated": updated, "poll": poll, "list": lst})
+for k, v in art_files.items(): save(k, v)
+if art_files:
+    keep = {os.path.basename(k) for k in art_files}
+    for f in os.listdir(os.path.join(OUT, "a")):
+        if f.endswith(".json") and f not in keep: os.remove(os.path.join(OUT, "a", f))
+publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL)
+print("publication pages: %d | sitemap URLs: %d" % (publication["article_pages"], publication["sitemap_urls"]))
+save("anime/index.json", anime_index)
+def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
+def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
+    ks = []
+    for n in names:
+        n = n or ""
+        for v in (n, re.split(r"\s*[:\u2013\u2014]\s*|\s+-\s+", n)[0]):
+            k = " " + nrm(v) + " "
+            if len(k) >= 7 and k not in ks: ks.append(k)
+    return ks
 texts = {r["id"]: " " + nrm((r.get("title") or "") + " " + (r.get("excerpt") or "")) + " " for r in items}
 matches = {str(i): [rid for rid, t in texts.items() if any(k in t for k in name_keys(anime_index[str(i)]["n"]))] for i in media}
 save("anime/matches.json", matches)
