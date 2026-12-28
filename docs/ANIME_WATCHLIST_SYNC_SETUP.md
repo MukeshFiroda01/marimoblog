@@ -23,7 +23,7 @@ Limits: 500 active anime per account, 1,500 total records including deletion mar
 
 ## Sync behavior
 
-Sync merges local and account records by AniList ID, preferring the newest millisecond update timestamp. The client uploads bounded batches and reads the account copy again to confirm. If the combined history would exceed 1,500 distinct records, sync stops without truncating or overwriting the browser copy. Removing an anime writes a deletion marker; markers are synced so a stale device does not restore an intentionally removed entry. Re-adding an anime creates a newer active record.
+Sync merges local and account records by AniList ID, preferring the newest millisecond update timestamp. The client uploads bounded batches and reads the account copy again to confirm. The browser keeps a separate local snapshot for each signed-in account; switching accounts changes the active local snapshot before reading or writing remote data, so one account's local records are never uploaded to another account. The first account sync may adopt the existing guest-local list. If the combined history would exceed 1,500 distinct records, sync stops without truncating or overwriting the browser copy. Removing an anime writes a deletion marker; markers are synced so a stale device does not restore an intentionally removed entry. Re-adding an anime creates a newer active record.
 
 **Clear account copy** removes the signed-in account's remote rows only. It does not clear this browser's local copy. If the browser was last synced to a different account, the control requires syncing the current account before allowing a clear.
 
