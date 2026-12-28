@@ -59,7 +59,13 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
+  const partners=fs.readFileSync(root+'worker/page-analytics-partners-migration.sql','utf8');
   db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('home',NULL,'','legacy-hash',?)").run(nowS());
+  db.exec(partners);
+  assert.equal(db.prepare('SELECT visitor_hash FROM page_views').get().visitor_hash,'legacy-hash',
+    'the route-allowlist migration preserves existing analytics rows');
+  db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('partners',NULL,'','partner-hash',?)").run(nowS());
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
