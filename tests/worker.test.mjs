@@ -358,3 +358,27 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+test('public media-kit endpoint exposes aggregate, dated metrics without visitor identifiers',async()=>{
+  const x=make(),t=nowS();
+  x.db.prepare("INSERT INTO articles(kind,title,body) VALUES('Review','Fixture review','Original editorial body'),('Analysis','Fixture analysis','Another original body')").run();
+  x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',1,'example.test','hashed-visitor-a',?),('home',NULL,'','hashed-visitor-b',?),('partners',NULL,'','hashed-visitor-c',?)").run(t-3600,t-8*86400,t-40*86400);
+  const [status,data,headers]=await x.call('GET','/api/media-kit/metrics');
+  assert.equal(status,200);
+  assert.equal(data.page_views_7d,2);
+  assert.equal(data.page_views_30d,2);
+  assert.equal(data.published_articles,2);
+  assert.ok(data.measured_at>=t);
+  assert.match(data.measurement_note,/not unique people/i);
+  assert.equal(headers.get('cache-control'),'public, max-age=300, s-maxage=300');
+  assert.equal(Object.hasOwn(data,'visitor_hash'),false);
+  assert.equal(Object.hasOwn(data,'referrer_host'),false);
+});
+
+test('media-kit metrics fail safely when analytics schema is unavailable',async()=>{
+  const x=make();
+  x.db.exec('DROP TABLE page_views');
+  const [status,data]=await x.call('GET','/api/media-kit/metrics');
+  assert.equal(status,503);
+  assert.equal(data.detail,'metrics unavailable');
+});
