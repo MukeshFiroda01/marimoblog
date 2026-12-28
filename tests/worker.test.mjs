@@ -737,7 +737,7 @@ test('reader social migration is additive and repeatable',()=>{
   db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
   const migration=fs.readFileSync(root+'worker/reader-social-reviews-migration.sql','utf8');
   db.exec(migration);db.exec(migration);
-  for(const table of ['reader_follows','reader_reviews'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+  for(const table of ['reader_follows','reader_reviews','reader_blocks','reader_content_reports'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.throws(()=>db.prepare('INSERT INTO reader_follows VALUES(?,?,?)').run('same','same',1));
   assert.throws(()=>db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,created_at,updated_at) VALUES('u','ANIME',1,'X',11,1,1)").run());
@@ -759,6 +759,44 @@ test('reader follows require accounts, prevent self/duplicate follows and return
   });
 });
 
+test('reader blocks remove mutual follows and hide blocked profiles and reviews for signed-in readers',async()=>{
+  const x=make(),stamp=nowS();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',stamp);
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run(quizUser.id,'reader-two',stamp);
+  x.db.prepare('INSERT INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').run('reader-two',quizUser.id,stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,created_at,updated_at) VALUES('reader-two','ANIME',77,'Blocked review',8,?,?)").run(stamp,stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,created_at,updated_at) VALUES(?, 'ANIME',77,'My review',9,?,?)").run(quizUser.id,stamp,stamp);
+  let [status,data]=await x.call('POST','/api/blocks',{target_user_id:'reader-two'});assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/blocks',{target_user_id:quizUser.id},quizAuth);assert.equal(status,400);
+    [status,data]=await x.call('POST','/api/blocks',{target_user_id:'reader-two'},quizAuth);assert.equal(status,200);assert.equal(data.blocked,true);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows WHERE (follower_id=? AND following_id=?) OR (follower_id=? AND following_id=?)').get(quizUser.id,'reader-two','reader-two',quizUser.id).n,0);
+    [status,data]=await x.call('GET','/api/blocks',undefined,quizAuth);assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,'reader-two');
+    [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
+    [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('DELETE','/api/blocks?target_user_id=reader-two',undefined,quizAuth);assert.equal(status,200);assert.equal(data.blocked,false);
+    [status,data]=await x.call('GET','/api/readers/reader-two',undefined,quizAuth);assert.equal(status,200);
+  });
+  [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=77');assert.equal(status,200);assert.equal(data.review_count,2);
+});
+test('content reports are authenticated, target-validated, deduplicated and kept private',async()=>{
+  const x=make(),stamp=nowS();
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',stamp);
+  x.db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,created_at,updated_at) VALUES('reader-two','MANGA',88,'Reported manga',4,?,?)").run(stamp,stamp);
+  let [status,data]=await x.call('POST','/api/reports',{content_type:'PROFILE',target_user_id:'reader-two',reason:'HARASSMENT'});assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/reports',{content_type:'PROFILE',target_user_id:quizUser.id,reason:'OTHER'},quizAuth);assert.equal(status,400);
+    [status,data]=await x.call('POST','/api/reports',{content_type:'PROFILE',target_user_id:'missing-reader',reason:'OTHER'},quizAuth);assert.equal(status,404);
+    [status,data]=await x.call('POST','/api/reports',{content_type:'PROFILE',target_user_id:'reader-two',reason:'HARASSMENT',details:'Repeated targeted abuse.'},quizAuth);assert.equal(status,200);assert.equal(data.received,true);
+    [status,data]=await x.call('POST','/api/reports',{content_type:'PROFILE',target_user_id:'reader-two',reason:'HARASSMENT'},quizAuth);assert.equal(status,200);
+    assert.equal(x.db.prepare("SELECT count(*) n FROM reader_content_reports WHERE content_type='PROFILE'").get().n,1);
+    [status,data]=await x.call('POST','/api/reports',{content_type:'REVIEW',target_user_id:'reader-two',media_type:'MANGA',media_id:88,reason:'SPAM',details:'Suspicious promotion.'},quizAuth);assert.equal(status,200);
+    assert.equal(x.db.prepare("SELECT count(*) n FROM reader_content_reports WHERE content_type='REVIEW' AND media_type='MANGA' AND media_id=88").get().n,1);
+  });
+  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_content_reports').get().n,2);
+  assert.equal(x.db.prepare("SELECT count(*) n FROM reader_content_reports WHERE status='OPEN'").get().n,2);
+});
 test('reader profiles expose only public fields and authenticated follow status',async()=>{
   const x=make();
   x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,avatar_character_name,avatar_character_url,updated_at) VALUES(?,?,?,?,?)')
