@@ -4,18 +4,32 @@ const LIM={comment:4096,article:60000,vote:1024,gql:20000};
 function cors(req,env){
   const list=String(env.ALLOWED_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean),o=req.headers.get('Origin');
   const allow=list.includes('*')?'*':(o&&list.includes(o)?o:list[0]||'*');
-  const h={'Access-Control-Allow-Origin':allow,'Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key','Access-Control-Max-Age':'86400','X-Content-Type-Options':'nosniff'};
+  const h={'Access-Control-Allow-Origin':allow,'Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','X-Content-Type-Options':'nosniff'};
   if(allow!=='*')h.Vary='Origin';
   return h;
 }
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
 const now=()=>Math.floor(Date.now()/1000);
-async function body(req,max){ // null = too big
-  const n=+req.headers.get('content-length')||0;if(n>max)return null;
-  const t=await req.text();if(t.length>max)return null;
-  try{const d=JSON.parse(t);return d&&typeof d==='object'?d:{}}catch(e){return {}}
+async function body(req,max){ // null = too big; enforce a streamed UTF-8 byte cap
+  const declared=Number(req.headers.get('content-length')||0);
+  if(Number.isFinite(declared)&&declared>max)return null;
+  if(!req.body)return {};
+  const reader=req.body.getReader(),chunks=[];let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>max){await reader.cancel();return null}
+      chunks.push(value);
+    }
+  }catch(e){try{await reader.cancel()}catch{};throw e}
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+  let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(e){return {}}
+  try{const d=JSON.parse(raw);return d&&typeof d==='object'?d:{}}catch(e){return {}}
 }
-const same=(a,k)=>{if(!k||a.length!==k.length)return false;let d=0;for(let i=0;i<k.length;i++)d|=a.charCodeAt(i)^k.charCodeAt(i);return d===0};
+const same=async(a,k)=>{const [x,y]=await Promise.all([digest(String(a||'')),digest(String(k||''))]);let d=0;for(let i=0;i<x.length;i++)d|=x.charCodeAt(i)^y.charCodeAt(i);return d===0};
 // One atomic statement: records the hit only while the visitor is under the limit, so concurrent requests cannot slip past it.
 // CF-Connecting-IP is set by Cloudflare and cannot be faked by visitors. Returns true when the visitor is over the limit.
 async function hit(env,req,what,max,secs){
@@ -24,17 +38,211 @@ async function hit(env,req,what,max,secs){
   if(Math.random()<0.02)await env.DB.prepare('delete from hits where t<?').bind(t-3600).run();
   return !r.meta.changes;
 }
-async function adminCheck(req,env){ // 0 = ok, 403 = wrong key, 429 = too many wrong tries from this visitor
-  if(same(req.headers.get('x-admin-key')||'',env.ADMIN_KEY||''))return 0;
-  return(await hit(env,req,'adminfail',10,60))?429:403;
+const pollOptions = async (env, id) => (await env.DB.prepare('SELECT id,label,image_url,votes FROM poll_options WHERE poll_id=? ORDER BY id').bind(id).all()).results;
+async function pollsWithOptions(env, rows) {
+  if (!rows.length) return [];
+  const ids=JSON.stringify(rows.map(p=>p.id));
+  const options=(await env.DB.prepare('SELECT id,poll_id,label,image_url,votes FROM poll_options WHERE poll_id IN (SELECT value FROM json_each(?1)) ORDER BY poll_id,id').bind(ids).all()).results;
+  const grouped=new Map();
+  for(const option of options){const list=grouped.get(option.poll_id)||[];list.push({id:option.id,label:option.label,image_url:option.image_url,votes:option.votes});grouped.set(option.poll_id,list);}
+  return rows.map(p=>({...p,options:grouped.get(p.id)||[]}));
 }
-const poll=env=>env.DB.prepare('select option,votes from poll order by rowid').all().then(r=>r.results);
+async function activePoll(env) {
+  const t=now();
+  const p=await env.DB.prepare("SELECT * FROM polls WHERE starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived') ORDER BY starts_at DESC,id DESC LIMIT 1").bind(t,t).first();
+  if(!p) return null;
+  return {id:p.id,title:p.title,category:p.category,starts_at:p.starts_at,ends_at:p.ends_at,status:t<p.starts_at?'scheduled':(t>=p.ends_at?'closed':'active'),options:await pollOptions(env,p.id)};
+}
+async function publicPollHistory(env) {
+  const rows=(await env.DB.prepare("SELECT * FROM polls WHERE ends_at<=? OR status IN ('closed','archived') ORDER BY starts_at DESC,id DESC LIMIT 30").bind(now()).all()).results;
+  const enriched=await pollsWithOptions(env,rows);
+  return enriched.map(p=>({...p,status:p.status==='archived'?'archived':'closed'}));
+}
+function validImageUrl(value){const s=String(value||'').trim();if(!s)return false;try{const u=new URL(s);return u.protocol==='https:'&&s.length<=2048}catch{return false}}
+function validPollData(d){
+  const title=String(d.title||'').trim().slice(0,120),category=String(d.category||'').trim().slice(0,80);
+  const starts=Number(d.starts_at),ends=Number(d.ends_at),options=Array.isArray(d.options)?d.options:[];
+  if(!title||!category||!Number.isInteger(starts)||!Number.isInteger(ends)||starts<1||ends<=starts||options.length<2||options.length>12)return null;
+  const clean=options.map(o=>({label:String(o.label||'').trim().slice(0,120),image_url:String(o.image_url||'').trim()}));
+  if(clean.some(o=>!o.label||!validImageUrl(o.image_url))||new Set(clean.map(o=>o.label.toLowerCase())).size!==clean.length)return null;
+  return {title,category,starts,ends,options:clean};
+}
+// Content revision counter. Studio bumps it on every article edit/delete and comment delete so the
+// 15-minute site build (which skips work when this fingerprint is unchanged) notices those changes.
+const bumpRev=async env=>{try{await env.DB.prepare('UPDATE site_rev SET n=n+1 WHERE id=1').run()}catch(e){console.error('site_rev bump failed (run the public D1 migration):',e&&e.message)}};
+async function fingerprint(env){
+  const base="(select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll_options)||'.'||(select count(*) from comments)";
+  const active="coalesce((select id from polls where starts_at<=? and ends_at>? and status NOT IN ('draft','closed','archived') order by starts_at desc,id desc limit 1),0)";
+  const t=now();
+  try{return(await env.DB.prepare("select "+base+"||'.'||coalesce((select n from site_rev where id=1),0)||'.'||"+active+" fp").bind(t,t).first()).fp}
+  catch(e){return(await env.DB.prepare("select "+base+"||'.'||"+active+" fp").bind(t,t).first()).fp} // site_rev missing: migration not applied yet
+}
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
+const enc=new TextEncoder();
+const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?enc.encode(value):value))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hmacHex=async(secret,value)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('')};
+async function limitedText(req,max){
+  const length=Number(req.headers.get('content-length')||0);if(length>max)return null;
+  if(!req.body)return '';
+  const reader=req.body.getReader(),chunks=[];let total=0;
+  while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();return null}chunks.push(value)}
+  const joined=new Uint8Array(total);let offset=0;for(const chunk of chunks){joined.set(chunk,offset);offset+=chunk.byteLength}
+  return new TextDecoder().decode(joined);
+}
+async function verifyStudio(req,env,raw,path){
+  if(!env.STUDIO_BRIDGE_SECRET)return false;
+  const ts=Number(req.headers.get('X-Studio-Timestamp')||0),nonce=req.headers.get('X-Studio-Nonce')||'',sig=req.headers.get('X-Studio-Signature')||'';
+  if(!Number.isInteger(ts)||Math.abs(now()-ts)>300||!/^[A-Za-z0-9_-]{20,24}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(sig))return false;
+  const key=await crypto.subtle.importKey('raw',enc.encode(env.STUDIO_BRIDGE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const bodyHash=await digest(raw),message=`${ts}.${nonce}.POST.${path}.${bodyHash}`;
+  const expected=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(message)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(!await same(sig,expected))return false;
+  const nonceHash=await digest(nonce);
+  try{await env.DB.prepare('INSERT INTO studio_nonces(nonce_hash,created_at) VALUES(?,?)').bind(nonceHash,now()).run()}catch{return false}
+  if(Math.random()<0.02)await env.DB.prepare('DELETE FROM studio_nonces WHERE created_at<?').bind(now()-600).run();
+  return true;
+}
+async function studioBridge(req,env){
+  if(await hit(env,req,'studio_bridge',60,60))return new Response(JSON.stringify({error:'rate limited'}),{status:429});
+  const raw=await limitedText(req,LIM.article*4+4096);if(raw===null)return new Response(JSON.stringify({error:'payload too large'}),{status:413});
+  if(!await verifyStudio(req,env,raw,'/api/studio/bridge'))return new Response(JSON.stringify({error:'unauthorized'}),{status:401});
+  let d;try{d=JSON.parse(raw)}catch{return new Response(JSON.stringify({error:'invalid json'}),{status:400})}
+  const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+  try{
+    if(d.action==='overview'){
+      const [a,c]=await Promise.all([env.DB.prepare('SELECT count(*) n FROM articles').first(),env.DB.prepare('SELECT count(*) n FROM comments').first()]);
+      return out({articles:a.n,comments:c.n});
+    }
+    if(d.action==='list_articles')return out({articles:(await env.DB.prepare('SELECT id,kind,title,anime_id,created,substr(body,1,160) excerpt,(SELECT count(*) FROM comments WHERE article_id=articles.id) comments FROM articles ORDER BY id DESC LIMIT 300').all()).results});
+    if(d.action==='get_article'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);const article=await env.DB.prepare('SELECT id,kind,title,body,anime_id,created FROM articles WHERE id=?').bind(id).first();return article?out(article):out({error:'not found'},404);}
+    if(d.action==='list_comments')return out({comments:(await env.DB.prepare('SELECT c.id,c.article_id,c.name,c.text,c.created,a.title article_title FROM comments c LEFT JOIN articles a ON a.id=c.article_id ORDER BY c.id DESC LIMIT 500').all()).results});
+    if(d.action==='list_poll')return out(await activePoll(env));
+    if(d.action==='list_polls'){const rows=(await env.DB.prepare('SELECT * FROM polls ORDER BY starts_at DESC,id DESC LIMIT 100').all()).results;const enriched=await pollsWithOptions(env,rows);return out(enriched.map(p=>({...p,status:p.status==='archived'?'archived':p.status==='closed'?'closed':now()<p.starts_at?'scheduled':now()>=p.ends_at?'closed':'active'})));}
+    if(d.action==='poll_history')return out(await publicPollHistory(env));
+    if(d.action==='create_poll'||d.action==='update_poll'){
+      const v=validPollData(d);if(!v)return out({error:'Provide a title, category, valid dates, 2–12 nominees and an HTTPS image URL for every nominee.'},400);
+      if(v.ends<=now())return out({error:'The poll end date must be in the future.'},400);
+      const overlap=await env.DB.prepare("SELECT id FROM polls WHERE status NOT IN ('draft','archived','closed') AND starts_at<? AND ends_at>? AND id!=? LIMIT 1").bind(v.ends,v.starts,Number(d.id)||0).first();
+      if(overlap)return out({error:'This schedule overlaps another poll. Choose a different date range.'},409);
+      if(d.action==='create_poll'){const r=await env.DB.prepare('INSERT INTO polls(title,category,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').bind(v.title,v.category,v.starts,v.ends,v.starts>now()?'scheduled':'active',now(),now()).run();const id=r.meta.last_row_id;await env.DB.batch(v.options.map(o=>env.DB.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0)').bind(id,o.label,o.image_url)));return out({ok:true,id},201);}
+      const id=Number(d.id);const existing=await env.DB.prepare('SELECT id,status,starts_at FROM polls WHERE id=?').bind(id).first();if(!existing)return out({error:'Poll not found.'},404);if(existing.starts_at<=now()||['active','closed','archived'].includes(existing.status))return out({error:'This poll has already started or ended, so its nominees cannot be replaced (that would erase its votes). Close it and create a new poll.'},409);
+      await env.DB.prepare('UPDATE polls SET title=?,category=?,starts_at=?,ends_at=?,status=?,updated_at=? WHERE id=?').bind(v.title,v.category,v.starts,v.ends,v.starts>now()?'scheduled':'active',now(),id).run();await env.DB.prepare('DELETE FROM poll_options WHERE poll_id=?').bind(id).run();await env.DB.batch(v.options.map(o=>env.DB.prepare('INSERT INTO poll_options(poll_id,label,image_url,votes) VALUES(?,?,?,0)').bind(id,o.label,o.image_url)));return out({ok:true,id});
+    }
+    if(d.action==='archive_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='archived',updated_at=? WHERE id=?").bind(now(),id).run();return out({ok:true});}
+    if(d.action==='close_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='closed',ends_at=MIN(ends_at,?),updated_at=? WHERE id=?").bind(now(),now(),id).run();return out({ok:true});}
+    if(d.action==='analytics'){
+      const [hits,articles,comments,votes,views24,views7,views30,networks30,topPages,topReferrers]=await Promise.all([
+        env.DB.prepare('SELECT count(*) n FROM hits WHERE t>?').bind(now()-3600).first(),
+        env.DB.prepare('SELECT count(*) n FROM articles').first(),
+        env.DB.prepare('SELECT count(*) n FROM comments').first(),
+        env.DB.prepare('SELECT coalesce(sum(votes),0) n FROM poll_options').first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-86400).first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-7*86400).first(),
+        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
+        env.DB.prepare('SELECT count(DISTINCT visitor_hash) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
+        env.DB.prepare('SELECT route,content_id,count(*) views FROM page_views WHERE created_at>? GROUP BY route,content_id ORDER BY views DESC LIMIT 10').bind(now()-7*86400).all(),
+        env.DB.prepare("SELECT referrer_host,count(*) views FROM page_views WHERE created_at>? AND referrer_host!='' GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all()
+      ]);
+      return out({tracked_events_1h:hits.n,articles:articles.n,comments:comments.n,votes:votes.n,
+        page_views_24h:views24.n,page_views_7d:views7.n,page_views_30d:views30.n,
+        distinct_network_hashes_30d:networks30.n,top_pages:topPages.results,top_referrers:topReferrers.results});
+    }
+    if(d.action==='upsert_article'){
+      const title=String(d.title||'').trim().slice(0,200),bodyText=String(d.body||'').trim(),kind=String(d.kind||'News').trim().slice(0,30)||'News',aid=intOrNull(d.anime_id);
+      if(!title||!bodyText||bodyText.length>LIM.article||aid!==aid)return out({error:'invalid article fields'},400);
+      const draftId=String(d.draft_id||'');
+      if(draftId&&!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(draftId))return out({error:'invalid draft_id'},400);
+      const requestedId=d.id==null||d.id===''?null:Number(d.id);
+      if(requestedId!==null&&(!Number.isInteger(requestedId)||requestedId<1))return out({error:'invalid article id'},400);
+      if(draftId){
+        const linked=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+        if(linked){
+          if(requestedId&&Number(linked.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
+          await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=? WHERE id=?').bind(kind,title,bodyText,aid,linked.id).run();
+          await bumpRev(env);return out({id:Number(linked.id)});
+        }
+      }
+      if(requestedId){
+        const exists=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(requestedId).first();
+        if(exists){
+          if(draftId&&exists.studio_draft_id&&exists.studio_draft_id!==draftId)return out({error:'article is already linked to another Studio draft'},409);
+          try{
+            await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
+          }catch(error){
+            // Only handle the unique draft-key race. Do not mask unrelated D1
+            // failures as a successful retry merely because a mapping exists.
+            const message=String(error?.message||error);
+            if(!/UNIQUE constraint failed:\s*articles\.studio_draft_id/i.test(message))throw error;
+            if(draftId){
+              const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+              if(raced){
+                if(Number(raced.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
+                return out({id:requestedId});
+              }
+            }
+            throw error;
+          }
+          await bumpRev(env);return out({id:requestedId});
+        }
+      }
+      if(draftId){
+        const saved=await env.DB.prepare(`INSERT INTO articles(kind,title,body,anime_id,studio_draft_id) VALUES(?,?,?,?,?)
+          ON CONFLICT(studio_draft_id) DO UPDATE SET kind=excluded.kind,title=excluded.title,body=excluded.body,anime_id=excluded.anime_id
+          RETURNING id`).bind(kind,title,bodyText,aid,draftId).first();
+        await bumpRev(env);return out({id:Number(saved.id)},201);
+      }
+      const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,anime_id) VALUES(?,?,?,?)').bind(kind,title,bodyText,aid).run();await bumpRev(env);return out({id:r.meta.last_row_id},201);
+    }
+    if(d.action==='delete_article'){
+      const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);
+      await env.DB.batch([env.DB.prepare('DELETE FROM comments WHERE article_id=?').bind(id),env.DB.prepare('DELETE FROM articles WHERE id=?').bind(id)]);await bumpRev(env);return out({ok:1});
+    }
+    if(d.action==='delete_comment'){
+      const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);
+      await env.DB.prepare('DELETE FROM comments WHERE id=?').bind(id).run();await bumpRev(env);return out({ok:1});
+    }
+    if(d.action==='list_communities')return out((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,sort_order,is_featured,is_active,created_at,updated_at FROM community_integrations ORDER BY sort_order,id').all()).results);
+    if(d.action==='save_community'){
+      const id=Number(d.id)||0,platform=String(d.platform||'').toLowerCase(),title=String(d.title||'').trim().slice(0,100),description=String(d.description||'').trim().slice(0,500),join=String(d.join_url||'').trim(),embed=String(d.embed_url||'').trim(),section=String(d.section||'community').slice(0,40),sort=Math.max(0,Math.min(9999,Number(d.sort_order)||100));
+      const allowed=['discord','telegram','reddit','youtube','other'];const validUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'}catch{return false}};
+      if(!allowed.includes(platform)||!title||!validUrl(join)||(embed&&!validUrl(embed)))return out({error:'Use a supported platform, title and valid HTTPS join/embed URLs.'},400);
+      if(embed){const host=new URL(embed).hostname.toLowerCase();const ok=({discord:['discord.com','discord.gg'],telegram:['t.me','telegram.me'],reddit:['reddit.com','www.reddit.com','embed.reddit.com'],youtube:['youtube.com','www.youtube.com','youtu.be','www.youtube-nocookie.com']})[platform]||[];if(!ok.includes(host))return out({error:'The embed URL host does not match the selected platform.'},400)}
+      const active=d.is_active===false?0:1,featured=d.is_featured?1:0;
+      if(id){await env.DB.prepare('UPDATE community_integrations SET platform=?,title=?,description=?,join_url=?,embed_url=?,section=?,sort_order=?,is_featured=?,is_active=?,updated_at=? WHERE id=?').bind(platform,title,description,join,embed||null,section,sort,featured,active,now(),id).run();return out({ok:true,id});}
+      const r=await env.DB.prepare('INSERT INTO community_integrations(platform,title,description,join_url,embed_url,section,sort_order,is_featured,is_active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(platform,title,description,join,embed||null,section,sort,featured,active,now(),now()).run();return out({ok:true,id:r.meta.last_row_id},201);
+    }
+    if(d.action==='delete_community'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare('DELETE FROM community_integrations WHERE id=?').bind(id).run();return out({ok:true});}
+    return out({error:'unknown action'},400);
+  }catch(e){console.error('studio bridge:',e&&e.message);return out({error:'bridge operation failed'},500)}
+}
 export default{async fetch(req,env,ctx){
   const u=new URL(req.url),p=u.pathname,M=req.method,h=cors(req,env);let m;
   const R=(d,s,cc)=>new Response(JSON.stringify(d),{status:s||200,headers:{'Content-Type':'application/json','Cache-Control':cc||'no-store',...h}});
   if(M==='OPTIONS')return new Response(null,{status:204,headers:h});
   try{
+    if(p==='/api/studio/bridge'&&M==='POST')return await studioBridge(req,env);
+    if(p==='/api/analytics/pageview'&&M==='POST'){
+      const d=await body(req,512);if(d===null)return R({detail:'too big'},413);
+      const allowed=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);
+      const route=String(d.route||'').trim().toLowerCase();
+      const contentId=d.content_id==null?null:Number(d.content_id);
+      const referrer=String(d.referrer_host||'').trim().toLowerCase();
+      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
+      if(!allowed.has(route))return R({detail:'invalid route'},400);
+      if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
+      if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
+      if(contentId!==null&&!['article','anime'].includes(route))return R({detail:'content id not allowed for this route'},400);
+      if(!validHost)return R({detail:'invalid referrer host'},400);
+      const analyticsSecret=String(env.ANALYTICS_HASH_SECRET||'');
+      if(enc.encode(analyticsSecret).byteLength<32)return R({detail:'analytics unavailable'},503);
+      if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
+      const ip=req.headers.get('CF-Connecting-IP')||'?';
+      const month=new Date().toISOString().slice(0,7);
+      const visitorHash=await hmacHex(analyticsSecret,ip+'|'+month+'|marimoblog-pageview');
+      await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
+      if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
+      return R({ok:true},202);
+    }
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
       let q;try{q=JSON.parse(b)}catch(e){return R({detail:'bad request'},400)}
@@ -47,42 +255,46 @@ export default{async fetch(req,env,ctx){
       return new Response(t,{status:r.status,headers:{'Content-Type':'application/json',...h}});
     }
     if(p==='/api/export'&&M==='GET'){ // read by the 15-minute GitHub job; ?fp= lets it skip all the heavy reads when nothing changed
-      const f=await env.DB.prepare("select (select coalesce(max(id),0) from comments)||'.'||(select coalesce(max(id),0) from articles)||'.'||(select count(*) from articles)||'.'||(select coalesce(sum(votes),0) from poll) fp").first();
+      const f={fp:await fingerprint(env)};
       if(u.searchParams.get('fp')===f.fp)return R({unchanged:true,fp:f.fp});
       const last='where article_id in (select id from articles order by id desc limit 60)';
       const A=(await env.DB.prepare('select id,kind,title,body,anime_id,created from articles order by id desc limit 60').all()).results;
       const N={};(await env.DB.prepare('select article_id,count(*) n from comments '+last+' group by article_id').all()).results.forEach(r=>N[r.article_id]=r.n);
-      const C={};(await env.DB.prepare('select article_id,name,text,created from comments '+last+' order by id desc limit 1500').all()).results.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];if(l.length<30)l.push({name:r.name,text:r.text,created:r.created})});
       let size=0;const out=[];for(const a of A){size+=(a.body||'').length;if(out.length&&size>600000)break;out.push({...a,comments:N[a.id]||0})} // keeps the response (and Worker CPU) bounded; older ones fall back to live reads
-      return R({fp:f.fp,articles:out,comments:C,poll:await poll(env)});
+      const C={};if(out.length){const ids=out.map(a=>a.id),slots=ids.map(()=>'?').join(',');const rows=(await env.DB.prepare('select id,article_id,name,text,created from (select id,article_id,name,text,created,row_number() over(partition by article_id order by id desc) rn from comments where article_id in ('+slots+')) where rn<=30 order by id desc').bind(...ids).all()).results;rows.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];l.push({id:r.id,name:r.name,text:r.text,created:r.created})})}
+      return R({fp:f.fp,articles:out,comments:C,poll:await activePoll(env)});
     }
-    if(p==='/api/poll'&&M==='GET')return R(await poll(env));
+    if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
+    if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
+    if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));
     if(p==='/api/poll/vote'&&M==='POST'){
       const d=await body(req,LIM.vote);if(d===null)return R({detail:'too big'},413);
+      const pollId=intOrNull(d.poll_id),optionId=intOrNull(d.option_id);
+      if(!Number.isInteger(pollId)||!Number.isInteger(optionId))return R({detail:'poll_id and option_id must be positive whole numbers'},400);
+      const t=now(),active=await env.DB.prepare("SELECT id FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived')").bind(pollId,t,t).first();
+      if(!active)return R({detail:'poll is not active'},409);
+      const option=await env.DB.prepare('SELECT id FROM poll_options WHERE id=? AND poll_id=?').bind(optionId,pollId).first();
+      if(!option)return R({detail:'unknown option'},404);
       if(await hit(env,req,'vote',3,60))return R({detail:'slow down'},429);
-      const r=await env.DB.prepare('update poll set votes=votes+1 where option=?').bind(String(d.option||'').slice(0,100)).run();
-      if(!r.meta.changes)return R({detail:'unknown option'},404);
-      return R(await poll(env));
+      const voteAt=now();
+      const r=await env.DB.prepare("UPDATE poll_options SET votes=votes+1 WHERE id=? AND poll_id=? AND EXISTS(SELECT 1 FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived'))").bind(optionId,pollId,pollId,voteAt,voteAt).run();
+      if(!r.meta.changes){
+        const recheckAt=now(),stillActive=await env.DB.prepare("SELECT id FROM polls WHERE id=? AND starts_at<=? AND ends_at>? AND status NOT IN ('draft','closed','archived')").bind(pollId,recheckAt,recheckAt).first();
+        return stillActive?R({detail:'unknown option'},404):R({detail:'poll is not active'},409);
+      }
+      return R(await activePoll(env));
     }
     if(p==='/api/articles'){
       if(M==='GET')return R((await env.DB.prepare('select id,kind,title,anime_id,created,substr(body,1,160) excerpt,(select count(*) from comments where article_id=articles.id) comments from articles order by id desc limit 200').all()).results);
       if(M==='POST'){
-        const a=await adminCheck(req,env);if(a)return R({detail:a===429?'slow down':'wrong or missing admin key'},a);
-        const d=await body(req,LIM.article);if(d===null)return R({detail:'too big'},413);
-        const t=String(d.title||'').trim().slice(0,200),b=String(d.body||'').trim(),aid=intOrNull(d.anime_id);
-        if(!t||!b)return R({detail:'title and body needed'},400);
-        if(aid!==aid)return R({detail:'anime_id must be a positive whole number'},400);
-        const r=await env.DB.prepare('insert into articles(kind,title,body,anime_id) values(?,?,?,?)').bind(String(d.kind||'News').trim().slice(0,30)||'News',t,b,aid).run();
-        return R({id:r.meta.last_row_id});
+        return R({detail:'publishing is available only through the private Studio'},403);
       }
     }
     if(m=p.match(/^\/api\/articles\/(\d+)$/)){
       const id=+m[1];
-      if(M==='GET'){const r=await env.DB.prepare('select * from articles where id=?').bind(id).first();return r?R(r):R({detail:'not found'},404)}
+      if(M==='GET'){const r=await env.DB.prepare('select id,kind,title,body,anime_id,created,(select count(*) from comments where article_id=articles.id) comments from articles where id=?').bind(id).first();return r?R(r):R({detail:'not found'},404)}
       if(M==='DELETE'){
-        const a=await adminCheck(req,env);if(a)return R({detail:a===429?'slow down':'wrong or missing admin key'},a);
-        await env.DB.batch([env.DB.prepare('delete from comments where article_id=?').bind(id),env.DB.prepare('delete from articles where id=?').bind(id)]);
-        return R({ok:1});
+        return R({detail:'article management is available only through the private Studio'},403);
       }
     }
     if(m=p.match(/^\/api\/articles\/(\d+)\/comments$/)){
@@ -96,6 +308,8 @@ export default{async fetch(req,env,ctx){
         const d=await body(req,LIM.comment);if(d===null)return R({detail:'too big'},413);
         const name=String(d.name||'').trim().slice(0,40),text=String(d.text||'').trim().slice(0,1000);
         if(!name||!text)return R({detail:'name and text needed'},400);
+        const article=await env.DB.prepare('SELECT id FROM articles WHERE id=?').bind(id).first();
+        if(!article)return R({detail:'not found'},404);
         if(await hit(env,req,'comment',5,60))return R({detail:'slow down'},429);
         const r=await env.DB.prepare('insert into comments(article_id,name,text) select ?1,?2,?3 where exists(select 1 from articles where id=?1)').bind(id,name,text).run();
         return r.meta.changes?R({ok:1}):R({detail:'not found'},404);

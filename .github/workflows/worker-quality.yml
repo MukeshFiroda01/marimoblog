@@ -1,0 +1,60 @@
+name: Worker quality
+on:
+  pull_request:
+    paths:
+      - 'worker/**'
+      - 'tests/worker.test.mjs'
+      - 'tests/site-admin.test.mjs'
+      - 'tests/site-comments.test.mjs'
+      - 'tests/site-account-auth.test.mjs'
+      - 'tests/site-analytics.test.mjs'
+      - 'tests/staging-load-test.test.mjs'
+      - 'scripts/staging-load-test.mjs'
+      - 'site/index.html'
+      - 'site/config.js'
+      - 'site/auth-callback.html'
+      - 'site/nx-shim.js'
+      - 'site/admin.html'
+      - '.github/workflows/worker-quality.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'tests/worker.test.mjs'
+      - 'tests/site-admin.test.mjs'
+      - 'tests/site-comments.test.mjs'
+      - 'tests/site-account-auth.test.mjs'
+      - 'tests/site-analytics.test.mjs'
+      - 'tests/staging-load-test.test.mjs'
+      - 'scripts/staging-load-test.mjs'
+      - 'site/index.html'
+      - 'site/config.js'
+      - 'site/auth-callback.html'
+      - 'site/nx-shim.js'
+      - 'site/admin.html'
+      - '.github/workflows/worker-quality.yml'
+  workflow_dispatch:
+    inputs:
+      run_staging_load_test:
+        description: 'Run the guarded 1,000-visitor read-only staging test (about 15 minutes)'
+        required: true
+        type: boolean
+        default: false
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Worker syntax check
+        run: node --check worker/worker.js
+      - name: Worker regression, bridge and admin-page tests
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/staging-load-test.test.mjs
+      - name: Verify load-test default is a no-network dry run
+        run: node scripts/staging-load-test.mjs
+      - name: Optional read-only staging load test
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_staging_load_test }}
+        run: node scripts/staging-load-test.mjs --run-staging
