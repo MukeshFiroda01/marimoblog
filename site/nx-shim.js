@@ -12,7 +12,7 @@ const ART='query($i:[Int]){Page(perPage:40){media(id_in:$i,type:ANIME){id banner
 const h=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)};
 const lsget=(k,ttl)=>{try{const c=JSON.parse(LS.getItem(k)||'null');if(c&&Date.now()-c.t<ttl*1000)return c.d}catch(e){}return null};
 const lsold=k=>{try{const c=JSON.parse(LS.getItem(k)||'null');return c?c.d:null}catch(e){return null}};
-const lsset=(k,d)=>{const v=JSON.stringify({t:Date.now(),d});try{LS.setItem(k,v)}catch(e){try{Object.keys(LS).filter(x=>x.startsWith('nx:')).forEach(x=>LS.removeItem(x));LS.setItem(k,v)}catch(e2){}}};
+const lsset=(k,d)=>{const v=JSON.stringify({t:Date.now(),d});try{LS.setItem(k,v)}catch(e){try{Object.keys(LS).filter(x=>x.startsWith('nx:')&&!x.startsWith('nx:mine')&&!x.startsWith('nx:voted:')).forEach(x=>LS.removeItem(x));LS.setItem(k,v)}catch(e2){}}};
 const inflight={};
 async function post(url,q,v){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})})}
 function gql(q,v,ttl=600){
