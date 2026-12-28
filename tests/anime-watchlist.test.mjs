@@ -99,3 +99,66 @@ test('watchlist merge selects the newest record, including deletion markers, wit
   assert.equal(merged.length,1502);
   assert.equal(merged.find(x=>x.id===22).isDeleted,true);
 });
+
+test('two-device sync uses the correct API route and never mixes two signed-in accounts',async()=>{
+  const helperStart=appScript.indexOf("const WATCH_KEY='marimoblog.anime-watchlist.v1'");
+  const helperEnd=appScript.indexOf("function saveWatchEntry",helperStart);
+  const syncStart=appScript.indexOf("let watchSdkPromise",helperEnd);
+  const syncEnd=appScript.indexOf("function drawWatchlistItems",syncStart);
+  assert.ok(helperStart>=0&&helperEnd>helperStart&&syncStart>helperEnd&&syncEnd>syncStart);
+  const local=new Map([['marimoblog.anime-watchlist.v1',JSON.stringify([
+    {id:901,title:'Guest-only anime',status:'Watching',rating:0,note:'guest',updatedAt:'2026-12-28T10:00:00.000Z'}
+  ])]]);
+  const cloud=new Map([
+    ['account-A',[{id:902,title:'Account A anime',status:'Completed',rating:9,note:'A private',updatedAt:'2026-12-28T11:00:00.000Z'}]],
+    ['account-B',[{id:903,title:'Account B anime',status:'Plan to watch',rating:0,note:'B private',updatedAt:'2026-12-28T12:00:00.000Z'}]]
+  ]);
+  const paths=[];
+  const elements=new Map([
+    ['#watchSync',{disabled:false}],
+    ['#watchSyncStatus',{textContent:''}],
+    ['#watchClearCloud',{hidden:true}],
+    ['#watchSearch',{value:''}],
+    ['#watchFilter',{value:''}],
+    ['#watchCount',{textContent:''}],
+    ['#watchItems',{innerHTML:'',querySelectorAll:()=>[]}]
+  ]);
+  const context={
+    URL,Map,Set,Number,Date,JSON,encodeURIComponent,Promise,Error,
+    localStorage:{getItem:key=>local.get(key)||null,setItem:(key,value)=>local.set(key,value),removeItem:key=>local.delete(key)},
+    window:{NX_API:'https://api.example.workers.dev',NX_AUTH_URL:'https://auth.example',NX_AUTH_KEY:'public-test-key',supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'token-'+globalThis.currentUser,user:{id:globalThis.currentUser}}},error:null})}})}},
+    document:{createElement:()=>({}),head:{append:()=>{}}},
+    $:selector=>elements.get(selector),
+    drawWatchlistItems:()=>{},
+    fetch:async(url,options={})=>{
+      const parsed=new URL(url);paths.push(parsed.pathname);
+      assert.equal(parsed.pathname,'/api/watchlist');
+      const user=String(options.headers?.Authorization||'').replace('Bearer token-','');
+      if(options.method==='GET')return {ok:true,json:async()=>cloud.get(user)||[]};
+      if(options.method==='POST'){
+        const items=JSON.parse(options.body).items,rows=cloud.get(user)||[];
+        for(const item of items){const old=rows.find(x=>x.id===item.id);if(!old||Date.parse(item.updatedAt)>=Date.parse(old.updatedAt)) {const next={...item};rows.splice(old?rows.indexOf(old):rows.length,old?1:0,next)}}
+        cloud.set(user,rows);return {ok:true,json:async()=>({ok:true,received:items.length})};
+      }
+      throw Error('Unexpected request '+options.method);
+    }
+  };
+  vm.runInNewContext(appScript.slice(helperStart,helperEnd)+appScript.slice(syncStart,syncEnd)+
+    '\\nglobalThis.runSync=syncWatchlist;',context);
+  context.currentUser='account-A';
+  await context.runSync();
+  assert.ok((cloud.get('account-A')||[]).some(x=>x.id===901),'first account should receive the guest list');
+  assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-A'),'first account local copy should be account-scoped');
+  context.currentUser='account-B';
+  await context.runSync();
+  assert.equal((cloud.get('account-B')||[]).some(x=>x.id===901),false,'guest/Account A data must not transfer to Account B');
+  assert.equal((cloud.get('account-B')||[]).some(x=>x.id===902),false,'Account A cloud data must not transfer to Account B');
+  assert.ok((cloud.get('account-B')||[]).some(x=>x.id===903),'Account B cloud data should remain intact');
+  assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-A'),'switching accounts must preserve Account A local data');
+  assert.ok(local.has('marimoblog.anime-watchlist.account.v1.account-B'),'Account B must get a separate local copy');
+  context.currentUser='account-A';
+  await context.runSync();
+  assert.equal((cloud.get('account-A')||[]).some(x=>x.id===903),false,'Account B data must not transfer back to Account A');
+  assert.ok(paths.length>=6);
+  assert.ok(paths.every(x=>x==='/api/watchlist'));
+});
