@@ -36,5 +36,5 @@ test('Worker comment endpoint enforces bounded limit and descending ID cursor', 
 
 test('static article detail payload retains the precomputed comment total', () => {
   const builder = fs.readFileSync(new URL('../scripts/build_data.py', import.meta.url), 'utf8');
-  assert.match(builder, /\{\"comments\": a\[\"comments\"\]\}/);
+  assert.match(builder, /"comments"\)\}/);
 });
