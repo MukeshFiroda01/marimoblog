@@ -1,0 +1,26 @@
+name: One-off staging load test
+on:
+  push:
+    branches:
+      - ops/staging-load-test-20261228
+    paths:
+      - '.github/workflows/staging-load-test-once.yml'
+jobs:
+  read-only-staging-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run bounded read-only staging load test
+        run: node scripts/staging-load-test.mjs --run-staging > staging-load-test-report.json
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-load-test-report
+          path: staging-load-test-report.json
+          if-no-files-found: warn
+          retention-days: 14
