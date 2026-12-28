@@ -51,6 +51,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'backend/main.py'
+      - 'tests/backend-cache.test.py'
       - 'worker/**'
       - 'tests/publication-readiness.test.py'
       - 'tests/render-publication.test.py'
