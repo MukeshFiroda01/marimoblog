@@ -45,3 +45,20 @@ test("blocked browser storage fails closed to production", () => {
   assert.equal(window.NX_API, PROD);
   assert.equal(window.NX_API_ENV, "production");
 });
+
+test("staging entry page redirects to site root with explicit staging opt-in", () => {
+  const html = fs.readFileSync(new URL("../site/staging.html", import.meta.url), "utf8");
+  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+  assert.ok(script, "staging redirect script exists");
+  let redirected = "";
+  const window = {
+    location: {
+      href: "https://example.github.io/marimoblog/staging.html",
+      replace(value) { redirected = value; },
+    },
+  };
+  vm.runInNewContext(script, { window, URL });
+  const destination = new URL(redirected);
+  assert.equal(destination.pathname, "/marimoblog/");
+  assert.equal(destination.searchParams.get("mb_env"), "staging");
+});
