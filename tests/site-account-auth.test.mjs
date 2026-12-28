@@ -166,3 +166,27 @@ test('passwordless sign-in uses the existing confirmation callback and does not 
   assert.ok(page.includes("client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:false}})"));
   assert.ok(page.includes('id="accountMagicLink"'));
 });
+
+
+test('signed-in profiles provide a searchable, persistent character avatar picker', () => {
+  assert.ok(page.includes('id="avatarSearch"'));
+  assert.ok(page.includes('Try Luffy, Loid Forger, Goku'));
+  assert.ok(page.includes('https://api.tenrai.org/v1/characters?q='));
+  assert.ok(page.includes('client.auth.updateUser({data:{...user.user_metadata,...values}})'));
+  assert.ok(page.includes('avatar_character_id'));
+  assert.ok(page.includes('avatar_character_url'));
+  assert.ok(page.includes("u.hostname.endsWith('.myanimelist.net')"));
+  assert.ok(page.includes('id="avatarRemove"'));
+});
+
+test('avatar image URLs are validated before profile rendering and character selection', () => {
+  assert.ok(page.includes("u.protocol==='https:'"));
+  assert.ok(page.includes("photo.referrerPolicy='no-referrer'"));
+  assert.ok(page.includes('Character artwork is linked from the MyAnimeList catalogue'));
+  assert.ok(page.includes('Rights remain with the respective owners'));
+});
+
+test('account profile edits preserve existing avatar metadata', () => {
+  assert.ok(page.includes('{...user.user_metadata,display_name}'));
+  assert.ok(page.includes('{...user.user_metadata,...values}'));
+});
