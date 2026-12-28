@@ -311,7 +311,7 @@ test('public monetization clicks are validated, rate-limited and aggregated with
 
 test('public recommendations page discloses commercial links and tracks clicks without personal identifiers',()=>{
   const page=fs.readFileSync(root+'site/offers.html','utf8');
-  const inline=[...page.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]).filter(Boolean);
+  const inline=[...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
   assert.ok(page.includes('Some links may be affiliate links or paid placements.'));
   assert.ok(page.includes("link.rel='sponsored noopener noreferrer'"));
   assert.ok(page.includes("route:'offers'"));
