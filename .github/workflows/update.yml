@@ -31,6 +31,8 @@ jobs:
             backend/nexus_news.db
             backend/.build-state.json
             site/data
+            site/articles
+            site/sitemap.xml
           key: nx-${{ github.run_id }}
           restore-keys: nx-
       - id: build
@@ -42,6 +44,8 @@ jobs:
             backend/nexus_news.db
             backend/.build-state.json
             site/data
+            site/articles
+            site/sitemap.xml
           key: nx-${{ github.run_id }}
       - uses: actions/configure-pages@v5
         if: github.event_name != 'schedule' || steps.build.outputs.changed == 'true'

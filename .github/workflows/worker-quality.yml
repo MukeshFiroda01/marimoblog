@@ -4,6 +4,7 @@ on:
     paths:
       - 'worker/**'
       - 'tests/worker.test.mjs'
+      - 'tests/query-performance.test.mjs'
       - 'tests/site-admin.test.mjs'
       - 'tests/site-comments.test.mjs'
       - 'tests/site-account-auth.test.mjs'
@@ -13,11 +14,23 @@ on:
       - 'tests/staging-load-test.test.mjs'
       - 'tests/article_export.test.py'
       - 'tests/article_file_state.test.py'
+      - 'tests/publication-readiness.test.py'
+      - 'tests/render-publication.test.py'
       - 'scripts/article_export.py'
       - 'scripts/article_file_state.py'
+      - 'scripts/render_publication.py'
       - 'scripts/staging-load-test.mjs'
       - 'scripts/build_data.py'
       - 'site/index.html'
+      - 'site/about.html'
+      - 'site/contact.html'
+      - 'site/disclosures.html'
+      - 'site/editorial-policy.html'
+      - 'site/legal.css'
+      - 'site/privacy.html'
+      - 'site/terms.html'
+      - 'site/robots.txt'
+      - 'site/sitemap.xml'
       - 'site/config.js'
       - 'site/auth-callback.html'
       - 'site/nx-shim.js'
@@ -27,7 +40,21 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'tests/publication-readiness.test.py'
+      - 'tests/render-publication.test.py'
+      - 'scripts/render_publication.py'
+      - 'scripts/build_data.py'
+      - 'site/about.html'
+      - 'site/contact.html'
+      - 'site/disclosures.html'
+      - 'site/editorial-policy.html'
+      - 'site/legal.css'
+      - 'site/privacy.html'
+      - 'site/terms.html'
+      - 'site/robots.txt'
+      - 'site/sitemap.xml'
       - 'tests/worker.test.mjs'
+      - 'tests/query-performance.test.mjs'
       - 'tests/site-admin.test.mjs'
       - 'tests/site-comments.test.mjs'
       - 'tests/site-account-auth.test.mjs'
@@ -59,11 +86,15 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-markdown.test.mjs tests/staging-load-test.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-markdown.test.mjs tests/query-performance.test.mjs tests/staging-load-test.test.mjs
       - name: Static article export cache-repair regression tests
         run: python3 tests/article_file_state.test.py
       - name: Static article export cleanup regression tests
         run: python3 tests/article_export.test.py
+      - name: Publication readiness and privacy checks
+        run: python3 tests/publication-readiness.test.py
+      - name: Static article pages and sitemap regression tests
+        run: python3 tests/render-publication.test.py
       - name: Verify load-test default is a no-network dry run
         run: node scripts/staging-load-test.mjs
       - name: Optional read-only staging load test

@@ -5,6 +5,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://s4.anilist.co">
 <title>marimoblog — Anime, analysed</title>
 <meta name="description" content="Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MarimoBlog">
+<meta property="og:title" content="MarimoBlog — Anime, analysed">
+<meta property="og:description" content="Anime news, seasonal releases, discoveries and thoughtful coverage of the world of anime.">
+<meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#14161a"><script>if(location.hash.slice(2))document.documentElement.classList.add('deep')</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"></noscript>
 <style>
 :root{--bg:#14161a;--alt:#1b1e23;--card:#1e2126;--fg:#f2efe9;--dim:#9aa2ac;--faint:#656d78;--accent:#6fa892;--soft:rgba(111,168,146,.14);--amber:#d1a25e;--line:rgba(242,239,233,.1);--r:10px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -178,7 +183,11 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 
 </div>
 <div id="view" hidden><div class="sk-page" role="status" aria-label="Loading"><div class="hero sk" style="height:96px"></div></div></div>
-<footer>marimoblog · independent anime editorial.<p class="meta" style="font-size:11px;margin-top:8px">Analytics notice: page views and referring-site hostnames are recorded. Visitor estimates use a monthly rotating HMAC of the request IP; raw IP addresses and full referrer URLs are not stored.</p></footer>
+<footer>marimoblog · independent anime editorial.
+<nav aria-label="Publication information" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px">
+<a href="about.html">About</a><a href="editorial-policy.html">Editorial policy</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="disclosures.html">Disclosures</a><a href="contact.html">Contact</a>
+</nav>
+<p class="meta" style="font-size:11px;margin-top:8px">Analytics notice: page views and referring-site hostnames are recorded. Visitor estimates use a monthly rotating HMAC of the request IP; raw IP addresses and full referrer URLs are not stored.</p></footer>
 </main>
 <script id="boot" type="application/json">null</script><script src="config.js"></script><script src="nx-shim.js"></script><script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -240,7 +249,7 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEac
 const lazyBg=()=>document.querySelectorAll('[data-bg]').forEach(e=>io?io.observe(e):bgset(e));
 const hideSec=(sel,on)=>{const e=$(sel);if(!e)return;const c=sel==='.pair'?e.parentElement:e,h=c.previousElementSibling;c.hidden=on;if(h&&h.tagName==='H2')h.hidden=on};
 const poster=(m,sub)=>`<a class="poster" href="#/anime/${m.id}"><i>${im(m.coverImage.large)}</i><b>${esc(t(m))}</b><span>${sub??star(m)}</span></a>`;
-const card=(a,n)=>`<a class="card" href="#/article/${a.id}">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
+const card=(a,n)=>`<a class="card" href="articles/${a.id}/">${a.anime_id?`<i class="ci" data-an="${a.anime_id}"></i>`:''}<span class="tag">${esc(a.kind)}</span><h3>${esc(a.title)}</h3><p class="meta">${[when(a.created),n!=null&&n+(n===1?' comment':' comments')].filter(Boolean).join(' · ')}</p></a>`;
 const talk=async m=>(await Promise.all(m.articles.map(a=>api('/articles/'+a.id+'/comments').then(c=>c.length,()=>0)))).reduce((a,b)=>a+b,0);
 const home=$('#home'),V=$('#view');let loaded=false;
 const DEFAULT_PAGE_TITLE='marimoblog — Anime, analysed';
@@ -254,7 +263,7 @@ function setPageMeta(title=DEFAULT_PAGE_TITLE,description=DEFAULT_PAGE_DESCRIPTI
 
 /* home */
 function discovery(m,n){
-  const rows=m.articles.length?m.articles.map(a=>`<a href="#/article/${a.id}">${esc(a.kind)}: ${esc(a.title)}</a>`):m.recs.slice(0,3).map(r=>`<a href="#/anime/${r.id}">Similar: ${esc(t(r))}</a>`);
+  const rows=m.articles.length?m.articles.map(a=>`<a href="articles/${a.id}/">${esc(a.kind)}: ${esc(a.title)}</a>`):m.recs.slice(0,3).map(r=>`<a href="#/anime/${r.id}">Similar: ${esc(t(r))}</a>`);
   $('.anime').innerHTML=`<i>${im(m.coverImage.large)}</i><div style="flex:1"><a href="#/anime/${m.id}"><b style="font-size:18px">${esc(t(m))}</b></a><div class="score">${m.averageScore?(m.averageScore/10).toFixed(1):'–'} <span class="meta">/ 10 · ${fmtN(m.popularity)} on lists</span></div><p class="meta">${m.articles.length} articles · ${n} discussions</p><ul>${rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`;
 }
 function pair(m){
@@ -288,7 +297,7 @@ async function loadHome(){
   if(ok(P)&&P.value&&P.value.options?.length){hideSec('.poll',false);poll(P.value)}else hideSec('.poll',true);
   const arts=ok(A)?A.value:[],h=$('.hero');h.removeAttribute('aria-busy');
   if(arts[0]){
-    h.href='#/article/'+arts[0].id;
+    h.href='articles/'+arts[0].id+'/';
     h.innerHTML=`<div><span class="tag">${esc(arts[0].kind)}</span></div><h1>${esc(arts[0].title)}</h1><p>${esc(deck(arts[0].excerpt))}</p>`;
     const top=arts.slice(0,4),box=$('.cards');box.innerHTML=top.map(a=>card(a,a.comments)).join('');
     top.forEach(async(a,i)=>{
@@ -323,7 +332,7 @@ async function pgArticles(){
     const A=await api('/articles'),N=await Promise.all(A.map(cnt));
     let k='All',q='',sort='newest';
     const kinds=['All',...new Set(A.map(a=>a.kind))];
-    V.innerHTML=(A[0]?hd([A[0].kind],A[0].title,deck(A[0].excerpt),'#/article/'+A[0].id):hd(['Articles'],'Articles','Nothing published yet.'))
+    V.innerHTML=(A[0]?hd([A[0].kind],A[0].title,deck(A[0].excerpt),'articles/'+A[0].id+'/'):hd(['Articles'],'Articles','Nothing published yet.'))
       +sec('Browse by type',0,'<div class="tabs" id="tb"></div>')
       +sec('Latest articles',0,'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><input id="articleSearch" type="search" aria-label="Search articles" placeholder="Search titles, summaries or categories" style="flex:1;min-width:220px;max-width:440px"><select id="articleSort" aria-label="Sort articles" style="max-width:190px"><option value="newest">Newest first</option><option value="discussed">Most discussed</option><option value="az">Title A–Z</option></select><span class="meta" id="articleResultCount" aria-live="polite"></span></div><div class="cards" id="al"></div><div id="alp"></div>')
       +sec('Most discussed',0,'<div class="cards" id="md"></div>')
