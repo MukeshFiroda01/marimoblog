@@ -65,6 +65,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1.02;letter-spacing:-3px;margin:15
 (async()=>{
  const api=String(window.NX_API||'').replace(/\/$/,'');
  const status=document.getElementById('measurement');
+ try{const referrerHost=document.referrer?new URL(document.referrer).hostname:'';if(api)fetch(api+'/api/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route:'partners',referrer_host:referrerHost})}).catch(()=>{})}catch{}
  try{
   if(!api)throw new Error('metrics endpoint unavailable');
   const response=await fetch(api+'/api/media-kit/metrics',{headers:{Accept:'application/json'}});
