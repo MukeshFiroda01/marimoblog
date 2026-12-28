@@ -146,7 +146,7 @@ async function studioBridge(req,env){
             // Only handle the unique draft-key race. Do not mask unrelated D1
             // failures as a successful retry merely because a mapping exists.
             const message=String(error?.message||error);
-            if(!/UNIQUE constraint failed:\\s*articles\\.studio_draft_id/i.test(message))throw error;
+            if(!/UNIQUE constraint failed:\s*articles\.studio_draft_id/i.test(message))throw error;
             if(draftId){
               const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
               if(raced){
