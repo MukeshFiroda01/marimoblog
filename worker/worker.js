@@ -506,10 +506,8 @@ export default{async fetch(req,env,ctx){
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
     if(p.startsWith('/api/readers/')&&p.endsWith('/reviews')&&M==='GET'){
-      const match=p.match(/^\\/api\\/readers\\/([^/]+)\\/reviews$/);
-      if(!match)return R({detail:'valid reader id required'},400);
-      const target=decodeURIComponent(match[1]),before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
-      if(!target||target.length>80||!Number.isSafeInteger(before)||before<0)return R({detail:'valid reader id and cursor required'},400);
+      const target=decodeURIComponent(p.slice('/api/readers/'.length,-'/reviews'.length)),before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      if(!target||target.length>80||target.includes('/')||!Number.isSafeInteger(before)||before<0)return R({detail:'valid reader id and cursor required'},400);
       const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
       if(viewer&&await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(viewer.id,target,target,viewer.id).first())return R({detail:'reader profile not found'},404);
       const rows=(await env.DB.prepare('SELECT media_type,media_id,title,cover,rating,review,spoiler,created_at,updated_at FROM reader_reviews WHERE user_id=? AND (?=0 OR updated_at<?) ORDER BY updated_at DESC,media_type,media_id LIMIT ?').bind(target,before,before,limit).all()).results;
