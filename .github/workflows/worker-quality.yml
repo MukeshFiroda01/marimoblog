@@ -5,6 +5,9 @@ on:
       - 'worker/**'
       - 'tests/worker.test.mjs'
       - 'tests/site-admin.test.mjs'
+      - 'tests/article_export.test.py'
+      - 'scripts/build_data.py'
+      - 'scripts/article_export.py'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
   push:
@@ -13,6 +16,9 @@ on:
       - 'worker/**'
       - 'tests/worker.test.mjs'
       - 'tests/site-admin.test.mjs'
+      - 'tests/article_export.test.py'
+      - 'scripts/build_data.py'
+      - 'scripts/article_export.py'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
 jobs:
@@ -27,3 +33,5 @@ jobs:
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
         run: node --test tests/worker.test.mjs tests/site-admin.test.mjs
+      - name: Static article export regression tests
+        run: python tests/article_export.test.py
