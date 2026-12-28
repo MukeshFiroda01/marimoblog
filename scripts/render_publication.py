@@ -10,7 +10,7 @@ import shutil
 
 STATIC_PAGES = (
     "about.html", "editorial-policy.html", "privacy.html",
-    "terms.html", "disclosures.html", "contact.html", "media/", "library/",
+    "terms.html", "disclosures.html", "contact.html", "partners.html", "media/", "library/",
 )
 
 
