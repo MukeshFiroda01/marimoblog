@@ -143,8 +143,18 @@ def _article_content(body, base_url=""):
                 parsed.append(None)
                 continue
             src = base_url.rstrip("/") + "/" + src
-        parsed_url = urlsplit(src)
-        if parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.username or parsed_url.password:
+        try:
+            parsed_url = urlsplit(src)
+            parsed_url.port  # urlsplit defers malformed-port validation until this property is read
+            safe_url = (
+                parsed_url.scheme == "https"
+                and bool(parsed_url.hostname)
+                and parsed_url.username is None
+                and parsed_url.password is None
+            )
+        except ValueError:
+            safe_url = False
+        if not safe_url:
             parsed.append(None)
             continue
         mode_match = re.match(r"^(cover|gallery):\s*", alt, re.I)
