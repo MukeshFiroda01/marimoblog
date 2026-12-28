@@ -19,6 +19,19 @@ CREATE INDEX IF NOT EXISTS page_views_route_created ON page_views(route,content_
 CREATE INDEX IF NOT EXISTS page_views_referrer_created ON page_views(referrer_host,created_at);
 insert or ignore into poll(option) values ('Monogatari: Off & Monster Season'),('Liberated from Paradise'),('Horror Collector');
 insert into articles(kind,title,body) select 'News','Welcome to marimoblog','Your first article. Delete it from /admin.html and publish your own.' where not exists(select 1 from articles);
+-- Compact external-content full-text index; article text remains stored only in articles.
+CREATE VIRTUAL TABLE IF NOT EXISTS articles_fts USING fts5(title,kind,body,content='articles',content_rowid='id',tokenize='unicode61',detail=none);
+CREATE TRIGGER IF NOT EXISTS articles_fts_ai AFTER INSERT ON articles BEGIN
+  INSERT INTO articles_fts(rowid,title,kind,body) VALUES(new.id,new.title,new.kind,new.body);
+END;
+CREATE TRIGGER IF NOT EXISTS articles_fts_ad AFTER DELETE ON articles BEGIN
+  INSERT INTO articles_fts(articles_fts,rowid,title,kind,body) VALUES('delete',old.id,old.title,old.kind,old.body);
+END;
+CREATE TRIGGER IF NOT EXISTS articles_fts_au AFTER UPDATE ON articles BEGIN
+  INSERT INTO articles_fts(articles_fts,rowid,title,kind,body) VALUES('delete',old.id,old.title,old.kind,old.body);
+  INSERT INTO articles_fts(rowid,title,kind,body) VALUES(new.id,new.title,new.kind,new.body);
+END;
+INSERT INTO articles_fts(articles_fts) VALUES('rebuild');
 
 CREATE UNIQUE INDEX IF NOT EXISTS articles_studio_draft_id ON articles(studio_draft_id);
 CREATE TABLE IF NOT EXISTS studio_bridge_nonces (nonce TEXT PRIMARY KEY, created_at INTEGER NOT NULL);

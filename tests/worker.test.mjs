@@ -91,6 +91,46 @@ test('community page combines poll, integrations, discussions and ranking in one
   assert.ok(x.ops.reads-reads<=7,'one endpoint should combine a bounded number of indexed D1 reads');
 });
 
+test('article full-text search indexes title, kind and body and paginates beyond the first result page',async()=>{
+  const x=make();
+  const insert=x.db.prepare('INSERT INTO articles(kind,title,body,created) VALUES(?,?,?,?)');
+  const one=Number(insert.run('News','The hidden village','A story about a ninja academy and hidden village',nowS()).lastInsertRowid);
+  const two=Number(insert.run('Review','Dragon journey','A dragon ball adventure across the galaxy',nowS()+1).lastInsertRowid);
+  const three=Number(insert.run('News','Another ninja story','A second hidden village report',nowS()+2).lastInsertRowid);
+  let [status,data]=await x.call('GET','/api/articles/search?q=hidden+village&limit=1');
+  assert.equal(status,200);assert.equal(data.items.length,1);assert.equal(data.items[0].id,three);
+  assert.equal(data.has_more,true);assert.equal(data.next_before,three);
+  [status,data]=await x.call('GET','/api/articles/search?q=hidden+village&limit=1&before='+data.next_before);
+  assert.equal(status,200);assert.equal(data.items.length,1);assert.equal(data.items[0].id,one);assert.equal(data.has_more,false);
+  [status,data]=await x.call('GET','/api/articles/search?q=dragon&kind=Review');
+  assert.equal(status,200);assert.deepEqual(data.items.map(x=>x.id),[two]);
+  [status,data]=await x.call('GET','/api/articles/search?q=ninja+academy');
+  assert.equal(status,200);assert.deepEqual(data.items.map(x=>x.id),[one]);
+  x.db.prepare('UPDATE articles SET title=?,body=? WHERE id=?').run('Phoenix expedition','An updated phoenix expedition',one);
+  [status,data]=await x.call('GET','/api/articles/search?q=hidden+village');
+  assert.equal(status,200);assert.equal(data.items.some(x=>x.id===one),false);
+  [status,data]=await x.call('GET','/api/articles/search?q=phoenix');
+  assert.equal(status,200);assert.equal(data.items.some(x=>x.id===one),true);
+  x.db.prepare('DELETE FROM articles WHERE id=?').run(one);
+  [status,data]=await x.call('GET','/api/articles/search?q=phoenix');
+  assert.equal(status,200);assert.equal(data.items.length,0);
+  [status,data]=await x.call('GET','/api/articles/search?q=OR+1%3D1');
+  assert.equal(status,200);assert.ok(Array.isArray(data.items));
+});
+
+test('article FTS migration is repeatable and indexes existing articles',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  db.exec("INSERT INTO articles(kind,title,body) VALUES('Guide','Existing article','Searchable migration content')");
+  const migration=fs.readFileSync(root+'worker/article-search-fts5-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  const rows=db.prepare("SELECT a.id FROM articles_fts JOIN articles a ON a.id=articles_fts.rowid WHERE articles_fts MATCH ?").all('"migration" AND "content"');
+  assert.equal(rows.length,1);
+  db.prepare("UPDATE articles SET title='Changed title',body='Changed indexed words' WHERE id=?").run(rows[0].id);
+  assert.equal(db.prepare("SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'migration'").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'changed'").get().n,1);
+});
+
 test('public reads work while direct public article writes remain disabled',async()=>{
   const x=make();let [s,rows]=await x.call('GET','/api/articles');
   assert.equal(s,200);assert.equal(rows.length,1);

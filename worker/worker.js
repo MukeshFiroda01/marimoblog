@@ -789,6 +789,18 @@ export default{async fetch(req,env,ctx){
       ]);
       return R({poll,poll_history:pollHistory,integrations:integrations.results,discussions:discussions.results,most_discussed:mostDiscussed.results},200,'public, max-age=15, s-maxage=30');
     }
+    if(p==='/api/articles/search'&&M==='GET'){
+      const raw=String(u.searchParams.get('q')||'').trim().slice(0,120);
+      const tokens=raw.normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[];
+      if(!tokens.length)return R({items:[],has_more:false,next_before:null});
+      const kind=String(u.searchParams.get('kind')||'').trim().slice(0,30);
+      const before=Number(u.searchParams.get('before')||0),requestedLimit=Number(u.searchParams.get('limit')||40),limit=Number.isSafeInteger(requestedLimit)?Math.min(50,Math.max(1,requestedLimit)):40;
+      if(!Number.isSafeInteger(before)||before<0)return R({detail:'valid article cursor required'},400);
+      const match=tokens.slice(0,8).map(term=>'\"'+term.replace(/\"/g,'\"\"')+'\"').join(' AND ');
+      const rows=(await env.DB.prepare('SELECT a.id,a.kind,a.title,a.anime_id,a.created,substr(a.body,1,160) excerpt,(SELECT count(*) FROM comments c WHERE c.article_id=a.id) comments FROM articles_fts JOIN articles a ON a.id=articles_fts.rowid WHERE articles_fts MATCH ? AND (?=\'\' OR a.kind=?) AND (?=0 OR a.id<?) ORDER BY a.id DESC LIMIT ?').bind(match,kind,kind,before,before,limit+1).all()).results;
+      const hasMore=rows.length>limit,items=rows.slice(0,limit);
+      return R({items,has_more:hasMore,next_before:hasMore?Number(items[items.length-1].id):null},200,'public, max-age=15, s-maxage=30');
+    }
     if(p==='/api/articles'){
       if(M==='GET')return R((await env.DB.prepare('select id,kind,title,anime_id,created,substr(body,1,160) excerpt,(select count(*) from comments where article_id=articles.id) comments from articles order by id desc limit 200').all()).results);
       if(M==='POST'){
