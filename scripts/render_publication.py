@@ -65,7 +65,8 @@ def _inline_markdown(value):
                 label, target = link.groups()
                 try:
                     parsed = urlsplit(target)
-                    safe = parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+                    parsed.port  # Force validation; urlsplit otherwise accepts non-numeric ports.
+                    safe = parsed.scheme == "https" and bool(parsed.hostname) and parsed.username is None and parsed.password is None
                 except ValueError:
                     safe = False
                 if safe:
