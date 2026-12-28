@@ -1043,11 +1043,12 @@ async function pgNews(id){
   }catch(e){oops('Could not find this item.')}
 }
 function pgListen(){
-  V.innerHTML=hd(['Watch & listen'],'Watch & listen','Videos and podcasts play right here. They stream from the original creators, and every item links back to its source.')+'<div class="tabs" id="lk" style="margin-top:18px"></div><div id="lw"></div>';
-  let k='video,podcast';const kinds=[['video,podcast','All'],['video','Videos'],['podcast','Podcasts']];
-  const go=()=>newsInto('#lw','type='+k,9);
+  V.innerHTML=hd(['Watch & listen'],'Watch & listen','Find videos and podcasts by title or topic. They play from the original creators, and every item links back to its source.')+'<div class="f bar" style="margin-top:14px"><input id="listenSearch" type="search" maxlength="120" placeholder="Search videos and podcasts" aria-label="Search videos and podcasts"></div><div class="tabs" id="lk" style="margin-top:18px"></div><div id="lw"></div>';
+  let k='video,podcast',timer;const kinds=[['video,podcast','All'],['video','Videos'],['podcast','Podcasts']];
+  const go=()=>{const q=$('#listenSearch').value.trim();newsInto('#lw','type='+k+'&q='+encodeURIComponent(q),9)};
   const draw=()=>{$('#lk').innerHTML=kinds.map(([v,l])=>`<a class="tag${v===k?' on':''}" data-k="${v}">${l}</a>`).join('');
-    $$('#lk a').forEach(e=>e.onclick=()=>{k=e.dataset.k;draw();go()})};
+    $('#lk a').forEach(e=>e.onclick=()=>{k=e.dataset.k;draw();go()})};
+  $('#listenSearch').oninput=()=>{clearTimeout(timer);timer=setTimeout(go,250)};
   draw();go()}
 /* prev/next pager: "Page N" bubble above the arrows, hidden when there is only one page */
 function pager(host,page,pages,go){
@@ -1058,12 +1059,13 @@ function pager(host,page,pages,go){
   a.disabled=page<=1;b.disabled=!(page<pages);a.onclick=()=>go(page-1);b.onclick=()=>go(page+1)}
 /* mode 0: say so when empty · 1: fall back to the latest news · 2: hide the section when empty · pg=0: no pager (home previews) */
 async function newsInto(sel,qs,per=9,mode=0,pg=1){
-  const box=$(sel);if(!box)return;let q=qs,note='';box.style.display='';const h0=box.previousElementSibling;if(h0&&h0.tagName==='H2')h0.style.display='';
+  const box=$(sel);if(!box)return;const request=(Number(box.dataset.request||0)+1);box.dataset.request=String(request);let q=qs,note='';box.style.display='';const h0=box.previousElementSibling;if(h0&&h0.tagName==='H2')h0.style.display='';
   const hide=()=>{box.style.display='none';const h=box.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'};
   if(!box.querySelector('.nl'))box.innerHTML='<div class="cards nl"></div>';
   const go=async(page,tap)=>{
     try{
       const d=await api('/news?'+q+'&per='+per+'&page='+page);
+      if(Number(box.dataset.request)!==request)return;
       if(!d.items.length&&page===1){
         if(mode===1&&q){q='';note='No headline matched these shows yet, so here is the latest anime news.';return go(1)}
         if(mode===2)return hide();
@@ -1075,15 +1077,17 @@ async function newsInto(sel,qs,per=9,mode=0,pg=1){
     }catch(e){if(mode===2)hide();else box.innerHTML='<p class="meta">News is not available right now.</p>'}};
   await go(1)}
 function pgNewsList(){
-  V.innerHTML=hd(['News'],'News from around the web','Anime news, blogs, podcasts and videos from the original sources. Every story links back to where it came from.')
+  V.innerHTML=hd(['News'],'News from around the web','Search anime news, blogs, podcasts and videos from the original sources. Every story links back to where it came from.')
+    +'<div class="f bar" style="margin-top:14px"><input id="newsSearch" type="search" maxlength="120" placeholder="Search headlines, topics or sources" aria-label="Search news, blogs and videos"></div>'
     +sec('Latest',0,'<div class="tabs" id="nk"></div><div id="nw"></div>')+sec('Sources and podcasts',0,'<div id="ns"></div>');
   newsPage();
 }
 function newsPage(){
-  let k='',s='';const kinds=[['','All'],['news','News'],['blog','Blogs'],['podcast','Podcasts'],['video','Videos']];
-  const go=()=>newsInto('#nw','type='+k+'&source='+s,12);
+  let k='',s='',timer;const kinds=[['','All'],['news','News'],['blog','Blogs'],['podcast','Podcasts'],['video','Videos']];
+  const go=()=>{const q=$('#newsSearch')?.value.trim()||'';newsInto('#nw','type='+k+'&source='+s+'&q='+encodeURIComponent(q),12)};
   const draw=()=>{$('#nk').innerHTML=kinds.map(([v,l])=>`<a class="tag${v===k?' on':''}" data-k="${v}">${l}</a>`).join('');
-    $$('#nk a').forEach(e=>e.onclick=()=>{k=e.dataset.k;s='';draw();go()})};
+    $('#nk a').forEach(e=>e.onclick=()=>{k=e.dataset.k;s='';draw();go()})};
+  $('#newsSearch').oninput=()=>{clearTimeout(timer);timer=setTimeout(go,250)};
   draw();go();
   api('/sources').then(L=>{const e=$('#ns');if(!e)return;
     e.innerHTML='<div class="card"><ul class="sch">'+L.map(x=>`<li><a data-s="${esc(x.key)}" style="cursor:pointer">${esc(x.name)}</a><span class="meta">${KIND[x.kind]||x.kind}${x.matched?` · matched “${esc(x.matched)}”`:''} · ${x.count} posts${safe(x.home)!=='#'?` · <a href="${esc(x.home)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">site ↗</a>`:''}</span></li>`).join('')+'</ul></div>';
