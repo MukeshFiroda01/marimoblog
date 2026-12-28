@@ -522,9 +522,24 @@ async function pgAccount(){
  }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
 }
 
+let lastTrackedPageView='';
+async function trackPageView(h,a){
+  const route=!h?'home':(['articles','news','season','trending','listen','social','community'].includes(h)?h:['article','anime'].includes(h)?h:null);
+  if(!route)return;
+  const key=location.hash||'#/';if(key===lastTrackedPageView)return;lastTrackedPageView=key;
+  const contentId=['article','anime'].includes(route)?Number(a):null;
+  if(contentId!==null&&(!Number.isSafeInteger(contentId)||contentId<1))return;
+  let referrerHost='';
+  try{const ref=new URL(document.referrer);if(ref.origin!==location.origin)referrerHost=ref.hostname.toLowerCase()}catch{}
+  try{
+    if(!await LIVE)return;
+    await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost})});
+  }catch{}
+}
 function route(){
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
+  trackPageView(h,a);
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
