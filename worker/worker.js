@@ -4,7 +4,7 @@ const LIM={comment:4096,article:60000,vote:1024,gql:20000};
 function cors(req,env){
   const list=String(env.ALLOWED_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean),o=req.headers.get('Origin');
   const allow=list.includes('*')?'*':(o&&list.includes(o)?o:list[0]||'*');
-  const h={'Access-Control-Allow-Origin':allow,'Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','X-Content-Type-Options':'nosniff'};
+  const h={'Access-Control-Allow-Origin':allow,'Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','X-Content-Type-Options':'nosniff'};
   if(allow!=='*')h.Vary='Origin';
   return h;
 }
@@ -77,6 +77,99 @@ async function fingerprint(env){
   try{return(await env.DB.prepare("select "+base+"||'.'||coalesce((select n from site_rev where id=1),0)||'.'||"+active+" fp").bind(t,t).first()).fp}
   catch(e){return(await env.DB.prepare("select "+base+"||'.'||"+active+" fp").bind(t,t).first()).fp} // site_rev missing: migration not applied yet
 }
+
+const QUIZ_AUTH_URL='https://lelnrcrupapkznrqbxqe.supabase.co';
+const QUIZ_AUTH_KEY='sb_publishable_ONtoewcNW9ljUExuyhMirg_Ii4BStwJ';
+async function quizAuthUser(req){
+  const header=req.headers.get('Authorization')||'',token=header.startsWith('Bearer ')?header.slice(7).trim():'';
+  if(!token||token.length>4096)return null;
+  try{
+    const response=await fetch(QUIZ_AUTH_URL+'/auth/v1/user',{headers:{apikey:QUIZ_AUTH_KEY,Authorization:'Bearer '+token,Accept:'application/json'},signal:AbortSignal.timeout(5000)});
+    if(!response.ok)return null;
+    const user=await response.json();
+    return user&&typeof user.id==='string'&&user.id.length<=80?user:null;
+  }catch{return null}
+}
+function istDayKey(timestamp=Date.now()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(timestamp));
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return v.year+'-'+v.month+'-'+v.day;
+}
+function shiftDay(day,offset){
+  const d=new Date(day+'T00:00:00+05:30');d.setUTCDate(d.getUTCDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+function shuffleQuiz(items){
+  const a=items.slice();
+  for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function quizAvatar(value){
+  try{const u=new URL(String(value||''));return u.protocol==='https:'&&u.hostname.endsWith('.myanimelist.net')?u.href.slice(0,2048):''}catch{return ''}
+}
+async function ensureQuizProfile(env,user){
+  const meta=user.user_metadata||{};
+  const name=String(meta.display_name||'Anime fan').trim().replace(/[<>]/g,'').slice(0,60)||'Anime fan';
+  const avatarName=String(meta.avatar_character_name||'').trim().slice(0,100);
+  const avatarUrl=quizAvatar(meta.avatar_character_url);
+  await env.DB.prepare(`INSERT INTO quiz_profiles(user_id,display_name,avatar_character_name,avatar_character_url,updated_at)
+    VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,
+    avatar_character_name=excluded.avatar_character_name,avatar_character_url=excluded.avatar_character_url,updated_at=excluded.updated_at`)
+    .bind(user.id,name,avatarName,avatarUrl,now()).run();
+}
+async function quizQuestionRows(env,ids,orders,includeAnswers=false,answers=[]){
+  if(!ids.length)return [];
+  const rows=(await env.DB.prepare('SELECT id,prompt,options_json,answer_index,explanation,category,difficulty FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?)) AND is_published=1').bind(JSON.stringify(ids)).all()).results;
+  const byId=new Map(rows.map(q=>[q.id,q]));
+  return ids.map((id,i)=>{
+    const q=byId.get(id);if(!q)return null;
+    const order=orders[i]||q.options_json.map((_,n)=>n),opts=JSON.parse(q.options_json);
+    const item={id:q.id,prompt:q.prompt,options:order.map(n=>opts[n]),category:q.category,difficulty:q.difficulty};
+    if(includeAnswers){item.answer_index=order.indexOf(q.answer_index);item.explanation=q.explanation;if(answers[i])item.choice_index=order.indexOf(answers[i].choice_index)}
+    return item;
+  }).filter(Boolean);
+}
+async function quizDailySession(env,user){
+  const day=istDayKey(),existing=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE user_id=? AND day_key=?').bind(user.id,day).first();
+  if(existing){
+    const ids=JSON.parse(existing.question_ids),orders=JSON.parse(existing.option_orders_json);
+    const answers=(await env.DB.prepare('SELECT question_id,choice_index,is_correct FROM quiz_answers WHERE session_id=? ORDER BY answered_at,question_id').bind(existing.session_id).all()).results;
+    const orderedAnswers=ids.map(id=>answers.find(a=>a.question_id===id)||null);
+    return {session_id:existing.session_id,day_key:day,completed:!!existing.completed_at,answered_count:existing.answered_count,correct_count:existing.correct_count,points:existing.points,questions:await quizQuestionRows(env,ids,orders,!!existing.completed_at,orderedAnswers)};
+  }
+  const recent=(await env.DB.prepare('SELECT question_ids FROM quiz_daily_sessions WHERE user_id=? AND day_key>=? ORDER BY day_key DESC LIMIT 14').bind(user.id,shiftDay(day,-13)).all()).results;
+  const used=new Set();for(const row of recent){try{JSON.parse(row.question_ids).forEach(id=>used.add(id))}catch{}}
+  const bank=(await env.DB.prepare('SELECT id,options_json FROM quiz_questions WHERE is_published=1 ORDER BY id DESC LIMIT 500').all()).results;
+  if(bank.length<5)throw new Error('QUIZ_BANK_NOT_READY');
+  const fresh=shuffleQuiz(bank.filter(q=>!used.has(q.id))),chosen=(fresh.length>=5?fresh:shuffleQuiz(bank)).slice(0,5);
+  const ids=chosen.map(q=>q.id),orders=chosen.map(q=>shuffleQuiz(JSON.parse(q.options_json).map((_,i)=>i)));
+  const sessionId=crypto.randomUUID();
+  await env.DB.prepare('INSERT INTO quiz_daily_sessions(session_id,user_id,day_key,question_ids,option_orders_json,started_at,answered_count,correct_count,points) VALUES(?,?,?,?,?,?,0,0,0)')
+    .bind(sessionId,user.id,day,JSON.stringify(ids),JSON.stringify(orders),now()).run();
+  return {session_id:sessionId,day_key:day,completed:false,answered_count:0,correct_count:0,points:0,questions:await quizQuestionRows(env,ids,orders)};
+}
+async function quizComplete(env,user,session,day,correctCount){
+  const points=correctCount*100+(correctCount===5?100:0)+50;
+  const profile=await env.DB.prepare('SELECT current_streak,longest_streak,last_played_day FROM quiz_profiles WHERE user_id=?').bind(user.id).first();
+  const streak=profile?.last_played_day===day?Number(profile.current_streak||1):(profile?.last_played_day===shiftDay(day,-1)?Number(profile.current_streak||0)+1:1);
+  const longest=Math.max(streak,Number(profile?.longest_streak||0));
+  await env.DB.prepare('UPDATE quiz_daily_sessions SET completed_at=?,points=? WHERE session_id=? AND completed_at IS NULL').bind(now(),points,session.session_id).run();
+  await env.DB.prepare('UPDATE quiz_profiles SET total_points=total_points+?,current_streak=?,longest_streak=?,last_played_day=?,updated_at=? WHERE user_id=?').bind(points,streak,longest,day,now(),user.id).run();
+  return {points,streak,longest_streak:longest};
+}
+async function quizLeaderboard(env,period){
+  const day=istDayKey();
+  if(period==='week'){
+    const since=shiftDay(day,-6);
+    return (await env.DB.prepare(`SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,p.current_streak,
+      SUM(s.points) points FROM quiz_profiles p JOIN quiz_daily_sessions s ON s.user_id=p.user_id
+      WHERE p.leaderboard_opt_in=1 AND s.completed_at IS NOT NULL AND s.day_key>=?
+      GROUP BY p.user_id ORDER BY points DESC,p.current_streak DESC,p.display_name COLLATE NOCASE LIMIT 25`).bind(since).all()).results;
+  }
+  return (await env.DB.prepare(`SELECT display_name,avatar_character_name,avatar_character_url,current_streak,total_points points
+    FROM quiz_profiles WHERE leaderboard_opt_in=1 ORDER BY total_points DESC,current_streak DESC,display_name COLLATE NOCASE LIMIT 25`).all()).results;
+}
+
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
 const enc=new TextEncoder();
 const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?enc.encode(value):value))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -263,6 +356,58 @@ export default{async fetch(req,env,ctx){
       let size=0;const out=[];for(const a of A){size+=(a.body||'').length;if(out.length&&size>600000)break;out.push({...a,comments:N[a.id]||0})} // keeps the response (and Worker CPU) bounded; older ones fall back to live reads
       const C={};if(out.length){const ids=out.map(a=>a.id),slots=ids.map(()=>'?').join(',');const rows=(await env.DB.prepare('select id,article_id,name,text,created from (select id,article_id,name,text,created,row_number() over(partition by article_id order by id desc) rn from comments where article_id in ('+slots+')) where rn<=30 order by id desc').bind(...ids).all()).results;rows.forEach(r=>{const l=C[r.article_id]=C[r.article_id]||[];l.push({id:r.id,name:r.name,text:r.text,created:r.created})})}
       return R({fp:f.fp,articles:out,comments:C,poll:await activePoll(env)});
+    }
+
+    if(p==='/api/quiz/practice'&&M==='GET'){
+      if(await hit(env,req,'quiz_practice',20,60))return R({detail:'slow down'},429);
+      const bank=(await env.DB.prepare('SELECT id,options_json FROM quiz_questions WHERE is_published=1 ORDER BY id DESC LIMIT 500').all()).results;
+      if(bank.length<5)return R({detail:'quiz is being prepared'},503);
+      const chosen=shuffleQuiz(bank).slice(0,5),ids=chosen.map(q=>q.id),orders=chosen.map(q=>shuffleQuiz(JSON.parse(q.options_json).map((_,i)=>i)));
+      const questions=await quizQuestionRows(env,ids,orders,true);
+      return R({mode:'practice',questions});
+    }
+    if(p==='/api/quiz/daily'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to start your daily challenge'},401);
+      if(await hit(env,req,'quiz_daily',12,60))return R({detail:'slow down'},429);
+      await ensureQuizProfile(env,user);
+      try{return R(await quizDailySession(env,user))}catch(e){if(e.message==='QUIZ_BANK_NOT_READY')return R({detail:'the daily quiz is being prepared'},503);throw e}
+    }
+    if(p==='/api/quiz/daily/answer'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to answer the daily challenge'},401);
+      if(await hit(env,req,'quiz_answer',30,60))return R({detail:'slow down'},429);
+      const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
+      const sessionId=String(d.session_id||''),questionId=Number(d.question_id),choice=Number(d.choice_index);
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(questionId)||questionId<1||!Number.isInteger(choice)||choice<0||choice>7)return R({detail:'invalid answer'},400);
+      const session=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=? AND user_id=?').bind(sessionId,user.id).first();
+      if(!session)return R({detail:'daily session not found'},404);
+      if(session.completed_at)return R({detail:'daily challenge already completed'},409);
+      const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json),index=Number(session.answered_count);
+      if(index>=ids.length||ids[index]!==questionId)return R({detail:'answer the current question first'},409);
+      const question=await env.DB.prepare('SELECT options_json,answer_index,explanation FROM quiz_questions WHERE id=? AND is_published=1').bind(questionId).first();
+      if(!question)return R({detail:'question unavailable'},410);
+      const order=orders[index],originalChoice=order[choice];
+      if(!Number.isInteger(originalChoice))return R({detail:'invalid answer choice'},400);
+      const isCorrect=originalChoice===question.answer_index?1:0;
+      const inserted=await env.DB.prepare('INSERT OR IGNORE INTO quiz_answers(session_id,question_id,choice_index,is_correct,answered_at) VALUES(?,?,?,?,?)').bind(sessionId,questionId,originalChoice,isCorrect,now()).run();
+      if(!inserted.meta.changes)return R({detail:'this question was already answered'},409);
+      const nextCount=index+1,nextCorrect=Number(session.correct_count)+isCorrect,completed=nextCount===ids.length;
+      const final=completed?await quizComplete(env,user,session,session.day_key,nextCorrect):null;
+      const updated=await env.DB.prepare('UPDATE quiz_daily_sessions SET answered_count=?,correct_count=?,completed_at=CASE WHEN ?=1 THEN COALESCE(completed_at,?) ELSE completed_at END,points=CASE WHEN ?=1 THEN ? ELSE points END WHERE session_id=? AND answered_count=? AND completed_at IS NULL')
+        .bind(nextCount,nextCorrect,completed?1:0,now(),completed?1:0,final?.points||0,sessionId,index).run();
+      if(!updated.meta.changes)return R({detail:'answer was already recorded'},409);
+      return R({correct:!!isCorrect,correct_index:order.indexOf(question.answer_index),explanation:question.explanation,answered_count:nextCount,correct_count:nextCorrect,completed,points:final?.points||0,streak:final?.streak||null,longest_streak:final?.longest_streak||null});
+    }
+    if(p==='/api/quiz/leaderboard'&&M==='GET'){
+      const period=u.searchParams.get('period')==='week'?'week':'all';
+      return R(await quizLeaderboard(env,period),'200','public, max-age=30, s-maxage=60');
+    }
+    if(p==='/api/quiz/leaderboard/opt-in'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to join the leaderboard'},401);
+      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
+      if(typeof d.opt_in!=='boolean')return R({detail:'opt_in must be true or false'},400);
+      await ensureQuizProfile(env,user);
+      await env.DB.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=?,updated_at=? WHERE user_id=?').bind(d.opt_in?1:0,now(),user.id).run();
+      return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
     if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
