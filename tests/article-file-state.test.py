@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT / "scripts"))
-from article_file_state import snapshot_article_files, prune_stale_article_files
+from article_file_state import snapshot_article_files, prune_stale_article_files, should_preserve_publication
 
 
 class ArticleFileStateTests(unittest.TestCase):
@@ -49,6 +49,13 @@ class ArticleFileStateTests(unittest.TestCase):
             removed = prune_stale_article_files(tmp, [])
             self.assertEqual(set(removed), {"1.json", "2.json"})
             self.assertEqual(list(directory.glob("*.json")), [])
+
+    def test_preserves_last_publication_when_export_fails_and_cache_is_incomplete(self):
+        self.assertTrue(should_preserve_publication(None, ["7.json"]))
+        self.assertTrue(should_preserve_publication({"error": "upstream"}, ["7.json"]))
+        self.assertFalse(should_preserve_publication(None, []))
+        self.assertFalse(should_preserve_publication({"unchanged": True}, ["7.json"]))
+        self.assertFalse(should_preserve_publication({"articles": []}, ["7.json"]))
 
     def test_full_then_unchanged_snapshot_has_identical_fingerprint_input(self):
         with tempfile.TemporaryDirectory() as tmp:
