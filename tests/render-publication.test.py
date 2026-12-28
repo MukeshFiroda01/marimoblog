@@ -179,5 +179,27 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertNotIn('href="javascript:', page)
 
 
+    def test_escapes_image_alt_text_and_captions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                '![<img src=x onerror=alert(1)>](https://images.example.test/a.webp '
+                '"caption <svg onload=alert(1)>")'
+            )
+            (data / "21.json").write_text(json.dumps({
+                "article": {"id": 21, "kind": "Guide", "title": "Escaped image metadata",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 21}], "https://example.test/marimoblog")
+            page = (site / "articles" / "21" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('alt="&lt;img src=x onerror=alert(1)&gt;"', page)
+            self.assertIn('<figcaption>caption &lt;svg onload=alert(1)&gt;</figcaption>', page)
+            self.assertNotIn('<img src=x onerror=', page)
+            self.assertNotIn('<svg onload=', page)
+
+
 if __name__ == "__main__":
     unittest.main()
