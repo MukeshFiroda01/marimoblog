@@ -541,7 +541,8 @@ async function loadMediaReviews(media,type){
     list.querySelectorAll('[data-review-reveal]').forEach(button=>button.onclick=()=>{const body=list.querySelector('[data-review-body="'+button.dataset.reviewReveal+'"]');if(body){body.hidden=false;button.remove()}});
     list.querySelectorAll('[data-review-report]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{if(await submitReaderReport({content_type:'REVIEW',target_user_id:data.reviews[Number(button.dataset.reviewReport)].user_id,media_type:type,media_id:Number(media.id)}))button.textContent='Reported';}catch(error){feedback.textContent=error.message||'Could not submit report.';button.disabled=false}});
   };
-  try{draw(await animeReviewRequest(type,media.id))}catch(error){summary.textContent=error.message;list.innerHTML=''}
+  let reviewSession=null;try{reviewSession=await watchSession()}catch{}
+  try{draw(await animeReviewRequest(type,media.id,'GET',reviewSession?.accessToken))}catch(error){summary.textContent=error.message;list.innerHTML=''}
   form.onsubmit=async event=>{
     event.preventDefault();const button=$('#reviewPost');button.disabled=true;feedback.textContent='Checking your account…';
     try{
@@ -888,14 +889,14 @@ async function pgReader(id){
   wait();
   if(!id||id.length>80){oops('Reader not found.');return}
   try{
-    const profile=await readerRequest('/api/readers/'+encodeURIComponent(id));
+    let session=null;try{session=await watchSession()}catch{}
+    const profile=await readerRequest('/api/readers/'+encodeURIComponent(id),session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
     V.innerHTML=hd(['READER PROFILE'],'Reader profile',esc(profile.display_name||'Anime fan'))+
       '<div class="card"><div class="stat"><b>'+esc(profile.display_name||'Anime fan')+'</b><span>'+esc(profile.avatar_character_name||'MarimoBlog reader')+'</span></div><p id="readerCounts" class="meta" style="margin-top:8px">'+profile.followers+' followers · '+profile.following+' following</p><div class="bar"><button id="readerFollow" type="button">Follow</button><button id="readerBlock" class="nm" type="button">Block</button><button id="readerReport" class="nm" type="button">Report profile</button><span id="readerFollowStatus" class="meta" aria-live="polite"></span></div></div>'+
       '<div class="grid" style="margin-top:14px"><section><h2>Followers</h2><div id="readerFollowers" class="card">Loading…</div></section><section><h2>Following</h2><div id="readerFollowing" class="card">Loading…</div></section></div>';
     const follow=$('#readerFollow'),status=$('#readerFollowStatus'),block=$('#readerBlock'),report=$('#readerReport');
-    let session=null,following=false,blocked=false;
+    let following=false,blocked=false;
     try{
-      session=await watchSession();
       if(session){
         const state=await readerRequest('/api/follows/status?user_ids='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.accessToken}});
         following=state.following_user_ids.includes(id);
@@ -932,7 +933,7 @@ async function pgReader(id){
     };
     for(const direction of ['followers','following']){
       try{
-        const rows=await readerRequest('/api/follows?user_id='+encodeURIComponent(id)+'&direction='+direction+'&limit=25');
+        const rows=await readerRequest('/api/follows?user_id='+encodeURIComponent(id)+'&direction='+direction+'&limit=25',session?{headers:{Authorization:'Bearer '+session.accessToken}}:{});
         const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));
         host.innerHTML=rows.length?rows.map(x=>'<p><a href="#/reader/'+encodeURIComponent(x.user_id)+'">'+esc(x.display_name||'Anime fan')+'</a></p>').join(''):'<p class="meta">No '+direction+' yet.</p>';
       }catch(error){const host=$('#reader'+direction[0].toUpperCase()+direction.slice(1));if(host)host.textContent='Could not load this list.'}
