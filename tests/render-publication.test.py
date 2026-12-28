@@ -6,10 +6,22 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from render_publication import render_publication
+from render_publication import render_publication, _inline_markdown
 
 
 class PublicationRendererTests(unittest.TestCase):
+    def test_inline_markdown_rejects_malformed_https_ports(self):
+        rendered = _inline_markdown(
+            "[bad port](https://images.example.test:invalid/path) "
+            "[malformed host](https://[broken/path) "
+            "[valid link](https://example.test/path)"
+        )
+        self.assertNotIn('<a href="https://images.example.test:invalid/path"', rendered)
+        self.assertIn("[bad port](https://images.example.test:invalid/path)", rendered)
+        self.assertIn("[malformed host](https://[broken/path)", rendered)
+        self.assertIn('<a href="https://example.test/path"', rendered)
+        self.assertIn('rel="noopener noreferrer"', rendered)
+
     def test_renders_safe_article_html_and_includes_it_in_sitemap(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = pathlib.Path(tmp) / "site"
@@ -141,6 +153,85 @@ class PublicationRendererTests(unittest.TestCase):
             self.assertIn('width="800" height="600"', page)
             self.assertNotIn('src="https://images.example.test/bad.webp"', page)
             self.assertIn('width=0 height=700', page)
+
+
+
+    def test_renders_safe_markdown_blocks_and_inline_formatting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                "## A useful section\n\n"
+                "A **bold point**, an *emphasis*, and \x60safe_code\x60.\n\n"
+                "- First item\n- Second item with **detail**\n\n"
+                "1. Step one\n2. Step two\n\n"
+                "> A quoted observation.\n\n"
+                "Read [the source](https://example.test/reference).\n\n"
+                "<script>alert(1)</script> [bad](javascript:alert(1))"
+            )
+            (data / "20.json").write_text(json.dumps({
+                "article": {"id": 20, "kind": "Guide", "title": "Markdown rendering",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 20}], "https://example.test/marimoblog")
+            page = (site / "articles" / "20" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("<h2>A useful section</h2>", page)
+            self.assertIn("<strong>bold point</strong>", page)
+            self.assertIn("<em>emphasis</em>", page)
+            self.assertIn("<code>safe_code</code>", page)
+            self.assertIn("<ul><li>First item</li><li>Second item with <strong>detail</strong></li></ul>", page)
+            self.assertIn("<ol><li>Step one</li><li>Step two</li></ol>", page)
+            self.assertIn("<blockquote><p>A quoted observation.</p></blockquote>", page)
+            self.assertIn('href="https://example.test/reference"', page)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+            self.assertNotIn("<script>alert(1)</script>", page)
+            self.assertIn("[bad](javascript:alert(1))", page)
+            self.assertNotIn('href="javascript:', page)
+
+
+    def test_rejects_malformed_image_hosts_and_ports_without_failing_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                "![Malformed host](https://[broken/path.jpg)\n\n"
+                "![Invalid port](https://images.example.test:invalid/bad.jpg)"
+            )
+            (data / "22.json").write_text(json.dumps({
+                "article": {"id": 22, "kind": "Guide", "title": "Malformed image URLs",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 22}], "https://example.test/marimoblog")
+            page = (site / "articles" / "22" / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn('<img src="https://[broken/path.jpg"', page)
+            self.assertNotIn('<img src="https://images.example.test:invalid/bad.jpg"', page)
+            self.assertIn("Malformed host", page)
+            self.assertIn("Invalid port", page)
+
+    def test_escapes_image_alt_text_and_captions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            data = site / "data" / "a"
+            data.mkdir(parents=True)
+            body = (
+                '![<img src=x onerror=alert(1)>](https://images.example.test/a.webp '
+                '"caption <svg onload=alert(1)>")'
+            )
+            (data / "21.json").write_text(json.dumps({
+                "article": {"id": 21, "kind": "Guide", "title": "Escaped image metadata",
+                            "body": body, "created": "2026-12-27 10:30:00"},
+                "comments": []
+            }), encoding="utf-8")
+            render_publication(site, [{"id": 21}], "https://example.test/marimoblog")
+            page = (site / "articles" / "21" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('alt="&lt;img src=x onerror=alert(1)&gt;"', page)
+            self.assertIn('<figcaption>caption &lt;svg onload=alert(1)&gt;</figcaption>', page)
+            self.assertNotIn('<img src=x onerror=', page)
+            self.assertNotIn('<svg onload=', page)
 
 
 if __name__ == "__main__":
