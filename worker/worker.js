@@ -140,7 +140,20 @@ async function studioBridge(req,env){
         const exists=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(requestedId).first();
         if(exists){
           if(draftId&&exists.studio_draft_id&&exists.studio_draft_id!==draftId)return out({error:'article is already linked to another Studio draft'},409);
-          await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
+          try{
+            await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
+          }catch(error){
+            // A concurrent request may have linked this draft to a different article after our
+            // initial lookup. Convert the unique-key race into a stable conflict, not HTTP 500.
+            if(draftId){
+              const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+              if(raced){
+                if(Number(raced.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
+                return out({id:requestedId});
+              }
+            }
+            throw error;
+          }
           await bumpRev(env);return out({id:requestedId});
         }
       }
