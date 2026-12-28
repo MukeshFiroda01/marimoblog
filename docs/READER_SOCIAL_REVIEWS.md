@@ -12,6 +12,7 @@ This change adds the first server-side foundation for reader-to-reader follows a
 
 ### Follows
 - `GET /api/readers/{user_id}` — public profile limited to display name, optional character avatar and follower/following counts.
+- `GET /api/readers/{user_id}/reviews?limit=25` — recent public anime/manga reviews by that reader, with spoiler flags and title links. Authenticated blocks hide this activity in either direction.
 - `GET /api/follows/status?user_ids=id1,id2` — authenticated bulk follow-state lookup (up to 50 IDs).
 - `GET /api/follows/counts?user_id=...` — public follower/following counts.
 - `GET /api/follows?user_id=...&direction=followers|following&limit=25` — public list, maximum 50. Continue with the returned last row's `created_at` as `before` and `user_id` as `before_user_id`.
