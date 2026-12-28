@@ -39,3 +39,13 @@ test('static article detail payload retains the precomputed comment total', () =
   const builder = fs.readFileSync(new URL('../scripts/build_data.py', import.meta.url), 'utf8');
   assert.match(builder, /"comments"\)\}/);
 });
+
+
+test('article navigation updates the document title and description, then resets metadata on route changes', () => {
+  assert.match(site, /meta name="description" content=/);
+  assert.match(site, /function setPageMeta\(/);
+  assert.match(site, /document\.title=title===DEFAULT_PAGE_TITLE\?DEFAULT_PAGE_TITLE:/);
+  assert.match(site, /setPageMeta\(a\.title\|\|DEFAULT_PAGE_TITLE,summary\|\|DEFAULT_PAGE_DESCRIPTION\)/);
+  assert.match(site, /function route\(\)\{\s*setPageMeta\(\);/);
+  assert.match(site, /slice\(0,180\)/);
+});
