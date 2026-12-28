@@ -11,6 +11,7 @@ on:
       - 'tests/site-analytics.test.mjs'
       - 'tests/site-article-search.test.mjs'
       - 'tests/site-markdown.test.mjs'
+      - 'tests/media-library.test.mjs'
       - 'tests/staging-load-test.test.mjs'
       - 'tests/article_export.test.py'
       - 'tests/article_file_state.test.py'
@@ -29,6 +30,9 @@ on:
       - 'site/legal.css'
       - 'site/privacy.html'
       - 'site/terms.html'
+      - 'site/media/index.html'
+      - 'site/library/index.html'
+      - 'site/save-article.js'
       - 'site/robots.txt'
       - 'site/sitemap.xml'
       - 'site/config.js'
@@ -86,7 +90,7 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-markdown.test.mjs tests/query-performance.test.mjs tests/staging-load-test.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-markdown.test.mjs tests/media-library.test.mjs tests/query-performance.test.mjs tests/staging-load-test.test.mjs
       - name: Static builder Python syntax check
         run: python3 -m py_compile scripts/build_data.py scripts/article_export.py scripts/article_file_state.py scripts/render_publication.py
       - name: Static article export cache-repair regression tests
