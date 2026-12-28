@@ -524,7 +524,7 @@ async function animeReviewRequest(type,id,method='GET',access='',payload){
   return data;
 }
 async function loadMediaReviews(media,type){
-  const summary=$('#reviewSummary'),list=$('#reviewList'),feedback=$('#reviewFeedback'),form=$('#reviewForm');
+  const summary=$('#reviewSummary'),list=$('#reviewList'),feedback=$('#reviewFeedback'),form=$('#reviewForm'),postButton=$('#reviewPost'),deleteButton=$('#reviewDelete');
   if(!summary||!list||!feedback||!form)return;
   const draw=data=>{
     const localCount=Number(data.review_count||0),localMean=data.average_rating===null?null:Number(data.average_rating);
@@ -534,6 +534,7 @@ async function loadMediaReviews(media,type){
     const sourceText=aniListScore===null?'External baseline unavailable':'AniList '+aniListScore.toFixed(2)+'/10';
     const localText=localMean===null?'MarimoBlog: no ratings':'MarimoBlog '+localMean.toFixed(2)+'/10 ('+localCount+')';
     summary.innerHTML='<b>Combined community estimate: '+scoreText+'</b><div class="meta">'+sourceText+' · '+localText+'</div><div class="meta">AniList anchor weight: 10 (a calculation weight, not an external vote count). AniList popularity is shown separately as list popularity, not votes.</div>';
+    if(data.my_review){$('#reviewRating').value=String(data.my_review.rating);$('#reviewText').value=data.my_review.review||'';$('#reviewSpoiler').checked=!!data.my_review.spoiler;postButton.textContent='Update my review';deleteButton.hidden=false}else{postButton.textContent='Post review';deleteButton.hidden=true}
     list.innerHTML=data.reviews.length?data.reviews.map((r,i)=>{
       const body=r.review?'<p>'+(r.spoiler?'<button type="button" class="tag" data-review-reveal="'+i+'">Reveal spoiler review</button><span hidden data-review-body="'+i+'">'+esc(r.review)+'</span>':' '+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
       const reportButton=reviewSession&&reviewSession.userId===r.user_id?'':'<div class="bar" style="justify-content:flex-end;margin-top:8px"><button type="button" class="nm" data-review-report="'+i+'">Report</button></div>';
@@ -545,16 +546,27 @@ async function loadMediaReviews(media,type){
   let reviewSession=null;try{reviewSession=await watchSession()}catch{}
   try{draw(await animeReviewRequest(type,media.id,'GET',reviewSession?.accessToken))}catch(error){summary.textContent=error.message;list.innerHTML=''}
   form.onsubmit=async event=>{
-    event.preventDefault();const button=$('#reviewPost');button.disabled=true;feedback.textContent='Checking your account…';
+    event.preventDefault();const button=postButton;button.disabled=true;feedback.textContent='Checking your account…';
     try{
       const session=await watchSession();
       const payload={type:type,media_id:Number(media.id),title:t(media),cover:media.coverImage&&media.coverImage.large||'',rating:Number($('#reviewRating').value),review:$('#reviewText').value.trim(),spoiler:$('#reviewSpoiler').checked};
       await animeReviewRequest(type,media.id,'POST',session.accessToken,payload);
-      feedback.textContent='Your review is published. You can edit it by submitting again.';
-      $('#reviewText').value='';$('#reviewSpoiler').checked=false;
-      draw(await animeReviewRequest(type,media.id));
+      feedback.textContent='Your review is saved. You can update or delete it here.';
+      draw(await animeReviewRequest(type,media.id,'GET',session.accessToken));
     }catch(error){feedback.textContent=(error.message||'Could not publish your review.')+' Sign in from Account if needed.'}
     finally{button.disabled=false}
+  };
+  deleteButton.onclick=async()=>{
+    if(!window.confirm('Delete your MarimoBlog review for this title?'))return;
+    deleteButton.disabled=true;postButton.disabled=true;feedback.textContent='Deleting your review…';
+    try{
+      const session=await watchSession();
+      await animeReviewRequest(type,media.id,'DELETE',session.accessToken);
+      $('#reviewRating').value='10';$('#reviewText').value='';$('#reviewSpoiler').checked=false;
+      draw(await animeReviewRequest(type,media.id,'GET',session.accessToken));
+      feedback.textContent='Your review was deleted.';
+    }catch(error){feedback.textContent=error.message||'Could not delete your review.'}
+    finally{deleteButton.disabled=false;postButton.disabled=false}
   };
 }
 async function pgAnime(id){
@@ -567,7 +579,7 @@ async function pgAnime(id){
       +hd([m.format,m.seasonYear,m.status&&m.status.replace(/_/g,' ').toLowerCase()],t(m),[studio,m.episodes&&m.episodes+' episodes',(m.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))
       +`<div class="anime" style="margin-top:14px"><i>${im(m.coverImage.large,1)}</i><div style="flex:1"><div class="score">${m.averageScore?(m.averageScore/10).toFixed(1):'–'} <span class="meta">/ 10</span></div><div class="stat"><div><b>${fmtN(m.popularity)}</b><span>on lists</span></div><div><b>${m.articles.length}</b><span>articles</span></div><div><b>${n}</b><span>discussions</span></div></div></div></div>`
       +sec('My watchlist',0,'<div class="card"><div class="watchtools"><select id="watchStatus" aria-label="Watch status">'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><button class="nm" id="watchSave">Add to watchlist</button><a class="tag" href="#/watchlist">Open watchlist</a></div><p class="meta" id="watchFeedback" aria-live="polite" style="margin-top:8px"></p></div>')
-      +sec('Reader reviews',0,'<div class="card"><div id="reviewSummary" class="meta">Loading reader score…</div><div id="reviewList"></div><form class="f" id="reviewForm" style="margin-top:14px"><label for="reviewRating">Your rating</label><select id="reviewRating">'+Array.from({length:10},(_,i)=>'<option value="'+(10-i)+'">'+(10-i)+'/10</option>').join('')+'</select><label for="reviewText">Your review / comment (optional)</label><textarea id="reviewText" rows="3" maxlength="2000" placeholder="What did you think?"></textarea><label style="display:flex;align-items:center;gap:8px"><input id="reviewSpoiler" type="checkbox" style="width:auto"> Contains spoilers</label><button id="reviewPost" type="submit">Post review</button><p class="meta" id="reviewFeedback" aria-live="polite">Sign in to publish a review. Reading reviews is public.</p></form></div>')
+      +sec('Reader reviews',0,'<div class="card"><div id="reviewSummary" class="meta">Loading reader score…</div><div id="reviewList"></div><form class="f" id="reviewForm" style="margin-top:14px"><label for="reviewRating">Your rating</label><select id="reviewRating">'+Array.from({length:10},(_,i)=>'<option value="'+(10-i)+'">'+(10-i)+'/10</option>').join('')+'</select><label for="reviewText">Your review / comment (optional)</label><textarea id="reviewText" rows="3" maxlength="2000" placeholder="What did you think?"></textarea><label style="display:flex;align-items:center;gap:8px"><input id="reviewSpoiler" type="checkbox" style="width:auto"> Contains spoilers</label><button id="reviewPost" type="submit">Post review</button><button id="reviewDelete" class="nm" type="button" hidden>Delete my review</button><p class="meta" id="reviewFeedback" aria-live="polite">Sign in to publish a review. Reading reviews is public.</p></form></div>')
       +sec('Synopsis',0,`<p class="meta" style="font-size:15px;line-height:1.65">${esc((m.description||'No synopsis yet.').replace(/<[^>]*>/g,''))}</p>`)
       +sec('Genres and tags',0,`<div>${(m.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}${tags.map(x=>`<span class="tag">${esc(x.name)} ${x.rank}%</span>`).join('')}</div>`)
       +sec('Articles about this anime',['All articles','#/articles'],m.articles.length?`<div class="cards">${m.articles.map(a=>card(a)).join('')}</div>`:'<p class="meta">Nothing written about this one yet.</p>')
@@ -849,7 +861,7 @@ async function pgManga(id){
       hd([m.format,m.startDate?.year,m.status&&m.status.replace(/_/g,' ').toLowerCase()],title,[m.chapters&&m.chapters+' chapters',m.volumes&&m.volumes+' volumes',(m.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))+
       '<div class="anime" style="margin-top:14px"><i>'+im(m.coverImage.large,1)+'</i><div style="flex:1"><div class="score">'+(m.averageScore?(m.averageScore/10).toFixed(1):'–')+' <span class="meta">/ 10 AniList</span></div><div class="stat"><div><b>'+fmtN(m.popularity)+'</b><span>on lists</span></div><div><b>'+(m.chapters||'–')+'</b><span>chapters</span></div><div><b>'+(m.volumes||'–')+'</b><span>volumes</span></div></div></div></div>'+
       (description?'<p style="margin-top:14px">'+esc(description.slice(0,4000))+'</p>':'')+
-      sec('Reader reviews',0,'<div class="card"><div id="reviewSummary" class="meta">Loading combined manga score…</div><div id="reviewList"></div><form class="f" id="reviewForm" style="margin-top:14px"><label for="reviewRating">Your rating</label><select id="reviewRating">'+Array.from({length:10},(_,i)=>'<option value="'+(10-i)+'">'+(10-i)+'/10</option>').join('')+'</select><label for="reviewText">Your review / comment (optional)</label><textarea id="reviewText" rows="3" maxlength="2000" placeholder="What did you think of this manga?"></textarea><label style="display:flex;align-items:center;gap:8px"><input id="reviewSpoiler" type="checkbox"> Contains spoilers</label><p id="reviewFeedback" class="meta" aria-live="polite"></p><button id="reviewPost" type="submit">Publish review</button></form></div>')+
+      sec('Reader reviews',0,'<div class="card"><div id="reviewSummary" class="meta">Loading combined manga score…</div><div id="reviewList"></div><form class="f" id="reviewForm" style="margin-top:14px"><label for="reviewRating">Your rating</label><select id="reviewRating">'+Array.from({length:10},(_,i)=>'<option value="'+(10-i)+'">'+(10-i)+'/10</option>').join('')+'</select><label for="reviewText">Your review / comment (optional)</label><textarea id="reviewText" rows="3" maxlength="2000" placeholder="What did you think of this manga?"></textarea><label style="display:flex;align-items:center;gap:8px"><input id="reviewSpoiler" type="checkbox"> Contains spoilers</label><p id="reviewFeedback" class="meta" aria-live="polite"></p><button id="reviewPost" type="submit">Publish review</button><button id="reviewDelete" class="nm" type="button" hidden>Delete my review</button></form></div>')+
       '<p class="meta" style="margin-top:12px"><a href="#/manga">← Back to manga</a></p>';
     loadMediaReviews(m,'MANGA');
   }catch(error){oops(error.message||'Could not load manga.')}
