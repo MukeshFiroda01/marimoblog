@@ -151,9 +151,11 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 .social-status.ready{color:var(--amber)}
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
+
+.watchgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.watchitem{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.watchcover{width:76px;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:var(--alt)}.watchitem input,.watchitem select,.watchitem textarea{width:100%;min-width:0;background:var(--alt);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:8px;font:inherit}.watchitem textarea{min-height:58px;resize:vertical}.watchtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.watchtools>*{flex:1}.watchmeta{font-size:12px;color:var(--dim)}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/watchlist">Watchlist</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -447,6 +449,38 @@ async function pgArticle(id){
   }catch(e){if(here())V.innerHTML='<p class="meta" style="margin-top:26px">Article not found.</p>'}
 }
 
+
+const WATCH_KEY='marimoblog.anime-watchlist.v1';
+const WATCH_STATUSES=['Plan to watch','Watching','Completed','On hold','Dropped'];
+function watchEntries(){
+ try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,500)}catch{return []}
+}
+function putWatchEntries(rows){localStorage.setItem(WATCH_KEY,JSON.stringify(rows.slice(0,500)))}
+function saveWatchEntry(media,status){
+ const id=Number(media.id);if(!Number.isSafeInteger(id)||id<1)return;
+ const rows=watchEntries(),old=rows.find(x=>Number(x.id)===id),cover=String(media.coverImage?.large||old?.cover||'');
+ const safeCover=(()=>{try{const u=new URL(cover);return u.protocol==='https:'&&/(^|\.)anilist\.co$/.test(u.hostname)?u.href:''}catch{return ''}})();
+ const entry={id,title:String(t(media)||old?.title||'Untitled').slice(0,240),cover:safeCover||old?.cover||'',status:WATCH_STATUSES.includes(status)?status:(old?.status||WATCH_STATUSES[0]),rating:Number.isInteger(old?.rating)&&old.rating>=0&&old.rating<=10?old.rating:0,note:typeof old?.note==='string'?old.note.slice(0,500):'',updatedAt:new Date().toISOString()};
+ putWatchEntries([entry,...rows.filter(x=>Number(x.id)!==id)]);return entry;
+}
+function pgWatchlist(){
+ V.innerHTML=hd(['YOUR ANIME'],'Anime watchlist','Keep track of what you plan to watch, what you are watching and what you have finished.')
+ +'<div class="f bar" style="margin-top:14px"><input id="watchSearch" placeholder="Search your watchlist" aria-label="Search your watchlist"><select id="watchFilter" aria-label="Filter by status"><option value="">All statuses</option>'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div><p class="meta" id="watchCount" aria-live="polite"></p><div class="watchgrid" id="watchItems"></div><p class="meta" style="margin-top:14px">Your watchlist is stored locally in this browser. It is not uploaded or shared. Use My Library separately for saved articles and media links.</p>';
+ const draw=()=>{
+  const q=$('#watchSearch').value.trim().toLowerCase(),status=$('#watchFilter').value,all=watchEntries();
+  const list=all.filter(x=>(!status||x.status===status)&&(!q||x.title.toLowerCase().includes(q)));
+  $('#watchCount').textContent=list.length+' of '+all.length+' anime';
+  $('#watchItems').innerHTML=list.length?list.map(x=>{
+   const options=WATCH_STATUSES.map(v=>'<option'+(v===x.status?' selected':'')+'>'+esc(v)+'</option>').join('');
+   const ratings=['Not rated',0,1,2,3,4,5,6,7,8,9,10].map(v=>{const n=v==='Not rated'?0:v;return '<option value="'+n+'"'+(Number(x.rating||0)===n?' selected':'')+'>'+(v==='Not rated'?v:v+'/10')+'</option>'}).join('');
+   return '<article class="watchitem" data-id="'+x.id+'">'+(x.cover?'<img class="watchcover" src="'+esc(x.cover)+'" alt="" loading="lazy">':'<div class="watchcover"></div>')+'<div style="min-width:0"><b><a href="#/anime/'+x.id+'">'+esc(x.title)+'</a></b><div class="watchmeta">Updated '+esc(new Date(x.updatedAt).toLocaleDateString())+'</div><label class="watchmeta" for="ws-'+x.id+'">Status</label><select id="ws-'+x.id+'" data-field="status">'+options+'</select><label class="watchmeta" for="wr-'+x.id+'">Your rating</label><select id="wr-'+x.id+'" data-field="rating">'+ratings+'</select><label class="watchmeta" for="wn-'+x.id+'">Private note</label><textarea id="wn-'+x.id+'" data-field="note" maxlength="500" placeholder="Your thoughts…">'+esc(x.note||'')+'</textarea><div class="watchtools" style="margin-top:7px"><button class="nm" data-save="'+x.id+'">Save changes</button><button class="nm" data-remove="'+x.id+'">Remove</button></div></div></article>';
+  }).join(''):'<p class="meta">No anime here yet. Open an anime page and choose “Add to watchlist”.</p>';
+  $('#watchItems').querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.save),card=b.closest('[data-id]'),old=watchEntries().find(x=>Number(x.id)===id);if(!old)return;const next={...old,status:card.querySelector('[data-field="status"]').value,rating:Number(card.querySelector('[data-field="rating"]').value)||0,note:card.querySelector('[data-field="note"]').value.slice(0,500),updatedAt:new Date().toISOString()};putWatchEntries([next,...watchEntries().filter(x=>Number(x.id)!==id)]);draw()});
+  $('#watchItems').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.remove);putWatchEntries(watchEntries().filter(x=>Number(x.id)!==id));draw()});
+ };
+ $('#watchSearch').oninput=draw;$('#watchFilter').onchange=draw;draw();
+}
+
 async function pgAnime(id){
   wait();
   try{
@@ -456,6 +490,7 @@ async function pgAnime(id){
     V.innerHTML=(m.bannerImage?`<div class="banner" style="background:url('${cssu(safe(m.bannerImage))}') center/cover"></div>`:'')
       +hd([m.format,m.seasonYear,m.status&&m.status.replace(/_/g,' ').toLowerCase()],t(m),[studio,m.episodes&&m.episodes+' episodes',(m.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))
       +`<div class="anime" style="margin-top:14px"><i>${im(m.coverImage.large,1)}</i><div style="flex:1"><div class="score">${m.averageScore?(m.averageScore/10).toFixed(1):'–'} <span class="meta">/ 10</span></div><div class="stat"><div><b>${fmtN(m.popularity)}</b><span>on lists</span></div><div><b>${m.articles.length}</b><span>articles</span></div><div><b>${n}</b><span>discussions</span></div></div></div></div>`
+      +sec('My watchlist',0,'<div class="card"><div class="watchtools"><select id="watchStatus" aria-label="Watch status">'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><button class="nm" id="watchSave">Add to watchlist</button><a class="tag" href="#/watchlist">Open watchlist</a></div><p class="meta" id="watchFeedback" aria-live="polite" style="margin-top:8px"></p></div>')
       +sec('Synopsis',0,`<p class="meta" style="font-size:15px;line-height:1.65">${esc((m.description||'No synopsis yet.').replace(/<[^>]*>/g,''))}</p>`)
       +sec('Genres and tags',0,`<div>${(m.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}${tags.map(x=>`<span class="tag">${esc(x.name)} ${x.rank}%</span>`).join('')}</div>`)
       +sec('Articles about this anime',['All articles','#/articles'],m.articles.length?`<div class="cards">${m.articles.map(a=>card(a)).join('')}</div>`:'<p class="meta">Nothing written about this one yet.</p>')
@@ -464,6 +499,7 @@ async function pgAnime(id){
       +(st.length?sec('Staff',0,`<div class="card"><ul class="sch">${st.map(e=>`<li><span>${esc(e.node.name.full)}</span><span class="meta">${esc(e.role)}</span></li>`).join('')}</ul></div>`):'')
       +(rel.length?sec('Related',0,row(rel.map(e=>e.node),m=>esc((rel.find(e=>e.node.id===m.id).relationType||'').replace(/_/g,' ').toLowerCase()))):'')
       +'<div id="sim"></div><div id="gal"></div>'+sec('In the news',0,'<div id="nws"></div>')+'<div id="lnk"></div>';
+    const existing=watchEntries().find(x=>Number(x.id)===Number(m.id));if(existing)$('#watchStatus').value=existing.status;$('#watchSave').textContent=existing?'Update watchlist':'Add to watchlist';$('#watchSave').onclick=()=>{saveWatchEntry(m,$('#watchStatus').value);$('#watchFeedback').textContent='Saved to your browser watchlist.';$('#watchSave').textContent='Update watchlist'};
     const live=()=>location.hash==='#/anime/'+id,put=(i,h)=>{const e=$(i);if(e&&live())e.innerHTML=h};
     newsInto('#nws','ids='+id,6,2);
     api('/links/'+id).then(L=>put('#lnk',sec('Sources and official links',0,'<div class="card"><ul class="sch">'+L.map(x=>`<li><a href="${esc(safe(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.label)} ↗</a><span class="meta">${esc(x.kind)}</span></li>`).join('')+'</ul></div>')),()=>{});
@@ -700,7 +736,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),watchlist:pgWatchlist,season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
