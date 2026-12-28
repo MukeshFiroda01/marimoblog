@@ -7,7 +7,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from article_export import prune_stale_article_files
+from article_export import prune_stale_article_files, export_response_is_authoritative
 
 
 class PruneStaleArticleFilesTests(unittest.TestCase):
@@ -46,7 +46,20 @@ class PruneStaleArticleFilesTests(unittest.TestCase):
             self.assertTrue(os.path.isdir(article_dir))
 
 
+
+class ExportResponseAuthorityTests(unittest.TestCase):
+    def test_full_export_with_fingerprint_is_authoritative(self):
+        self.assertTrue(export_response_is_authoritative({"fp": "abc123", "articles": []}))
+
+    def test_explicit_unchanged_response_is_authoritative(self):
+        self.assertTrue(export_response_is_authoritative({"unchanged": True, "fp": "abc123"}))
+
+    def test_errors_and_malformed_payloads_are_not_authoritative(self):
+        for value in (None, {"error": "upstream failed"}, {"articles": "not-a-list"}, {"articles": [], "fp": ""}):
+            self.assertFalse(export_response_is_authoritative(value))
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(PruneStaleArticleFilesTests)
+    suite = unittest.TestSuite([\n        unittest.defaultTestLoader.loadTestsFromTestCase(PruneStaleArticleFilesTests),\n        unittest.defaultTestLoader.loadTestsFromTestCase(ExportResponseAuthorityTests),\n    ])
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
     sys.exit(not result.wasSuccessful())
