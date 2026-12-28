@@ -473,3 +473,23 @@ test('leaderboard only returns opted-in pseudonymous profiles and supports weekl
     assert.ok(!JSON.stringify(rows).includes(quizUser.id));
   });
 });
+
+
+test('unfinished daily sessions expire at the IST day boundary and cannot extend a streak late',async()=>{
+  const x=make();
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const current=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const today=current.year+'-'+current.month+'-'+current.day;
+  const yesterdayDate=new Date(today+'T00:00:00+05:30');yesterdayDate.setUTCDate(yesterdayDate.getUTCDate()-1);
+  const yesterday=yesterdayDate.toISOString().slice(0,10);
+  const ids=[1,2,3,4,5],orders=ids.map(()=>[0,1,2,3]),sessionId='00000000-0000-4000-8000-000000000001';
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run(quizUser.id,'Anime Fan',nowS());
+  x.db.prepare('INSERT INTO quiz_daily_sessions(session_id,user_id,day_key,question_ids,option_orders_json,started_at) VALUES(?,?,?,?,?,?)')
+    .run(sessionId,quizUser.id,yesterday,JSON.stringify(ids),JSON.stringify(orders),nowS()-86400);
+  await withQuizAuth(quizUser,async()=>{
+    const [status,data]=await x.call('POST','/api/quiz/daily/answer',{session_id:sessionId,question_id:1,choice_index:0},quizAuth);
+    assert.equal(status,410);
+    assert.match(data.detail,/expired/);
+    assert.equal(x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(sessionId).answered_count,0);
+  });
+});
