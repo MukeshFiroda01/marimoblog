@@ -496,6 +496,10 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/library'&&M==='DELETE'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your library'},401);
       if(await hit(env,req,'reader_library_delete',30,60))return R({detail:'slow down'},429);
+      if(u.searchParams.get('clear')==='1'){
+        const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=?').bind(user.id).run();
+        return R({ok:true,removed:Number(result.meta.changes||0)});
+      }
       const url=u.searchParams.get('url')||'';
       if(!url||url.length>2048)return R({detail:'valid URL required'},400);
       const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
