@@ -6,7 +6,7 @@ MarimoBlog keeps guest libraries in `localStorage` exactly as before. Signed-in 
 
 - Rows are scoped to the verified Supabase Auth user ID; email addresses and access tokens are never stored.
 - The API validates HTTPS URLs, provider names, title lengths and timestamps.
-- Each account is limited to 500 saved items; sync requests contain at most 50 items.
+- Each account is limited to 500 saved items; sync requests contain at most 50 items. The Worker enforces both limits.
 - GET and DELETE are always scoped by the authenticated user ID.
 - Removing a synced item removes it from that account and the current browser.
 - Clearing browser storage clears only the local copy. The account copy is intentionally not bulk-deleted by that control.
