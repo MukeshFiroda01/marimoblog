@@ -153,7 +153,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="#/awards">Awards</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -626,7 +626,25 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
+  async function pgAwards(){
+  wait();
+  try{
+    const items=await api('/awards');
+    const awards=Array.isArray(items)?items:[];
+    const community=awards.filter(p=>String(p.category||'').startsWith('Community Choice ·'));
+    const active=community.filter(p=>p.status==='active');
+    const upcoming=community.filter(p=>p.status==='scheduled');
+    const results=community.filter(p=>p.status==='closed'||p.status==='archived');
+    const card=p=>{const opts=p.options||[],max=Math.max(0,...opts.map(o=>Number(o.votes)||0)),winners=opts.filter(o=>(Number(o.votes)||0)===max&&max>0);return '<article class="card"><b>'+esc(p.title)+'</b><p class="meta">'+esc(p.category)+' · '+new Date(p.starts_at*1000).toLocaleDateString()+'</p><div class="poll-options">'+opts.map(o=>'<div>'+(o.image_url?'<img src="'+esc(o.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px">':'')+'<b style="display:block;font-size:12px;margin-top:5px">'+esc(o.label)+'</b><span class="meta">'+(Number(o.votes)||0)+' votes'+(winners.includes(o)?' · '+(winners.length>1?'Tied winner':'Winner'):'')+'</span></div>').join('')+'</div></article>'};
+    V.innerHTML=hd(['COMMUNITY AWARDS'],'Anime Awards · Community Choice','Vote across anime award categories. Each category has its own schedule, nominees and archived results.')
+      +sec('Voting now',0,active.length?active.map((p,i)=>'<div class="card poll" id="awardPoll'+i+'"><b>'+esc(p.title)+'</b></div>').join(''):'<p class="meta">No Community Choice category is open right now. Check the upcoming schedule below.</p>')
+      +sec('Upcoming categories',0,upcoming.length?'<div class="cards">'+upcoming.map(p=>'<article class="card"><b>'+esc(p.title)+'</b><p class="meta">'+esc(p.category)+'</p><p>Voting opens '+new Date(p.starts_at*1000).toLocaleString()+'</p><p class="meta">'+(p.options||[]).length+' nominees</p></article>').join('')+'</div>':'<p class="meta">No categories are scheduled yet.</p>')
+      +sec('Past winners & results',0,results.length?'<div class="cards">'+results.map(card).join('')+'</div>':'<p class="meta">Completed award categories will appear here.</p>')
+      +sec('How voting works',0,'<div class="card"><ul><li>One vote per category per browser.</li><li>Voting windows and nominee lists are scheduled by the editorial team.</li><li>Results are archived after voting closes.</li><li>Community Choice results are separate from any future Critics’ Choice editorial awards.</li></ul></div>');
+    active.forEach((p,i)=>poll(p,$('#awardPoll'+i)));
+  }catch(e){oops('Could not load the Anime Awards page. Please try again later.')}
+}
+({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,awards:pgAwards,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
