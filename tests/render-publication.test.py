@@ -13,10 +13,12 @@ class PublicationRendererTests(unittest.TestCase):
     def test_inline_markdown_rejects_malformed_https_ports(self):
         rendered = _inline_markdown(
             "[bad port](https://images.example.test:invalid/path) "
+            "[malformed host](https://[broken/path) "
             "[valid link](https://example.test/path)"
         )
         self.assertNotIn('<a href="https://images.example.test:invalid/path"', rendered)
         self.assertIn("[bad port](https://images.example.test:invalid/path)", rendered)
+        self.assertIn("[malformed host](https://[broken/path)", rendered)
         self.assertIn('<a href="https://example.test/path"', rendered)
         self.assertIn('rel="noopener noreferrer"', rendered)
 
