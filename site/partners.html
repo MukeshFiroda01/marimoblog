@@ -15,7 +15,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1.02;letter-spacing:-3px;margin:15
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0}.stat,.panel{border:1px solid var(--line);border-radius:16px;background:#fffdf8}.stat{padding:20px}.stat strong{display:block;font-size:32px;letter-spacing:-1px;color:var(--green)}.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:22px 0 42px}.panel{padding:23px}.panel h3{margin:0 0 7px;font-size:18px}.tag{display:inline-block;color:var(--green);background:#e9efe7;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
 .rule{border-top:1px solid var(--line);padding:34px 0}.cta{display:inline-block;background:var(--green);color:#fff;text-decoration:none;padding:13px 18px;border-radius:9px;font-weight:750;margin-top:8px}
-.note{font-size:12px;color:var(--muted)}footer{padding:24px 0 45px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.mix{border:1px solid var(--line);border-radius:14px;background:#fffdf8;padding:20px;margin:20px 0 36px}.mix-row{display:grid;grid-template-columns:130px 1fr 42px;gap:12px;align-items:center;margin:12px 0;font-size:13px}.mix-track{height:9px;border-radius:20px;background:#e8e5dc;overflow:hidden}.mix-fill{height:100%;border-radius:20px;background:var(--green)}.note{font-size:12px;color:var(--muted)}footer{padding:24px 0 45px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 @media(max-width:640px){.hero{padding:52px 0 32px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}h1{letter-spacing:-2px}}
 </style>
 </head>
@@ -37,6 +37,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1.02;letter-spacing:-3px;margin:15
 <div class="stat"><span>Published articles</span><strong id="articles">—</strong></div>
 </div>
 <p class="note" id="measurement">Loading current measurements…</p>
+<div class="mix"><h3 style="margin:0 0 8px">Editorial coverage mix</h3><div id="contentMix" class="note">Loading coverage categories…</div></div>
 </section>
 <section class="rule" aria-labelledby="formats">
 <h2 id="formats">Ways to work together</h2>
@@ -74,6 +75,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1.02;letter-spacing:-3px;margin:15
   document.getElementById('views7').textContent=Number(data.page_views_7d||0).toLocaleString('en-IN');
   document.getElementById('views30').textContent=Number(data.page_views_30d||0).toLocaleString('en-IN');
   document.getElementById('articles').textContent=Number(data.published_articles||0).toLocaleString('en-IN');
+  const mix=document.getElementById('contentMix'),items=Array.isArray(data.content_mix)?data.content_mix:[],max=Math.max(1,...items.map(item=>Number(item.articles)||0));mix.textContent='';if(!items.length)mix.textContent='No published content categories to display yet.';for(const item of items){const row=document.createElement('div');row.className='mix-row';const label=document.createElement('span');label.textContent=String(item.kind||'Other');const track=document.createElement('div');track.className='mix-track';const fill=document.createElement('div');fill.className='mix-fill';fill.style.width=Math.max(2,(Number(item.articles)||0)/max*100)+'%';track.appendChild(fill);const count=document.createElement('b');count.textContent=String(Number(item.articles)||0);row.append(label,track,count);mix.appendChild(row)}
   status.textContent='Measured '+new Date(Number(data.measured_at)*1000).toLocaleString()+' · '+(data.measurement_note||'First-party page-view counts.');
  }catch(error){status.textContent='Live audience metrics are temporarily unavailable. No estimated figures are shown.'}
 })();
