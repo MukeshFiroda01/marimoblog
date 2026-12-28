@@ -60,6 +60,9 @@ class ExportResponseAuthorityTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    suite = unittest.TestSuite([\n        unittest.defaultTestLoader.loadTestsFromTestCase(PruneStaleArticleFilesTests),\n        unittest.defaultTestLoader.loadTestsFromTestCase(ExportResponseAuthorityTests),\n    ])
+    suite = unittest.TestSuite([
+        unittest.defaultTestLoader.loadTestsFromTestCase(PruneStaleArticleFilesTests),
+        unittest.defaultTestLoader.loadTestsFromTestCase(ExportResponseAuthorityTests),
+    ])
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
     sys.exit(not result.wasSuccessful())
