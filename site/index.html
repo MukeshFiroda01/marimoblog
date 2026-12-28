@@ -667,7 +667,20 @@ async function pgQuiz(){
   try{
    if(mode==='daily')result=await request('/api/quiz/daily/answer',{method:'POST',body:JSON.stringify({session_id:daily.session_id,question_id:q.id,choice_index:choice})});
    else result={correct:choice===q.answer_index,correct_index:q.answer_index,explanation:q.explanation};
-  }catch(e){locked=false;buttons.forEach(b=>b.disabled=false);$('#quizFeedback').textContent=e.message+' — your answer was not recorded. Try again.';return}
+  }catch(e){
+   if(mode==='daily'){
+    try{
+     const fresh=await request('/api/quiz/daily');
+     if(fresh.session_id===daily.session_id&&Number(fresh.answered_count)>index){
+      daily=fresh;index=Number(fresh.answered_count);score=Number(fresh.correct_count||0);combo=0;locked=false;
+      if(fresh.completed){await showDailyResult(Number(fresh.correct_count||0),Number(fresh.points||0),Number(fresh.profile?.current_streak||0),false);return}
+      drawQuestion();const feedback=$('#quizFeedback');if(feedback)feedback.textContent='Your answer was saved, but the response was interrupted. Your progress has been restored.';return;
+     }
+     if(fresh.session_id!==daily.session_id){daily=fresh;await showHome();return}
+    }catch{}
+   }
+   locked=false;buttons.forEach(b=>b.disabled=false);$('#quizFeedback').textContent='Could not confirm whether the answer was recorded. Check today’s progress before retrying. '+(e.message||'');return;
+  }
   if(result.correct){score++;combo++}else combo=0;
   buttons.forEach((b,i)=>{if(i===result.correct_index){b.style.borderColor='var(--accent)';b.style.background='var(--soft)'}else if(i===choice){b.style.borderColor='var(--amber)'}});
   $('#quizFeedback').textContent=(result.correct?'Correct! '+(combo>1?'🔥 '+combo+' in a row.':''):'Not quite.')+' '+(result.explanation||'');
