@@ -628,14 +628,13 @@ async function pgSeason(){
 }
 async function pgCommunity(){
   wait();
-  try{const[P,A,T,H,C]=await Promise.all([api('/poll'),api('/articles'),api('/trending'),api('/polls/history').catch(()=>[]),api('/community/integrations').catch(()=>[])]);
-    const L=await Promise.all(A.slice(0,10).map(a=>api('/articles/'+a.id+'/comments').then(c=>c.map(x=>({...x,a})),()=>[])));
-    const all=L.flat().sort((x,y)=>String(y.created).localeCompare(String(x.created))).slice(0,8),md=A.slice(0,10).map((a,i)=>[a,L[i].length]).sort((x,y)=>y[1]-x[1]).slice(0,4);
+  try{const[P,T,H,C,S]=await Promise.all([api('/poll'),api('/trending'),api('/polls/history').catch(()=>[]),api('/community/integrations').catch(()=>[]),api('/community/summary')]);
+    const all=S.discussions||[],md=(S.most_discussed||[]).map(a=>[a,Number(a.comments)||0]);
     V.innerHTML=hd(['Community'],'Join the discussion','Vote in the latest community poll, read the latest comments and see which articles people are talking about.')
       +sec('Community poll',0,'<div class="card poll" id="cp"><b>Community poll</b></div>')
       +sec('Anime communities',0,`<div class="cards">${C.map(c=>{const platform=String(c.platform||'').toLowerCase(),embed=c.embed_url||'',host=(()=>{try{return new URL(embed).hostname.toLowerCase()}catch{return ''}})(),allowed={youtube:['youtube.com','www.youtube.com','www.youtube-nocookie.com'],reddit:['reddit.com','www.reddit.com','embed.reddit.com'],telegram:['t.me','telegram.me'],discord:['discord.com']},safe=!!embed&&(allowed[platform]||[]).includes(host),frame=safe?`<iframe src="${esc(embed)}" title="${esc(c.title)}" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:230px;border:0;border-radius:10px;background:#111"></iframe>`:'';return `<div class="card"><span class="tag">${esc(platform.toUpperCase())}</span><h3 style="margin:9px 0 5px">${esc(c.title)}</h3><p class="meta">${esc(c.description||'Join the community.')}</p>${frame}<a class="btn" href="${esc(c.join_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px">Join / Open community ↗</a></div>`}).join('')||'<p class="meta">Community links will appear here soon.</p>'}</div>`)
       +sec('Previous polls',0,`<div class="cards">${H.slice(0,6).map(p=>`<div class="card"><b>${esc(p.title)}</b><p class="meta">${esc(p.category)}${p.starts_at>0?' · '+new Date(p.starts_at*1000).toLocaleDateString():''}</p><div class="poll-options">${(p.options||[]).map(o=>`<div>${o.image_url?`<img src="${esc(o.image_url)}" alt="${esc(o.label)}" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px">`:''}<b style="display:block;font-size:12px;margin-top:5px">${esc(o.label)}</b><span class="meta">${o.votes||0} votes</span></div>`).join('')}</div></div>`).join('')||'<p class="meta">Previous poll results will appear here after the first poll closes.</p>'}</div>`)
-      +sec('Latest discussions',0,`<div class="cards">${all.map(c=>`<a class="card" href="#/article/${c.a.id}"><span class="tag">${esc(c.name)}</span><p style="margin:8px 0 4px">${esc(c.text)}</p><p class="meta">on ${esc(c.a.title)} · ${when(c.created)}</p></a>`).join('')||'<p class="meta">No comments yet.</p>'}</div>`)
+      +sec('Latest discussions',0,`<div class="cards">${all.map(c=>`<a class="card" href="#/article/${c.article_id}"><span class="tag">${esc(c.name)}</span><p style="margin:8px 0 4px">${esc(c.text)}</p><p class="meta">on ${esc(c.article_title)} · ${when(c.created)}</p></a>`).join('')||'<p class="meta">No comments yet.</p>'}</div>`)
       +sec('Most discussed',0,`<div class="cards">${md.map(([a,n])=>card(a,n)).join('')}</div>`)
       +sec('Weekly ranking',['View all','#/trending'],`<div class="card">${T.slice(0,8).map((m,i)=>`<a class="rk" href="#/anime/${m.id}"><em>${i+1}</em><span style="flex:1">${esc(t(m))}</span><span class="meta">${star(m)}</span></a>`).join('')}</div>`);
     poll(P,$('#cp'));
@@ -1009,7 +1008,7 @@ function route(){
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-  if(!h){if(!loaded){loaded=true;loadHome()}return}
+  if(!h){if(!loaded){loaded=true;loadHome()}homeNews();return}
   scrollTo(0,0);
   ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),reader:()=>pgReader(a),blocked:pgBlockedReaders,manga:()=>a?pgManga(a):pgMangaBrowse(),watchlist:pgWatchlist,season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
@@ -1093,14 +1092,31 @@ async function fillArt(){
   const el=[...document.querySelectorAll('.ci[data-an]')],need=[...new Set(el.map(e=>e.dataset.an))].filter(i=>!ART.has(i));
   if(need.length)try{(await api('/art?ids='+need.join(','))).forEach(a=>ART.set(String(a.id),a.best));need.forEach(i=>ART.has(i)||ART.set(i,null))}catch(e){}
   el.forEach(e=>{const u=ART.get(e.dataset.an);if(u){e.dataset.bg=u;e.removeAttribute('data-an')}else e.remove()});lazyBg()}
-new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{fillArt();lazyBg()},60)}).observe($('main'),{childList:true,subtree:true});
+let bgTimer;
+const hasAdded=(node,selector)=>node.nodeType===1&&(node.matches(selector)||node.querySelector(selector));
+new MutationObserver(records=>{
+  let needsArt=false,needsBg=false;
+  for(const record of records)for(const node of record.addedNodes){
+    if(hasAdded(node,'.ci[data-an]'))needsArt=true;
+    if(hasAdded(node,'[data-bg]'))needsBg=true;
+  }
+  if(needsArt){clearTimeout(ft);ft=setTimeout(fillArt,60)}
+  else if(needsBg){clearTimeout(bgTimer);bgTimer=setTimeout(()=>lazyBg(),30)}
+}).observe($('main'),{childList:true,subtree:true});
 /* auto-update: while the home page is open, news and video rows refresh every ~2 minutes, the anime rows every 10 */
 let stamp=Date.now(),nstamp=Date.now();
 const homeNews=()=>{newsInto('#hn','',6,0,0);newsInto('#hw','type=video,podcast',3,2,0)};
-const soft=async()=>{if(document.hidden||location.hash.slice(2)||!await LIVE)return;const now=Date.now();
-  if(now-nstamp>=9e4){nstamp=now;homeNews()}
-  if(now-stamp>=6e5){stamp=now;try{await loadHome()}catch(e){}}};
-setInterval(soft,3e4);document.addEventListener('visibilitychange',soft);homeNews();
+let softBusy=false;
+const soft=async()=>{
+  if(softBusy)return;softBusy=true;
+  try{
+    if(document.hidden||location.hash.slice(2)||!await LIVE)return;
+    const now=Date.now();
+    if(now-nstamp>=9e4){nstamp=now;homeNews()}
+    if(now-stamp>=6e5){stamp=now;try{await loadHome()}catch(e){}}
+  }finally{softBusy=false}
+};
+setInterval(soft,3e4);document.addEventListener('visibilitychange',soft);
 route();
 </script>
 </body></html>
