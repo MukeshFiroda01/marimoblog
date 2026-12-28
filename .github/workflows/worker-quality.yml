@@ -8,6 +8,7 @@ on:
       - 'tests/site-comments.test.mjs'
       - 'tests/site-account-auth.test.mjs'
       - 'tests/site-analytics.test.mjs'
+      - 'tests/site-article-search.test.mjs'
       - 'tests/staging-load-test.test.mjs'
       - 'scripts/staging-load-test.mjs'
       - 'site/index.html'
@@ -52,7 +53,7 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/staging-load-test.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/staging-load-test.test.mjs
       - name: Verify load-test default is a no-network dry run
         run: node scripts/staging-load-test.mjs
       - name: Optional read-only staging load test
