@@ -13,7 +13,10 @@ test('SPA route changes send bounded page-view events only for supported public 
   assert.match(page, /content_id:contentId/);
   assert.match(page, /\['article','anime'\]\.includes\(route\)/);
   assert.match(page, /if\(!route\)return/);
-  assert.match(page, /trackPageView\(h,a\)/);\n  assert.match(page, /Analytics notice: page views and referring-site hostnames are recorded/);\n  assert.match(page, /monthly rotating HMAC of the request IP/);\n  assert.match(page, /raw IP addresses and full referrer URLs are not stored/);
+  assert.match(page, /trackPageView\(h,a\)/);
+  assert.match(page, /Analytics notice: page views and referring-site hostnames are recorded/);
+  assert.match(page, /monthly rotating HMAC of the request IP/);
+  assert.match(page, /raw IP addresses and full referrer URLs are not stored/);
   const inline = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1]).filter(Boolean);
   assert.ok(inline.length);
