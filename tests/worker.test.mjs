@@ -365,7 +365,7 @@ test('public media-kit endpoint exposes aggregate, dated metrics without visitor
   x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',1,'example.test','hashed-visitor-a',?),('home',NULL,'','hashed-visitor-b',?),('partners',NULL,'','hashed-visitor-c',?)").run(t-3600,t-8*86400,t-40*86400);
   const [status,data,headers]=await x.call('GET','/api/media-kit/metrics');
   assert.equal(status,200);
-  assert.equal(data.page_views_7d,2);
+  assert.equal(data.page_views_7d,1);
   assert.equal(data.page_views_30d,2);
   assert.equal(data.published_articles,2);
   assert.ok(data.measured_at>=t);
