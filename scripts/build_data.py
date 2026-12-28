@@ -150,7 +150,7 @@ def calm(o):
     if isinstance(o, dict): return {k: calm(v) for k, v in o.items() if k not in ("popularity", "averageScore", "checked")}
     if isinstance(o, list): return [calm(v) for v in o]
     return o
-core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": sorted(media), "files": art_files}  # whole article + comments, so edits made in Studio are noticed
+core = {"items": items, "sources": sources, "home": home, "lst": lst, "poll": poll, "anime": anime_index, "files": art_files}  # whole article + comments, so edits made in Studio are noticed
 fp = hashlib.sha256(json.dumps(calm(core), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 # 6) refresh article snapshots and publication pages before calculating the site fingerprint.
 # The renderer reads the just-written snapshots, and its changed flag participates in the build result.
