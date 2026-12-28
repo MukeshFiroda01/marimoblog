@@ -1,7 +1,7 @@
 (()=> {
   const KEY='marimoblog.reader-library.v1';
   const valid=item=>{
-    if(!item||typeof item!=='object'||typeof item.url!=='string'||item.url.length>2048)return false;
+    if(!item||typeof item!=='object'||typeof item.url!=='string'||item.url.length>2048||!['youtube','spotify','soundcloud','twitch','article','external'].includes(item.provider))return false;
     try{const url=new URL(item.url);return url.protocol==='https:'&&!!url.hostname&&!url.username&&!url.password&&typeof item.title==='string'&&item.title.length<=240}catch{return false}
   };
   document.addEventListener('click',event=>{
