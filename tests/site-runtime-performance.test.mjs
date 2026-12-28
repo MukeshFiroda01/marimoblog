@@ -10,8 +10,8 @@ const observer=site.slice(site.indexOf('/* authentic art:'),site.indexOf('/* aut
 const route=site.slice(site.indexOf('function route(){'),site.indexOf("addEventListener('hashchange'"));
 const refresh=site.slice(site.indexOf('/* auto-update:'),site.indexOf('\nroute();'));
 
-test('community view uses one bounded summary request instead of per-article comment fan-out',()=>{
-  assert.match(community,/api\('\/community\/summary'\)/);
+test('community view uses one combined Community request instead of per-article comment fan-out',()=>{
+  assert.match(community,/api\('\/community\/page'\)/);
   assert.match(community,/most_discussed/);
   assert.match(community,/article_id/);
   assert.doesNotMatch(community,/A\.slice\(0,10\)\.map\(a=>api\('\/articles\//);
