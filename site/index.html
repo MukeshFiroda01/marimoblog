@@ -248,7 +248,7 @@ const DEFAULT_PAGE_DESCRIPTION='Anime news, seasonal releases, discoveries and t
 function setPageMeta(title=DEFAULT_PAGE_TITLE,description=DEFAULT_PAGE_DESCRIPTION){
   document.title=title===DEFAULT_PAGE_TITLE?DEFAULT_PAGE_TITLE:`${String(title).slice(0,180)} — marimoblog`;
   const meta=document.querySelector('meta[name="description"]');
-  if(meta)meta.content=String(description||DEFAULT_PAGE_DESCRIPTION).replace(/\\s+/g,' ').trim().slice(0,200);
+  if(meta)meta.content=String(description||DEFAULT_PAGE_DESCRIPTION).replace(/\s+/g,' ').trim().slice(0,200);
 }
 
 
@@ -336,7 +336,7 @@ async function pgArticle(id){
   wait();
   try{
     const a=await api('/articles/'+id);
-    const summary=String(a.body||'').replace(/\\s+/g,' ').trim().slice(0,180);
+    const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
     setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
     V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p>${a.body.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
