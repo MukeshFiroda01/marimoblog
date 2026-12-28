@@ -28,6 +28,8 @@ test('Worker comment endpoint enforces bounded limit and descending ID cursor', 
   assert.match(worker, /parseInt\(u\.searchParams\.get\('limit'\)\)/);
   assert.match(worker, /id<\?/);
   assert.match(worker, /order by id desc limit \?/);
+  assert.match(worker, /row_number\(\) over\(partition by article_id order by id desc\)/);
+  assert.match(worker, /where rn<=30/);
   assert.match(worker, /select id,article_id,name,text,created from comments/);
   assert.match(worker, /l\.push\(\{id:r\.id,name:r\.name,text:r\.text,created:r\.created\}\)/);
 });
