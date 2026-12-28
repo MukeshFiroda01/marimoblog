@@ -344,7 +344,7 @@ async function pgArticle(id){
     };
     $('#cb').onclick=async()=>{
       const x=$('#ct').value.trim(),b=$('#cb'),st=$('#cs');if(!x||b.disabled)return;b.disabled=true;st.textContent='Posting…';
-      try{await api('/articles/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#cn').value||'Anonymous',text:x})});$('#ct').value='';st.textContent='Posted ✓';await load()}
+      try{await api('/articles/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#cn').value||'Anonymous',text:x})});a.comments=(Number(a.comments)||0)+1;$('#ct').value='';st.textContent='Posted ✓';await load()}
       catch(e){st.textContent=/429/.test(e.message)?'Slow down: please wait a minute before posting again.':'Could not post your comment. Please try again.'}
       finally{b.disabled=false}
     };
