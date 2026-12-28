@@ -572,6 +572,8 @@ async function pgQuiz(){
  };
  const avatar=u=>{try{const x=new URL(u);return x.protocol==='https:'&&x.hostname.endsWith('.myanimelist.net')?x.href:''}catch{return ''}};
  const profile=daily?.profile||{};
+ const ranks=[{name:'Rookie',min:0},{name:'Scout',min:500},{name:'Ace',min:1500},{name:'Elite',min:3000},{name:'Legend',min:6000},{name:'Mythic',min:10000}];
+ const getRank=xp=>{let i=0;for(let n=0;n<ranks.length;n++)if(xp>=ranks[n].min)i=n;const current=ranks[i],next=ranks[i+1];return{name:current.name,next:next?.name||'Max rank',remaining:next?Math.max(0,next.min-xp):0,pct:next?Math.max(0,Math.min(100,(xp-current.min)/(next.min-current.min)*100)):100}};
  const safeImg=(url,name)=>{const src=avatar(url);return src?'<img src="'+esc(src)+'" alt="" width="46" height="46" loading="lazy" referrerpolicy="no-referrer" style="width:46px;height:46px;object-fit:cover;border-radius:50%"><span>'+esc(name||'Anime fan')+'</span>':'<span class="tag">'+esc((name||'A').slice(0,1).toUpperCase())+'</span><span>'+esc(name||'Anime fan')+'</span>'};
  const loadLeaderboard=async(period='week')=>{
   leaderboardPeriod=period;
@@ -582,13 +584,23 @@ async function pgQuiz(){
  const showHome=async()=>{
   mode='home';let dailyError='';
   if(token){try{daily=await request('/api/quiz/daily')}catch(e){dailyError=e.message}}
-  const p=daily?.profile||{};
+  const p=daily?.profile||{},xp=Number(p.total_points||0),rank=getRank(xp);
+  const badges=[
+   ['First clear',!!p.last_played_day,'Complete your first Daily 5'],
+   ['3-day flame',Number(p.longest_streak||0)>=3,'Reach a three-day streak'],
+   ['7-day legend',Number(p.longest_streak||0)>=7,'Reach a seven-day streak'],
+   ['30-day mythic',Number(p.longest_streak||0)>=30,'Reach a 30-day streak'],
+   ['Perfect five',!!daily?.completed&&Number(daily.correct_count)===5,'Get all five correct today'],
+   ['XP hunter',xp>=5000,'Earn 5,000 total XP']
+  ];
+  const rankCard=token?'<section class="card" style="margin:0 0 22px;padding:20px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><span class="tag">YOUR ANIME RANK</span><h2 style="font-size:24px;letter-spacing:0;text-transform:none;color:var(--fg);margin:8px 0 2px">'+rank.name+'</h2><p class="meta">'+xp.toLocaleString()+' XP · '+(rank.remaining?rank.remaining.toLocaleString()+' XP to '+rank.next:'Top rank reached')+'</p></div><div style="font-size:30px" aria-hidden="true">✦</div></div><div style="height:9px;background:var(--alt);border-radius:99px;overflow:hidden;margin:14px 0"><div role="progressbar" aria-label="Progress to next anime rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(rank.pct)+'" style="height:100%;width:'+rank.pct+'%;background:var(--accent)"></div></div><b style="font-size:13px">Achievement badges</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px">'+badges.map(b=>'<div style="padding:10px;border:1px solid var(--line);border-radius:9px;opacity:'+(b[1]?'1':'.48')+'"><b style="font-size:12px">'+(b[1]?'✦ ':'◇ ')+b[0]+'</b><div class="meta" style="font-size:10px">'+b[2]+'</div></div>').join('')+'</div></section>':'';
   V.innerHTML=hd(['DAILY ANIME CHALLENGE'],'5 questions. One streak. Every day.','A fresh mix of anime trivia, shuffled questions and shuffled choices. Build your streak and climb the leaderboard.')+
    '<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:22px 0">'+
    '<article class="card"><span class="tag">TODAY</span><h2 style="margin:12px 0 4px">Daily 5</h2><p class="meta">Five random questions · one ranked attempt per day</p><div style="display:flex;gap:18px;margin:18px 0"><div><b style="font-size:26px">'+Number(p.current_streak||0)+'</b><div class="meta">Current streak</div></div><div><b style="font-size:26px">'+Number(p.longest_streak||0)+'</b><div class="meta">Best streak</div></div><div><b style="font-size:26px">'+Number(p.total_points||0)+'</b><div class="meta">Total XP</div></div></div>'+
    (token?(dailyError?'<p class="meta">'+esc(dailyError)+'</p>':daily?.completed?'<p class="meta">Today is complete: '+daily.correct_count+'/5 correct · '+daily.points+' XP earned.</p>':'<p class="meta">Your daily set is ready. Leave and return later to resume it.</p>'):'<p class="meta">Sign in to sync your streak and rank. Guests can still play practice quizzes.</p>')+
    (token?(daily?.completed?'<button class="nm" id="dailyDone" disabled>Completed today</button>':'<button id="dailyStart">Start today’s challenge</button>'):'<button id="quizSignIn">Sign in to keep your streak</button>')+
    '</article><article class="card"><span class="tag">PRACTICE</span><h2 style="margin:12px 0 4px">Just one more round?</h2><p class="meta">Unlimited randomized practice. Try new categories and difficulty levels without affecting your ranked daily score.</p><button class="nm" id="practiceStart" style="margin-top:16px">Play a practice round</button></article></div>'+
+   rankCard+
    '<section class="card" style="margin:22px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><span class="tag">COMMUNITY</span><h2 style="margin:8px 0 0">Anime leaderboard</h2></div><div class="bar"><button class="nm" data-period="week">This week</button><button class="nm" data-period="all">All time</button></div></div>'+
    (token?'<label style="display:flex;align-items:center;gap:9px;margin:16px 0"><input id="leaderboardOpt" type="checkbox" '+(p.leaderboard_opt_in?'checked':'')+'><span>Show my display name and character avatar on the public leaderboard</span></label>':'<p class="meta" style="margin:14px 0">Leaderboard participation is optional and requires an account. Emails are never displayed.</p>')+
    '<div id="quizLeaderboard" style="margin-top:12px"><p class="meta">Loading rankings…</p></div></section>'+
@@ -628,7 +640,7 @@ async function pgQuiz(){
  const showDailyResult=async(correct,points,streak,already)=>{
   mode='result';
   V.innerHTML=hd(['DAILY CHALLENGE COMPLETE'],'You showed up. That’s the streak.','Your daily five is complete. Come back tomorrow to keep the run going.')+
-   '<div class="card" style="max-width:680px;margin:24px auto;padding:clamp(22px,5vw,36px);text-align:center"><div style="font-size:48px">🔥</div><h2 style="font-size:32px;margin:8px 0">'+correct+'/5 correct</h2><p class="meta">Daily score</p><div class="cards" style="grid-template-columns:repeat(3,1fr);margin:22px 0"><div><b style="font-size:26px">+'+points+'</b><div class="meta">XP earned</div></div><div><b style="font-size:26px">'+streak+'</b><div class="meta">Day streak</div></div><div><b style="font-size:26px">'+(correct===5?'100%':'')+'</b><div class="meta">Accuracy'+(correct===5?' · perfect':'')+'</div></div></div><p class="meta">'+(correct===5?'Perfect run. You just unlocked the perfect-round bonus.':correct>=3?'Nice run. Your streak is safe.':'Every day counts. Come back tomorrow and beat this score.')+'</p><button id="quizHome" style="margin-top:18px">Back to quiz hub</button></div>';
+   '<div class="card" style="max-width:680px;margin:24px auto;padding:clamp(22px,5vw,36px);text-align:center"><div style="font-size:48px">🔥</div><h2 style="font-size:32px;margin:8px 0">'+correct+'/5 correct</h2><p class="meta">Daily score</p><div class="cards" style="grid-template-columns:repeat(3,1fr);margin:22px 0"><div><b style="font-size:26px">+'+points+'</b><div class="meta">XP earned</div></div><div><b style="font-size:26px">'+streak+'</b><div class="meta">Day streak</div></div><div><b style="font-size:26px">'+(correct===5?'100%':'')+'</b><div class="meta">Accuracy'+(correct===5?' · perfect':'')+'</div></div></div><p class="tag">Current rank: '+getRank(Number(daily?.profile?.total_points||0)).name+'</p><p class="meta">'+(correct===5?'Perfect run. You just unlocked the perfect-round bonus.':correct>=3?'Nice run. Your streak is safe.':'Every day counts. Come back tomorrow and beat this score.')+'</p><button id="quizHome" style="margin-top:18px">Back to quiz hub</button></div>';
   $('#quizHome').onclick=showHome;
   try{await loadLeaderboard(leaderboardPeriod)}catch{}
  };
