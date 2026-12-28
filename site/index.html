@@ -620,7 +620,7 @@ async function trackPageView(h,a){
 
 async function pgTools(){
  const KEY='marimoblog.watch.v1', moods=[['short','Short & complete'],['dark','Dark / psychological'],['cozy','Cozy / feel-good'],['power','Power-fantasy lead'],['adventure','Action & adventure']];
- const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.filter(v=>v&&Number.isInteger(v.id)&&v.id>0&&v.id<2e9).map(v=>{const total=Math.max(0,Math.min(10000,Number(v.total)||0)),watched=Math.max(0,Math.min(total||99999,Number(v.watched)||0));return {id:v.id,title:String(v.title||'Untitled anime').slice(0,200),total:total,watched:watched,cover:safe(String(v.cover||''))}}):[]}catch{return[]}};
+ const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.filter(v=>v&&Number.isInteger(v.id)&&v.id>0&&v.id<2e9).map(v=>{const total=Math.max(0,Math.min(10000,Number(v.total)||0)),watched=Math.max(0,Math.min(total||99999,Number(v.watched)||0)),cover=String(v.cover||'');return {id:v.id,title:String(v.title||'Untitled anime').slice(0,200),total:total,watched:watched,cover:/^https?:\\/\\//i.test(cover)?cover:''}}):[]}catch{return[]}};
  const save=x=>{try{localStorage.setItem(KEY,JSON.stringify(x.slice(0,100)))}catch{alert('Browser storage unavailable; progress was not saved.')}};
  let list=read(),cal=[],pool=[],tab='calendar';
  const nm=m=>m.title&&(m.title.english||m.title.romaji)||'Untitled anime';
