@@ -791,7 +791,7 @@ export default{async fetch(req,env,ctx){
     }
     if(p==='/api/articles/search'&&M==='GET'){
       const raw=String(u.searchParams.get('q')||'').trim().slice(0,120);
-      const tokens=raw.normalize('NFKC').match(/[\\p{L}\\p{N}]+/gu)||[];
+      const tokens=raw.normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[];
       if(!tokens.length)return R({items:[],has_more:false,next_before:null});
       const kind=String(u.searchParams.get('kind')||'').trim().slice(0,30);
       const before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||40));
