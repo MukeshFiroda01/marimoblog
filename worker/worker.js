@@ -616,7 +616,8 @@ export default{async fetch(req,env,ctx){
       const binds=viewer?[type,mediaId,viewer.id,viewer.id]:[type,mediaId];
       const summary=await env.DB.prepare('SELECT count(*) review_count,round(avg(r.rating),2) average_rating FROM reader_reviews r WHERE r.media_type=? AND r.media_id=?'+visibility).bind(...binds).first();
       const rows=(await env.DB.prepare('SELECT r.user_id,r.rating,r.review,r.spoiler,r.created_at,r.updated_at,p.display_name,p.avatar_character_name,p.avatar_character_url FROM reader_reviews r LEFT JOIN quiz_profiles p ON p.user_id=r.user_id WHERE r.media_type=? AND r.media_id=?'+visibility+' ORDER BY r.updated_at DESC,r.user_id LIMIT 50').bind(...binds).all()).results;
-      return R({review_count:Number(summary.review_count||0),average_rating:summary.average_rating===null?null:Number(summary.average_rating),reviews:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))},200,viewer?'private, no-store':'public, max-age=30, s-maxage=60');
+      const mine=viewer?await env.DB.prepare('SELECT rating,review,spoiler,created_at,updated_at FROM reader_reviews WHERE user_id=? AND media_type=? AND media_id=?').bind(viewer.id,type,mediaId).first():null;
+      return R({review_count:Number(summary.review_count||0),average_rating:summary.average_rating===null?null:Number(summary.average_rating),my_review:mine?{...mine,spoiler:!!mine.spoiler,created_at:Number(mine.created_at),updated_at:Number(mine.updated_at)}:null,reviews:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))},200,viewer?'private, no-store':'public, max-age=30, s-maxage=60');
     }
     if(p==='/api/reviews'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to publish a review'},401);
