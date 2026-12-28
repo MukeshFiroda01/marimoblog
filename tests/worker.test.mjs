@@ -74,7 +74,7 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
 });
 
 
-test('community summary returns recent discussions and top discussed articles in two indexed reads',async()=>{
+test('community summary returns recent discussions and top discussed articles in two bounded reads',async()=>{
   const x=make();
   const one=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('Review','One','Body',?)").run(nowS()).lastInsertRowid);
   const two=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('News','Two','Body',?)").run(nowS()+1).lastInsertRowid);
