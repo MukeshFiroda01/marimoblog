@@ -505,6 +505,66 @@ export default{async fetch(req,env,ctx){
       const result=await env.DB.prepare('DELETE FROM reader_library_items WHERE user_id=? AND url=?').bind(user.id,url).run();
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
+    if(p==='/api/follows/counts'&&M==='GET'){
+      const target=String(u.searchParams.get('user_id')||'').trim();
+      if(!target||target.length>80)return R({detail:'user_id required'},400);
+      const row=await env.DB.prepare('SELECT (SELECT count(*) FROM reader_follows WHERE following_id=?) followers,(SELECT count(*) FROM reader_follows WHERE follower_id=?) following').bind(target,target).first();
+      return R({followers:Number(row.followers||0),following:Number(row.following||0)});
+    }
+    if(p==='/api/follows'&&M==='GET'){
+      const target=String(u.searchParams.get('user_id')||'').trim(),direction=u.searchParams.get('direction')==='following'?'following':'followers';
+      const before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      if(!target||target.length>80||!Number.isSafeInteger(before)||before<0)return R({detail:'valid user_id and cursor required'},400);
+      const column=direction==='followers'?'following_id':'follower_id',other=direction==='followers'?'follower_id':'following_id';
+      const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<?) ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(target,before,before,limit).all()).results;
+      return R(rows.map(x=>({...x,created_at:Number(x.created_at)})));
+    }
+    if(p==='/api/follows'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to follow readers'},401);
+      if(await hit(env,req,'reader_follow_write',20,60))return R({detail:'slow down'},429);
+      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
+      const target=String(d.target_user_id||'').trim();
+      if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
+      await ensureQuizProfile(env,user);
+      const exists=await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first();
+      if(!exists)return R({detail:'reader profile not found'},404);
+      await env.DB.prepare('INSERT OR IGNORE INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').bind(user.id,target,now()).run();
+      return R({ok:true,following:true});
+    }
+    if(p==='/api/follows'&&M==='DELETE'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to manage follows'},401);
+      if(await hit(env,req,'reader_follow_write',20,60))return R({detail:'slow down'},429);
+      const target=String(u.searchParams.get('target_user_id')||'').trim();
+      if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
+      const result=await env.DB.prepare('DELETE FROM reader_follows WHERE follower_id=? AND following_id=?').bind(user.id,target).run();
+      return R({ok:true,following:false,removed:Number(result.meta.changes||0)});
+    }
+    if(p==='/api/reviews'&&M==='GET'){
+      const type=String(u.searchParams.get('type')||'').toUpperCase(),mediaId=Number(u.searchParams.get('media_id'));
+      if(!['ANIME','MANGA'].includes(type)||!Number.isSafeInteger(mediaId)||mediaId<1||mediaId>2147483647)return R({detail:'valid type and media_id required'},400);
+      const summary=await env.DB.prepare('SELECT count(*) review_count,round(avg(rating),2) average_rating FROM reader_reviews WHERE media_type=? AND media_id=?').bind(type,mediaId).first();
+      const rows=(await env.DB.prepare('SELECT r.user_id,r.rating,r.review,r.spoiler,r.created_at,r.updated_at,p.display_name,p.avatar_character_name,p.avatar_character_url FROM reader_reviews r LEFT JOIN quiz_profiles p ON p.user_id=r.user_id WHERE r.media_type=? AND r.media_id=? ORDER BY r.updated_at DESC,r.user_id LIMIT 50').bind(type,mediaId).all()).results;
+      return R({review_count:Number(summary.review_count||0),average_rating:summary.average_rating===null?null:Number(summary.average_rating),reviews:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))});
+    }
+    if(p==='/api/reviews'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to publish a review'},401);
+      if(await hit(env,req,'reader_review_write',5,60))return R({detail:'slow down'},429);
+      const d=await body(req,8192);if(d===null)return R({detail:'too big'},413);
+      const type=String(d.type||'').toUpperCase(),mediaId=Number(d.media_id),title=typeof d.title==='string'?d.title.trim():'',cover=typeof d.cover==='string'?d.cover.trim():'',rating=Number(d.rating),review=typeof d.review==='string'?d.review.trim():'',spoiler=d.spoiler===true;
+      if(!['ANIME','MANGA'].includes(type)||!Number.isSafeInteger(mediaId)||mediaId<1||mediaId>2147483647||!title||title.length>240||!Number.isInteger(rating)||rating<1||rating>10||review.length>2000||(d.spoiler!==undefined&&typeof d.spoiler!=='boolean')||cover.length>2048)return R({detail:'invalid review fields'},400);
+      if(cover){let parsed;try{parsed=new URL(cover)}catch{return R({detail:'invalid cover URL'},400)}if(parsed.protocol!=='https:'||!/(^|\\.)anilist\\.co$/i.test(parsed.hostname)||parsed.username||parsed.password)return R({detail:'cover must use HTTPS AniList image URL'},400)}
+      await ensureQuizProfile(env,user);
+      const timestamp=now();
+      await env.DB.prepare('INSERT INTO reader_reviews(user_id,media_type,media_id,title,cover,rating,review,spoiler,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,media_type,media_id) DO UPDATE SET title=excluded.title,cover=excluded.cover,rating=excluded.rating,review=excluded.review,spoiler=excluded.spoiler,updated_at=excluded.updated_at').bind(user.id,type,mediaId,title,cover,rating,review,spoiler?1:0,timestamp,timestamp).run();
+      return R({ok:true,updated_at:timestamp});
+    }
+    if(p==='/api/reviews'&&M==='DELETE'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to remove your review'},401);
+      const type=String(u.searchParams.get('type')||'').toUpperCase(),mediaId=Number(u.searchParams.get('media_id'));
+      if(!['ANIME','MANGA'].includes(type)||!Number.isSafeInteger(mediaId)||mediaId<1)return R({detail:'valid type and media_id required'},400);
+      const result=await env.DB.prepare('DELETE FROM reader_reviews WHERE user_id=? AND media_type=? AND media_id=?').bind(user.id,type,mediaId).run();
+      return R({ok:true,removed:Number(result.meta.changes||0)});
+    }
     if(p==='/api/watchlist'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
       if(await hit(env,req,'reader_watchlist_read',30,60))return R({detail:'slow down'},429);
