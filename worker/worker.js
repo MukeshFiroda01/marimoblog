@@ -480,8 +480,9 @@ export default{async fetch(req,env,ctx){
         let parsed;try{parsed=new URL(url)}catch{return R({detail:'invalid library URL'},400)}
         if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)return R({detail:'library URLs must be secure HTTPS links without embedded credentials'},400);
         if(seen.has(url))return R({detail:'duplicate URL in batch'},400);seen.add(url);
-        const parsedDate=typeof item.savedAt==='string'?Date.parse(item.savedAt):NaN;
-        const savedAt=Number.isFinite(parsedDate)?Math.floor(parsedDate/1000):now();
+        const hasSavedAt=item.savedAt!==undefined,parsedDate=typeof item.savedAt==='string'?Date.parse(item.savedAt):NaN;
+        if(hasSavedAt&&!Number.isFinite(parsedDate))return R({detail:'invalid saved date'},400);
+        const savedAt=hasSavedAt?Math.floor(parsedDate/1000):now();
         if(savedAt<946684800||savedAt>now()+86400)return R({detail:'invalid saved date'},400);
         items.push({url,title,provider,savedAt});
       }
