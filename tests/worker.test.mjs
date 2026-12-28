@@ -316,15 +316,17 @@ test('Studio analytics reports pageviews, distinct network hashes and ranked pag
   await x.call('POST','/api/analytics/pageview',{route:'article',content_id:12,referrer_host:'reddit.com'},{'CF-Connecting-IP':'198.51.100.2'});
   const [status,data]=await bridge(x,{action:'analytics'});
   assert.equal(status,200);
-  assert.equal(data.page_views_24h,3);
-  assert.equal(data.page_views_7d,3);
-  assert.equal(data.page_views_30d,3);
-  assert.equal(data.distinct_network_hashes_30d,2);
+  assert.equal(data.analytics_sample_rate,0.05);
+  assert.equal(data.analytics_is_estimate,true);
+  assert.equal(data.page_views_24h,60);
+  assert.equal(data.page_views_7d,60);
+  assert.equal(data.page_views_30d,60);
+  assert.equal(data.distinct_network_hashes_30d,40);
   assert.equal(data.top_pages[0].route,'article');
   assert.equal(data.top_pages[0].content_id,12);
-  assert.equal(data.top_pages[0].views,2);
+  assert.equal(data.top_pages[0].views,40);
   assert.equal(data.top_referrers[0].referrer_host,'google.com');
-  assert.equal(data.top_referrers[0].views,2);
+  assert.equal(data.top_referrers[0].views,40);
 });
 
 
