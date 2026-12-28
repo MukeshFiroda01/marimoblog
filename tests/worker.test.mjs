@@ -609,3 +609,20 @@ test('account library enforces a 500-item per-user cap without blocking updates'
     assert.equal(x.db.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').get(quizUser.id).n,500);
   });
 });
+
+
+test('account library can clear all rows for only the authenticated account',async()=>{
+  const x=make();
+  for(let i=0;i<3;i++)x.db.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,'https://example.com/'+i,'Item '+i,'external',nowS(),nowS());
+  const other={id:'clear-other-user',user_metadata:{}};
+  await withQuizAuth(other,async()=>{
+    const [status,result]=await x.call('DELETE','/api/library?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(result.removed,0);
+  });
+  await withQuizAuth(quizUser,async()=>{
+    const [status,result]=await x.call('DELETE','/api/library?clear=1',undefined,quizAuth);
+    assert.equal(status,200);assert.equal(result.removed,3);
+    const [readStatus,rows]=await x.call('GET','/api/library',undefined,quizAuth);
+    assert.equal(readStatus,200);assert.deepEqual(rows,[]);
+  });
+});
