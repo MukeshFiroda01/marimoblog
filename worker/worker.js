@@ -143,8 +143,10 @@ async function studioBridge(req,env){
           try{
             await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
           }catch(error){
-            // A concurrent request may have linked this draft to a different article after our
-            // initial lookup. Convert the unique-key race into a stable conflict, not HTTP 500.
+            // Only handle the unique draft-key race. Do not mask unrelated D1
+            // failures as a successful retry merely because a mapping exists.
+            const message=String(error?.message||error);
+            if(!/UNIQUE constraint failed:\\s*articles\\.studio_draft_id/i.test(message))throw error;
             if(draftId){
               const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
               if(raced){
