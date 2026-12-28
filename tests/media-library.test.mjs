@@ -65,3 +65,63 @@ test('Media Hub and My Library are discoverable and described in the privacy not
   assert.match(sitemap,/\/library\//);
   assert.match(renderer,/"media\/", "library\/"/);
 });
+
+function makeSaveHarness(initial='[]') {
+  let handler;
+  const values=new Map([['marimoblog.reader-library.v1',initial]]);
+  const button={dataset:{title:'Example article',url:'articles/1/'},textContent:'Save to My Library',attributes:{},setAttribute(k,v){this.attributes[k]=v}};
+  const context={
+    URL,Date,
+    location:{href:'https://example.test/marimoblog/',origin:'https://example.test'},
+    document:{addEventListener(type,fn){assert.equal(type,'click');handler=fn}},
+    localStorage:{getItem(k){return values.get(k)??null},setItem(k,v){values.set(k,v)}}
+  };
+  vm.runInNewContext(save,context);
+  return {button,values,click(){handler({target:{closest(selector){return selector==='[data-save-article]'?button:null}}})}};
+}
+
+test('Save-to-Library stores one same-origin article and is idempotent',()=>{
+  const h=makeSaveHarness();
+  h.click();
+  let items=JSON.parse(h.values.get('marimoblog.reader-library.v1'));
+  assert.equal(items.length,1);
+  assert.equal(items[0].url,'https://example.test/marimoblog/articles/1/');
+  assert.equal(items[0].provider,'article');
+  assert.equal(h.button.attributes['aria-pressed'],'true');
+  h.click();
+  items=JSON.parse(h.values.get('marimoblog.reader-library.v1'));
+  assert.equal(items.length,1);
+  assert.equal(h.button.textContent,'Saved in My Library');
+});
+
+test('Save-to-Library rejects cross-origin and non-HTTPS targets',()=>{
+  const h=makeSaveHarness();
+  h.button.dataset.url='https://attacker.example/collect';
+  h.click();
+  assert.equal(JSON.parse(h.values.get('marimoblog.reader-library.v1')).length,0);
+  assert.equal(h.button.textContent,'Unable to save this article');
+  h.button.dataset.url='http://example.test/article';
+  h.click();
+  assert.equal(JSON.parse(h.values.get('marimoblog.reader-library.v1')).length,0);
+});
+
+test('Save-to-Library bounds the list and filters malformed stored records',()=>{
+  const initial=JSON.stringify([
+    {title:'bad provider',url:'https://example.test/bad',provider:'unknown'},
+    {title:'valid existing',url:'https://example.test/existing',provider:'article'}
+  ]);
+  const h=makeSaveHarness(initial);
+  h.button.dataset.url='articles/new/';
+  h.click();
+  const items=JSON.parse(h.values.get('marimoblog.reader-library.v1'));
+  assert.equal(items.length,2);
+  assert.equal(items[0].url,'https://example.test/marimoblog/articles/new/');
+  assert.equal(items[1].url,'https://example.test/existing');
+  const full=Array.from({length:500},(_,i)=>({title:'Article '+i,url:'https://example.test/a/'+i,provider:'article'}));
+  const capped=makeSaveHarness(JSON.stringify(full));
+  capped.button.dataset.url='articles/new/';
+  capped.click();
+  const after=JSON.parse(capped.values.get('marimoblog.reader-library.v1'));
+  assert.equal(after.length,500);
+  assert.equal(after[0].url,'https://example.test/marimoblog/articles/new/');
+});
