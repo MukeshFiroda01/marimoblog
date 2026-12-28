@@ -108,6 +108,7 @@ test('Studio can revise an existing public article without allowing another draf
 
 test('concurrent requests cannot bind one Studio draft to two existing public articles',async()=>{
   const x=make({},1),draft='b4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  x.db.prepare("INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)").run('News','Second article','Second body',null,nowS());
   const results=await Promise.all([
     bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Winner A',body:'Body A'}),
     bridge(x,{action:'upsert_article',draft_id:draft,id:2,kind:'News',title:'Winner B',body:'Body B'})
