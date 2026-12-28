@@ -1,0 +1,29 @@
+name: One-time staging peak load test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: marimoblog-one-time-staging-peak-test
+  cancel-in-progress: false
+jobs:
+  staging-peak-test:
+    if: github.event.head_commit.message == 'Run staging peak load test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run 1,000-visitor 60-second read-only staging peak test
+        run: node scripts/staging-load-test.mjs --run-staging --visitors 1000 --duration-seconds 60 --max-inflight 20 | tee staging-peak-result.json
+      - name: Preserve peak test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marimoblog-staging-peak-result
+          path: staging-peak-result.json
+          if-no-files-found: ignore
+          retention-days: 7
