@@ -68,6 +68,7 @@ async function suite(name,repo){
   if(true){[s]=await call('POST','/api/articles',{title:'t',body:'b',anime_id:'x"><script>'},A);ok(s===400,'anime_id must be a number');[s]=await call('POST','/api/articles',{title:' ',body:'b'},A);ok(s===400,'empty title')}
   // rate limit + spoof
   for(let i=0;i<5;i++){[s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'hi'+i});ok(s===200,'comment '+i)}
+  [s,j]=await call('GET','/api/articles');ok(s===200&&j.find(a=>a.id===ID).comments===5,'article list includes comment counts for client-side most-discussed sorting without per-article requests');
   [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'6th'});ok(s===429,'6th limited');
   [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'a',text:'spoof'},{'X-Forwarded-For':'9.9.9.9'});ok(s===429,'fake X-Forwarded-For ignored');
   [s]=await call('POST','/api/articles/'+ID+'/comments',{name:'b',text:'other'},{'CF-Connecting-IP':'2.2.2.2'});ok(s===200,'other visitor ok');
