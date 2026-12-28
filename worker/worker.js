@@ -632,7 +632,11 @@ export default{async fetch(req,env,ctx){
       const exists=await env.DB.prepare('SELECT user_id FROM quiz_profiles WHERE user_id=?').bind(target).first();
       if(!exists)return R({detail:'reader profile not found'},404);
       if(await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(user.id,target,target,user.id).first())return R({detail:'reader profile not found'},404);
-      await env.DB.prepare('INSERT OR IGNORE INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').bind(user.id,target,now()).run();
+      const followedAt=now();
+      const followed=await env.DB.prepare('INSERT OR IGNORE INTO reader_follows(follower_id,following_id,created_at) VALUES(?,?,?)').bind(user.id,target,followedAt).run();
+      if(Number(followed.meta.changes||0)){
+        await env.DB.prepare("INSERT INTO reader_notification_events(recipient_id,actor_id,event_type,created_at) VALUES(?,?,'FOLLOW',?)").bind(target,user.id,followedAt).run();
+      }
       return R({ok:true,following:true});
     }
     if(p==='/api/follows'&&M==='DELETE'){
@@ -642,6 +646,28 @@ export default{async fetch(req,env,ctx){
       if(!target||target.length>80||target===user.id)return R({detail:'valid target_user_id required'},400);
       const result=await env.DB.prepare('DELETE FROM reader_follows WHERE follower_id=? AND following_id=?').bind(user.id,target).run();
       return R({ok:true,following:false,removed:Number(result.meta.changes||0)});
+    }
+    if(p==='/api/notifications'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view notifications'},401);
+      if(await hit(env,req,'reader_notifications_read',60,60))return R({detail:'slow down'},429);
+      const before=Number(u.searchParams.get('before')||0),limit=Math.min(50,Math.max(1,Number(u.searchParams.get('limit'))||25));
+      if(!Number.isSafeInteger(before)||before<0)return R({detail:'valid cursor required'},400);
+      const where="((e.event_type='FOLLOW' AND e.recipient_id=?) OR (e.event_type='REVIEW' AND EXISTS(SELECT 1 FROM reader_follows f WHERE f.follower_id=? AND f.following_id=e.actor_id AND f.created_at<=e.created_at))) AND NOT EXISTS(SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=e.actor_id) OR (b.blocker_id=e.actor_id AND b.blocked_id=?))";
+      const rows=(await env.DB.prepare("SELECT e.event_id,e.actor_id,p.display_name,e.event_type,e.media_type,e.media_id,e.title,e.created_at,CASE WHEN rd.event_id IS NULL THEN 0 ELSE 1 END is_read FROM reader_notification_events e LEFT JOIN quiz_profiles p ON p.user_id=e.actor_id LEFT JOIN reader_notification_reads rd ON rd.reader_id=? AND rd.event_id=e.event_id WHERE "+where+" AND (?=0 OR e.event_id<?) ORDER BY e.event_id DESC LIMIT ?").bind(user.id,user.id,user.id,user.id,user.id,before,before,limit).all()).results;
+      const unread=await env.DB.prepare("SELECT count(*) n FROM reader_notification_events e LEFT JOIN reader_notification_reads rd ON rd.reader_id=? AND rd.event_id=e.event_id WHERE "+where+" AND rd.event_id IS NULL").bind(user.id,user.id,user.id,user.id,user.id).first();
+      return R({items:rows.map(x=>({...x,event_id:Number(x.event_id),media_id:x.media_id==null?null:Number(x.media_id),created_at:Number(x.created_at),is_read:!!x.is_read})),unread_count:Number(unread?.n||0)},200,'private, no-store');
+    }
+    if(p==='/api/notifications/read'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to update notifications'},401);
+      if(await hit(env,req,'reader_notifications_write',30,60))return R({detail:'slow down'},429);
+      const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);
+      if(!Array.isArray(d.event_ids)||d.event_ids.length<1||d.event_ids.length>50)return R({detail:'send 1 to 50 event_ids'},400);
+      const ids=[...new Set(d.event_ids.map(Number))];
+      if(ids.some(id=>!Number.isSafeInteger(id)||id<1))return R({detail:'invalid event_ids'},400);
+      const marks=ids.map(()=>'?').join(',');
+      const sql="INSERT OR IGNORE INTO reader_notification_reads(reader_id,event_id,read_at) SELECT ?,e.event_id,? FROM reader_notification_events e WHERE e.event_id IN ("+marks+") AND ((e.event_type='FOLLOW' AND e.recipient_id=?) OR (e.event_type='REVIEW' AND EXISTS(SELECT 1 FROM reader_follows f WHERE f.follower_id=? AND f.following_id=e.actor_id AND f.created_at<=e.created_at))) AND NOT EXISTS(SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=e.actor_id) OR (b.blocker_id=e.actor_id AND b.blocked_id=?))";
+      const result=await env.DB.prepare(sql).bind(user.id,now(),...ids,user.id,user.id,user.id,user.id).run();
+      return R({ok:true,marked:Number(result.meta.changes||0)});
     }
     if(p==='/api/social/feed'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view reader activity'},401);
@@ -672,6 +698,8 @@ export default{async fetch(req,env,ctx){
       await ensureQuizProfile(env,user);
       const timestamp=now();
       await env.DB.prepare('INSERT INTO reader_reviews(user_id,media_type,media_id,title,cover,rating,review,spoiler,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,media_type,media_id) DO UPDATE SET title=excluded.title,cover=excluded.cover,rating=excluded.rating,review=excluded.review,spoiler=excluded.spoiler,updated_at=excluded.updated_at').bind(user.id,type,mediaId,title,cover,rating,review,spoiler?1:0,timestamp,timestamp).run();
+      await env.DB.prepare("INSERT INTO reader_notification_events(recipient_id,actor_id,event_type,media_type,media_id,title,created_at) VALUES(NULL,?,'REVIEW',?,?,?,?)").bind(user.id,type,mediaId,title,timestamp).run();
+      await env.DB.prepare('DELETE FROM reader_notification_events WHERE created_at<?').bind(timestamp-180*86400).run();
       return R({ok:true,updated_at:timestamp});
     }
     if(p==='/api/reviews'&&M==='DELETE'){
@@ -679,6 +707,8 @@ export default{async fetch(req,env,ctx){
       const type=String(u.searchParams.get('type')||'').toUpperCase(),mediaId=Number(u.searchParams.get('media_id'));
       if(!['ANIME','MANGA'].includes(type)||!Number.isSafeInteger(mediaId)||mediaId<1)return R({detail:'valid type and media_id required'},400);
       const result=await env.DB.prepare('DELETE FROM reader_reviews WHERE user_id=? AND media_type=? AND media_id=?').bind(user.id,type,mediaId).run();
+      const events=(await env.DB.prepare("SELECT event_id FROM reader_notification_events WHERE actor_id=? AND event_type='REVIEW' AND media_type=? AND media_id=?").bind(user.id,type,mediaId).all()).results;
+      if(events.length){const ids=events.map(x=>Number(x.event_id));const marks=ids.map(()=>'?').join(',');await env.DB.prepare('DELETE FROM reader_notification_reads WHERE event_id IN ('+marks+')').bind(...ids).run();await env.DB.prepare('DELETE FROM reader_notification_events WHERE event_id IN ('+marks+')').bind(...ids).run();}
       return R({ok:true,removed:Number(result.meta.changes||0)});
     }
     if(p==='/api/watchlist'&&M==='GET'){
