@@ -147,7 +147,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -502,6 +502,26 @@ async function pgQuiz(){
   $('#quizNext').onclick=()=>{index++;locked=false;draw()};
  };draw();
 }
+let authClientPromise=null,authClient=null,authSubscription=null;
+function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error('Authentication library did not initialize.'));s.onerror=()=>reject(new Error('Could not load the sign-in service.'));document.head.appendChild(s)});return authClientPromise}
+async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
+async function pgAccount(){
+ const redirect=location.origin+location.pathname+'#/account';
+ V.innerHTML=hd(['YOUR ACCOUNT'],'Sign in to MarimoBlog','Optional account access. Reading articles, commenting and using your browser-local library remain available to guests.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
+ const panel=$('#accountPanel'),status=$('#accountStatus');
+ if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY){status.textContent='Guest mode is available. Account sign-in will appear after the authentication service is configured.';panel.innerHTML='<p class="meta">No sign-in provider is connected yet. Your local reading library and public-site features continue to work without an account.</p><p style="margin-top:16px"><a class="tag" href="#/">Continue as guest</a></p>';return}
+ try{const client=await getAuthClient();
+ const draw=session=>{if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';draw(null)}};return}
+ panel.innerHTML='<form id="accountForm" class="f"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><div class="bar"><button type="submit">Sign in</button><button type="button" class="nm" id="accountCreate">Create account</button></div></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
+ $('#accountForm').onsubmit=async e=>{e.preventDefault();const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;status.textContent='Signing in…';const {data,error}=await client.auth.signInWithPassword({email,password});if(error){status.textContent=error.message;return}status.textContent='Signed in successfully.';draw(data.session)};
+ $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
+ if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
+ };
+ const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);
+ if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
+ }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+}
+
 function route(){
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
@@ -510,7 +530,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
