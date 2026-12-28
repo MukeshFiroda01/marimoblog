@@ -45,4 +45,4 @@ class PruneStaleArticleFilesTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(stream=sys.stdout)
