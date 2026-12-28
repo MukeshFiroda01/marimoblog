@@ -3,6 +3,7 @@
 # Run:  python main.py   then open http://localhost:8000
 import threading
 import asyncio, copy, json, os, re, secrets, sqlite3, time, urllib.request
+from collections import OrderedDict
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.middleware.gzip import GZipMiddleware
@@ -23,7 +24,7 @@ async def _headers(req, call_next):
     return r
 _D = os.path.dirname(os.path.abspath(__file__))
 _DB = os.path.join(_D, "nexus.db")
-_CACHE = {}
+_CACHE = OrderedDict()
 CARD = ("id title{english romaji} coverImage{large} averageScore genres seasonYear format popularity "
         "startDate{month day} nextAiringEpisode{airingAt episode}")
 
@@ -48,15 +49,18 @@ async def _ask(query, variables, key, old):
         if old:
             return old[1]  # AniList is down or rate limiting, show the last good answer
         raise HTTPException(502, "AniList is not answering right now")
-    if len(_CACHE) > 400:
-        _CACHE.clear()
     _CACHE[key] = (time.time(), data)
+    _CACHE.move_to_end(key)
+    while len(_CACHE) > 400:
+        _CACHE.popitem(last=False)
     return data
 
 
 async def gql(query, variables=None, ttl=600):
     key = query + json.dumps(variables or {}, sort_keys=True)
     hit = _CACHE.get(key)
+    if hit:
+        _CACHE.move_to_end(key)
     age = time.time() - hit[0] if hit else None
     if hit and age < ttl:
         return hit[1]
