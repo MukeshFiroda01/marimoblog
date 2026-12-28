@@ -106,7 +106,7 @@ test('article full-text search indexes title, kind and body and paginates beyond
   assert.equal(status,200);assert.deepEqual(data.items.map(x=>x.id),[two]);
   [status,data]=await x.call('GET','/api/articles/search?q=ninja+academy');
   assert.equal(status,200);assert.deepEqual(data.items.map(x=>x.id),[one]);
-  x.db.prepare('UPDATE articles SET body=? WHERE id=?').run('An updated phoenix expedition',one);
+  x.db.prepare('UPDATE articles SET title=?,body=? WHERE id=?').run('Phoenix expedition','An updated phoenix expedition',one);
   [status,data]=await x.call('GET','/api/articles/search?q=hidden+village');
   assert.equal(status,200);assert.equal(data.items.some(x=>x.id===one),false);
   [status,data]=await x.call('GET','/api/articles/search?q=phoenix');
@@ -121,14 +121,14 @@ test('article full-text search indexes title, kind and body and paginates beyond
 test('article FTS migration is repeatable and indexes existing articles',()=>{
   const db=new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
-  db.exec(\"INSERT INTO articles(kind,title,body) VALUES('Guide','Existing article','Searchable migration content')\");
+  db.exec("INSERT INTO articles(kind,title,body) VALUES('Guide','Existing article','Searchable migration content')");
   const migration=fs.readFileSync(root+'worker/article-search-fts5-migration.sql','utf8');
   db.exec(migration);db.exec(migration);
-  const rows=db.prepare(\"SELECT a.id FROM articles_fts JOIN articles a ON a.id=articles_fts.rowid WHERE articles_fts MATCH ?\").all('\"migration\" AND \"content\"');
+  const rows=db.prepare("SELECT a.id FROM articles_fts JOIN articles a ON a.id=articles_fts.rowid WHERE articles_fts MATCH ?").all('"migration" AND "content"');
   assert.equal(rows.length,1);
-  db.prepare(\"UPDATE articles SET body='Changed indexed words' WHERE id=?\").run(rows[0].id);
-  assert.equal(db.prepare(\"SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'migration'\").get().n,0);
-  assert.equal(db.prepare(\"SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'changed'\").get().n,1);
+  db.prepare("UPDATE articles SET title='Changed title',body='Changed indexed words' WHERE id=?").run(rows[0].id);
+  assert.equal(db.prepare("SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'migration'").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM articles_fts WHERE articles_fts MATCH 'changed'").get().n,1);
 });
 
 test('public reads work while direct public article writes remain disabled',async()=>{
