@@ -1,0 +1,30 @@
+name: One-time staging load test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: marimoblog-one-time-staging-load-test
+  cancel-in-progress: false
+jobs:
+  staging-load-test:
+    if: github.event.head_commit.message == 'Run one-time staging load test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run guarded 1,000-visitor read-only staging test
+        run: node scripts/staging-load-test.mjs --run-staging | tee staging-load-result.json
+      - name: Preserve test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marimoblog-staging-load-result
+          path: staging-load-result.json
+          if-no-files-found: ignore
+          retention-days: 7
