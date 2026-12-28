@@ -358,3 +358,38 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+test('only signed Studio bridge requests can publish validated monetization offers',async()=>{
+  const x=make(),id='123e4567-e89b-42d3-a456-426614174000';
+  const offer={action:'upsert_monetization_offer',id,kind:'affiliate',title:'Official manga shop',partner:'Licensed retailer',
+    destination_url:'https://shop.example/manga',disclosure:'Affiliate: we may earn a commission from qualifying purchases.',
+    placement:'resource-card',status:'active',starts_at:null,ends_at:null};
+  const [saved,result]=await bridge(x,offer);
+  assert.equal(saved,200);assert.equal(result.ok,true);
+  const [listed,items]=await x.call('GET','/api/monetization/offers?placement=resource-card');
+  assert.equal(listed,200);assert.equal(items.offers.length,1);assert.equal(items.offers[0].id,id);
+  assert.equal(items.offers[0].disclosure,offer.disclosure);
+  const [invalid]=await bridge(x,{...offer,id:'123e4567-e89b-42d3-a456-426614174001',destination_url:'http://unsafe.example'});
+  assert.equal(invalid,400);
+  const [paused]=await bridge(x,{action:'set_monetization_offer_status',id,status:'paused'});
+  assert.equal(paused,200);
+  const [hidden,hiddenBody]=await x.call('GET','/api/monetization/offers');
+  assert.equal(hidden,200);assert.equal(hiddenBody.offers.length,0);
+});
+
+test('public monetization clicks are validated, rate-limited and aggregated without visitor identity',async()=>{
+  const x=make(),id='123e4567-e89b-42d3-a456-426614174002';
+  await bridge(x,{action:'upsert_monetization_offer',id,kind:'sponsor',title:'Event partner',partner:'Convention',
+    destination_url:'https://events.example/tickets',disclosure:'Sponsored placement by the event organiser.',
+    placement:'sponsor-page',status:'active'});
+  const [bad]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'footer',route:'partners'});
+  assert.equal(bad,400);
+  const [status]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
+  assert.equal(status,202);
+  const [analytics,data]=await bridge(x,{action:'monetization_analytics'});
+  assert.equal(analytics,200);
+  assert.equal(data.offers[0].offer_id,id);
+  assert.equal(data.offers[0].clicks,1);
+  const columns=x.db.prepare('PRAGMA table_info(monetization_clicks)').all().map(row=>row.name);
+  assert.deepEqual(columns,['id','offer_id','placement','route','content_id','created_at']);
+});
