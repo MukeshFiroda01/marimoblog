@@ -37,8 +37,8 @@ if "does not offer reader accounts" in privacy or "before enabling accounts" in 
     raise SystemExit("Privacy notice contains obsolete account claims.")
 
 build_workflow = (ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
-if build_workflow.count("            site/articles") < 2:
-    raise SystemExit("Generated article pages must persist in both restore and save caches.")
+if build_workflow.count("            site/articles") < 2 or build_workflow.count("            site/sitemap.xml") < 2:
+    raise SystemExit("Generated article pages and sitemap must persist in both restore and save caches.")
 
 robots = (SITE / "robots.txt").read_text(encoding="utf-8")
 if "Disallow: /admin.html" not in robots or "Sitemap:" not in robots:
