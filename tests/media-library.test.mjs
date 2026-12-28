@@ -15,7 +15,8 @@ const start = media.indexOf('function safeEmbed(provider,raw)');
 const end = media.indexOf('function loadPlayer()', start);
 assert.ok(start >= 0 && end > start);
 const context = { URL, location: { hostname: 'mukeshfiroda01.github.io' } };
-vm.runInNewContext(media.slice(start, end) + '\nglobalThis.safeEmbed = safeEmbed;', context);
+vm.runInNewContext(media.slice(start, end) + '
+globalThis.safeEmbed = safeEmbed;', context);
 
 test('Media Hub embeds only supported HTTPS providers and canonical player URLs', () => {
   assert.equal(context.safeEmbed('youtube','https://youtu.be/dQw4w9WgXcQ'),'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
@@ -46,7 +47,12 @@ test('My Library is guest-local by default, bounded, exportable and optionally s
   assert.match(library,/target='_blank'/);
   assert.match(library,/rel='noopener noreferrer'/);
   assert.match(library,/u\.protocol==='https:'/);
-  assert.match(library,/id="sync"/);\n  assert.match(library,/addEventListener\('click',sync\)/);\n  assert.match(library,/function loadSdk\(\)/);\n  assert.match(library,/function remote\(/);\n  assert.match(library,/Guest mode/);\n  assert.doesNotMatch(library,/sync\(\);\s*\}\)\(\)/);
+  assert.match(library,/id="sync"/);
+  assert.match(library,/addEventListener\('click',sync\)/);
+  assert.match(library,/function loadSdk\(\)/);
+  assert.match(library,/function remote\(/);
+  assert.match(library,/Guest mode/);
+  assert.doesNotMatch(library,/sync\(\);\s*\}\)\(\)/);
 });
 
 test('Article save buttons use delegated events and only same-origin HTTPS URLs', () => {
