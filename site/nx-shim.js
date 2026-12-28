@@ -51,13 +51,20 @@ async function worker(p,o){
 }
 const artData=()=>jc('data/articles.json'),aFile=id=>jc('data/a/'+id+'.json');
 const mine=id=>lsget('nx:mine'+id,86400)||[];
-async function comments(id,fresh,force){ // static copy for everyone; live (one Worker call, cached 20 s) only after this visitor posted or pressed Refresh
-  if(fresh&&API&&(force||mine(id).length)){
-    const c=live[id];if(!force&&c&&Date.now()-c.t<20000)return c.d;
-    try{const d=await worker('/articles/'+id+'/comments');live[id]={t:Date.now(),d};return d}catch(e){}
+async function comments(id,fresh,force,limit=30,before=0){ // static fallback; live pages use the Worker cursor for stable newest-first pagination
+  if(fresh&&API){
+    const c=live[id];if(!before&&!force&&c&&Date.now()-c.t<20000&&c.d.length<=limit)return c.d;
+    try{
+      const qs=new URLSearchParams({limit:String(limit)});
+      if(before)qs.set('before',String(before));
+      const d=await worker('/articles/'+id+'/comments?'+qs.toString());
+      if(!before)live[id]={t:Date.now(),d};
+      return d;
+    }catch(e){}
   }
   let st=[];try{st=(await aFile(id)).comments||[]}catch(e){}
-  return[...mine(id).filter(c=>!st.some(x=>x.name===c.name&&x.text===c.text)),...st];
+  const all=[...mine(id).filter(c=>!st.some(x=>x.name===c.name&&x.text===c.text)),...st];
+  return before?all.filter(x=>Number(x.id)<before).slice(0,limit):all.slice(0,limit);
 }
 async function postComment(id,o){
   const r=await worker('/articles/'+id+'/comments',o);
@@ -153,7 +160,7 @@ async function api(p,o){
   if(path==='/poll/vote'){const d=await worker(p,o);memo.poll=d;return d}
   if(path==='/articles'&&isGet(o))return(B&&B.articles)||artData().then(d=>d.list,()=>worker('/articles'));
   if((m=path.match(/^\/articles\/(\d+)$/))&&isGet(o))return aFile(m[1]).then(d=>d.article,()=>worker('/articles/'+m[1]));
-  if(m=path.match(/^\/articles\/(\d+)\/comments$/))return isGet(o)?comments(m[1],q.get('live')==='1',q.get('force')==='1'):postComment(m[1],o);
+  if(m=path.match(/^\/articles\/(\d+)\/comments$/))return isGet(o)?comments(m[1],q.get('live')==='1',q.get('force')==='1',Math.min(100,Math.max(1,parseInt(q.get('limit'))||30)),Math.max(0,parseInt(q.get('before'))||0)):postComment(m[1],o);
   return worker(p,o);
 }
 window.NX={api,live:B?Promise.resolve(true):jget('data/home.json').then(()=>true,()=>false)};
