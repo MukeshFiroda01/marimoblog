@@ -599,7 +599,6 @@ async function pgQuiz(){
   $$('[data-period]').forEach(b=>{b.style.opacity=b.dataset.period===leaderboardPeriod?'1':'.65';b.onclick=()=>loadLeaderboard(b.dataset.period).then(()=>$$('[data-period]').forEach(x=>x.style.opacity=x===b?'1':'.65')).catch(e=>alert(e.message))});
   $('#leaderboardOpt')?.addEventListener('change',async e=>{try{await request('/api/quiz/leaderboard/opt-in',{method:'POST',body:JSON.stringify({opt_in:e.target.checked})})}catch(err){e.target.checked=!e.target.checked;alert(err.message)}});
   try{await loadLeaderboard(leaderboardPeriod)}catch(e){const box=$('#quizLeaderboard');if(box)box.textContent='Leaderboard is temporarily unavailable.'}
-  if(token&&daily?.completed)showDailyResult(daily.correct_count,daily.points,p.current_streak,true);
  };
  const startDaily=()=>{if(!daily)return;mode='daily';questions=daily.questions;index=Number(daily.answered_count||0);score=Number(daily.correct_count||0);combo=0;locked=false;drawQuestion()};
  const startPractice=async()=>{try{mode='practice';const pack=await request('/api/quiz/practice');questions=pack.questions;index=0;score=0;combo=0;locked=false;drawQuestion()}catch(e){oops('Practice is temporarily unavailable: '+e.message)}};
@@ -623,7 +622,7 @@ async function pgQuiz(){
   buttons.forEach((b,i)=>{if(i===result.correct_index){b.style.borderColor='var(--accent)';b.style.background='var(--soft)'}else if(i===choice){b.style.borderColor='var(--amber)'}});
   $('#quizFeedback').textContent=(result.correct?'Correct! '+(combo>1?'🔥 '+combo+' in a row.':''):'Not quite.')+' '+(result.explanation||'');
   const next=$('#quizNext');next.disabled=false;
-  if(mode==='daily'&&result.completed){finalAnswer=result;next.textContent='See your daily result';next.onclick=()=>showDailyResult(result.correct_count,result.points,result.streak,false)}
+  if(mode==='daily'&&result.completed){finalAnswer=result;daily.completed=true;daily.answered_count=result.answered_count;daily.correct_count=result.correct_count;daily.points=result.points;daily.profile={...(daily.profile||{}),current_streak:result.streak,longest_streak:result.longest_streak,total_points:Number(daily.profile?.total_points||0)+result.points};next.textContent='See your daily result';next.onclick=()=>showDailyResult(result.correct_count,result.points,result.streak,false)}
   if(mode==='practice'&&index===questions.length-1)next.textContent='See practice result';
  };
  const showDailyResult=async(correct,points,streak,already)=>{
