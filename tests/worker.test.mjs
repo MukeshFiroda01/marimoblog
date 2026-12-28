@@ -816,6 +816,8 @@ test('reader profiles expose only public fields and authenticated follow status'
     assert.equal(status,400);
     [status,data]=await x.call('GET','/api/readers/missing-reader');
     assert.equal(status,404);
+    [status,data]=await x.call('GET','/api/readers/missing-reader/reviews');
+    assert.equal(status,404);
   });
 });
 test('anime and manga reviews are public, account-owned, editable and independently aggregated',async()=>{
