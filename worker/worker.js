@@ -581,6 +581,7 @@ export default{async fetch(req,env,ctx){
       if(!target||target.length>80||!Number.isSafeInteger(before)||before<0)return R({detail:'valid user_id and cursor required'},400);
       const column=direction==='followers'?'following_id':'follower_id',other=direction==='followers'?'follower_id':'following_id';
       const authHeader=req.headers.get('Authorization')||'',viewer=authHeader.startsWith('Bearer ')?await quizAuthUser(req):null;
+      if(viewer&&await env.DB.prepare('SELECT 1 FROM reader_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1').bind(viewer.id,target,target,viewer.id).first())return R({detail:'reader profile not found'},404);
       const visibility=viewer?` AND NOT EXISTS (SELECT 1 FROM reader_blocks b WHERE (b.blocker_id=? AND b.blocked_id=f.${other}) OR (b.blocker_id=f.${other} AND b.blocked_id=?))`:'';
       const args=[target,before,before,before,beforeUser];if(viewer)args.push(viewer.id,viewer.id);args.push(limit);
       const rows=(await env.DB.prepare(`SELECT f.${other} user_id,p.display_name,p.avatar_character_name,p.avatar_character_url,f.created_at FROM reader_follows f LEFT JOIN quiz_profiles p ON p.user_id=f.${other} WHERE f.${column}=? AND (?=0 OR f.created_at<? OR (f.created_at=? AND f.${other}>?))${visibility} ORDER BY f.created_at DESC,f.${other} LIMIT ?`).bind(...args).all()).results;
