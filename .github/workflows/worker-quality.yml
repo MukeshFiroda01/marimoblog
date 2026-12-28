@@ -8,6 +8,8 @@ on:
       - 'tests/site-comments.test.mjs'
       - 'tests/site-account-auth.test.mjs'
       - 'tests/site-analytics.test.mjs'
+      - 'tests/staging-load-test.test.mjs'
+      - 'scripts/staging-load-test.mjs'
       - 'site/index.html'
       - 'site/config.js'
       - 'site/auth-callback.html'
@@ -40,4 +42,4 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/staging-load-test.test.mjs
