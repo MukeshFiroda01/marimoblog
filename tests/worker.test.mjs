@@ -73,6 +73,21 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
+
+test('community summary returns recent discussions and top discussed articles in two indexed reads',async()=>{
+  const x=make();
+  x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('Review','One','Body',?),('News','Two','Body',?)").run(nowS(),nowS()+1);
+  x.db.prepare("INSERT INTO comments(article_id,name,text,created) VALUES(1,'A','First',?),(1,'B','Second',?),(2,'C','Third',?)").run(nowS(),nowS()+1,nowS()+2);
+  const reads=x.ops.reads;
+  const [status,data]=await x.call('GET','/api/community/summary');
+  assert.equal(status,200);
+  assert.equal(data.discussions.length,3);
+  assert.equal(data.discussions[0].article_title,'Two');
+  assert.equal(data.most_discussed[0].id,1);
+  assert.equal(data.most_discussed[0].comments,2);
+  assert.equal(x.ops.reads-reads,2,'summary should use two grouped queries, not one request per article');
+});
+
 test('public reads work while direct public article writes remain disabled',async()=>{
   const x=make();let [s,rows]=await x.call('GET','/api/articles');
   assert.equal(s,200);assert.equal(rows.length,1);
