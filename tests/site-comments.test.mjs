@@ -16,6 +16,7 @@ test('article comments render bounded cursor pages and expose an older-comments 
   assert.match(site, /status\)status\.textContent=''/);
   assert.match(site, /esc\(x\.name\)/);
   assert.match(site, /esc\(x\.text\)/);
+  assert.match(site, /a\.comments=\(Number\(a\.comments\)\|\|0\)\+1/);
 });
 
 test('API shim forwards bounded comment pagination and cursor parameters', () => {
