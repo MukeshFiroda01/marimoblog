@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Script } from 'node:vm';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -306,6 +307,17 @@ test('public monetization clicks are validated, rate-limited and aggregated with
   assert.equal(data.offers[0].clicks,1);
   const columns=x.db.prepare('PRAGMA table_info(monetization_clicks)').all().map(row=>row.name);
   assert.deepEqual(columns,['id','offer_id','placement','route','content_id','created_at']);
+});
+
+test('public recommendations page discloses commercial links and tracks clicks without personal identifiers',()=>{
+  const page=fs.readFileSync(root+'site/offers.html','utf8');
+  const inline=[...page.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]).filter(Boolean);
+  assert.ok(page.includes('Some links may be affiliate links or paid placements.'));
+  assert.ok(page.includes("link.rel='sponsored noopener noreferrer'"));
+  assert.ok(page.includes("route:'offers'"));
+  assert.ok(page.includes('keepalive:true'));
+  assert.ok(inline.length>0);
+  assert.doesNotThrow(()=>new Script(inline.at(-1)));
 });
 
 test('pageview endpoint validates route data and stores only a monthly network hash',async()=>{
