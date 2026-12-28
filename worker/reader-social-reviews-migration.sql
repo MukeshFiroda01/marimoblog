@@ -30,3 +30,39 @@ CREATE INDEX IF NOT EXISTS reader_reviews_media
   ON reader_reviews(media_type, media_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS reader_reviews_user
   ON reader_reviews(user_id, updated_at DESC);
+
+
+-- Reader safety controls and private user-submitted reports.
+CREATE TABLE IF NOT EXISTS reader_blocks (
+  blocker_id TEXT NOT NULL,
+  blocked_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (blocker_id, blocked_id),
+  CHECK (blocker_id <> blocked_id)
+);
+CREATE INDEX IF NOT EXISTS reader_blocks_blocked
+  ON reader_blocks(blocked_id, blocker_id);
+
+CREATE TABLE IF NOT EXISTS reader_content_reports (
+  report_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reporter_id TEXT NOT NULL,
+  target_user_id TEXT NOT NULL,
+  content_type TEXT NOT NULL CHECK(content_type IN ('PROFILE','REVIEW')),
+  media_type TEXT CHECK(media_type IN ('ANIME','MANGA')),
+  media_id INTEGER CHECK(media_id BETWEEN 1 AND 2147483647),
+  reason TEXT NOT NULL CHECK(reason IN ('SPAM','HARASSMENT','HATE','SEXUAL_CONTENT','VIOLENCE','MISINFORMATION','OTHER')),
+  details TEXT NOT NULL DEFAULT '' CHECK(length(details) <= 1000),
+  status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','REVIEWING','ACTIONED','DISMISSED')),
+  created_at INTEGER NOT NULL,
+  CHECK ((content_type='PROFILE' AND media_type IS NULL AND media_id IS NULL)
+      OR (content_type='REVIEW' AND media_type IS NOT NULL AND media_id IS NOT NULL)),
+  CHECK (reporter_id <> target_user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS reader_reports_profile_once
+  ON reader_content_reports(reporter_id,target_user_id)
+  WHERE content_type='PROFILE';
+CREATE UNIQUE INDEX IF NOT EXISTS reader_reports_review_once
+  ON reader_content_reports(reporter_id,target_user_id,media_type,media_id)
+  WHERE content_type='REVIEW';
+CREATE INDEX IF NOT EXISTS reader_reports_queue
+  ON reader_content_reports(status,created_at DESC);
