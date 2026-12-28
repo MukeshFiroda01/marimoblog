@@ -6,6 +6,7 @@ on:
       - 'tests/worker.test.mjs'
       - 'tests/site-admin.test.mjs'
       - 'tests/site-comments.test.mjs'
+      - 'tests/site-account-auth.test.mjs'
       - 'site/index.html'
       - 'site/nx-shim.js'
       - 'site/admin.html'
@@ -16,6 +17,9 @@ on:
       - 'worker/**'
       - 'tests/worker.test.mjs'
       - 'tests/site-admin.test.mjs'
+      - 'tests/site-account-auth.test.mjs'
+      - 'site/index.html'
+      - 'site/config.js'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
 jobs:
@@ -29,4 +33,4 @@ jobs:
       - name: Worker syntax check
         run: node --check worker/worker.js
       - name: Worker regression, bridge and admin-page tests
-        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs
+        run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs
