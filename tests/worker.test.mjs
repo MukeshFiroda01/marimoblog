@@ -596,3 +596,16 @@ test('reader library migration is additive and repeatable',()=>{
   assert.deepEqual(cols,['user_id','url','title','provider','saved_at','updated_at']);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
+
+
+test('account library enforces a 500-item per-user cap without blocking updates',async()=>{
+  const x=make();
+  for(let i=0;i<500;i++)x.db.prepare('INSERT INTO reader_library_items(user_id,url,title,provider,saved_at,updated_at) VALUES(?,?,?,?,?,?)').run(quizUser.id,'https://example.com/'+i,'Item '+i,'external',nowS(),nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [updateStatus]=await x.call('POST','/api/library',{items:[{url:'https://example.com/1',title:'Updated',provider:'external'}]},quizAuth);
+    assert.equal(updateStatus,200);
+    const [limitStatus,limit]=await x.call('POST','/api/library',{items:[{url:'https://example.com/new',title:'New item',provider:'external'}]},quizAuth);
+    assert.equal(limitStatus,409);assert.match(limit.detail,/500 saved items/);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_library_items WHERE user_id=?').get(quizUser.id).n,500);
+  });
+});
