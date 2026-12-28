@@ -36,6 +36,59 @@ window.NX_articleImages = function(body) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
     });
   };
+  const inlineMarkdown = function(value) {
+    const source = String(value || "");
+    const pattern = /(\x60[^\x60]+\x60|\[[^\]]+\]\(https:\/\/[^\s)]+\)|\*\*.+?\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+    let output = "", cursor = 0, match;
+    while ((match = pattern.exec(source)) !== null) {
+      output += escape(source.slice(cursor, match.index));
+      const token = match[0];
+      if (token[0] === "\x60") {
+        output += "<code>" + escape(token.slice(1, -1)) + "</code>";
+      } else if (token[0] === "[") {
+        const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(token);
+        let safe = false;
+        if (link) {
+          try {
+            const target = new URL(link[2]);
+            safe = target.protocol === "https:" && !!target.hostname && !target.username && !target.password;
+          } catch (error) {}
+        }
+        output += safe
+          ? '<a href="' + escape(link[2]) + '" target="_blank" rel="noopener noreferrer">' + escape(link[1]) + "</a>"
+          : escape(token);
+      } else if (token.startsWith("**")) {
+        output += "<strong>" + escape(token.slice(2, -2)) + "</strong>";
+      } else {
+        output += "<em>" + escape(token.slice(1, -1)) + "</em>";
+      }
+      cursor = match.index + token.length;
+    }
+    return output + escape(source.slice(cursor));
+  };
+  const markdownBlock = function(chunk) {
+    const value = String(chunk || "").trim();
+    if (!value) return "";
+    const heading = /^(#{1,6})\s+([\s\S]+?)\s*#*$/.exec(value);
+    if (heading) {
+      const level = heading[1].length;
+      return "<h" + level + ">" + inlineMarkdown(heading[2]) + "</h" + level + ">";
+    }
+    const lines = value.split(/\r?\n/);
+    const unordered = lines.map(line => /^\s*[-*+]\s+(.+)$/.exec(line));
+    const ordered = lines.map(line => /^\s*\d+[.)]\s+(.+)$/.exec(line));
+    if (lines.length && unordered.every(Boolean)) {
+      return "<ul>" + unordered.map(item => "<li>" + inlineMarkdown(item[1]) + "</li>").join("") + "</ul>";
+    }
+    if (lines.length && ordered.every(Boolean)) {
+      return "<ol>" + ordered.map(item => "<li>" + inlineMarkdown(item[1]) + "</li>").join("") + "</ol>";
+    }
+    if (lines.length && lines.every(line => /^\s*>\s?/.test(line))) {
+      return "<blockquote><p>" + inlineMarkdown(lines.map(line => line.replace(/^\s*>\s?/, "")).join(" ")) + "</p></blockquote>";
+    }
+    return "<p>" + inlineMarkdown(value).replace(/\n/g, "<br>") + "</p>";
+  };
+
   let cover = "";
   let output = "";
   for (let index = 0; index < blocks.length;) {
@@ -60,7 +113,7 @@ window.NX_articleImages = function(body) {
       index += 1;
       continue;
     }
-    output += "<p>" + escape(blocks[index]) + "</p>";
+    output += markdownBlock(blocks[index]);
     index += 1;
   }
   return {cover: cover, body: output};
