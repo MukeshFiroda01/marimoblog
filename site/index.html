@@ -548,7 +548,7 @@ async function loadMediaReviews(media,type){
   form.onsubmit=async event=>{
     event.preventDefault();const button=postButton;button.disabled=true;feedback.textContent='Checking your account…';
     try{
-      const session=await watchSession();
+      const session=await watchSession();reviewSession=session;
       const payload={type:type,media_id:Number(media.id),title:t(media),cover:media.coverImage&&media.coverImage.large||'',rating:Number($('#reviewRating').value),review:$('#reviewText').value.trim(),spoiler:$('#reviewSpoiler').checked};
       await animeReviewRequest(type,media.id,'POST',session.accessToken,payload);
       feedback.textContent='Your review is saved. You can update or delete it here.';
@@ -560,7 +560,7 @@ async function loadMediaReviews(media,type){
     if(!window.confirm('Delete your MarimoBlog review for this title?'))return;
     deleteButton.disabled=true;postButton.disabled=true;feedback.textContent='Deleting your review…';
     try{
-      const session=await watchSession();
+      const session=await watchSession();reviewSession=session;
       await animeReviewRequest(type,media.id,'DELETE',session.accessToken);
       $('#reviewRating').value='10';$('#reviewText').value='';$('#reviewSpoiler').checked=false;
       draw(await animeReviewRequest(type,media.id,'GET',session.accessToken));
