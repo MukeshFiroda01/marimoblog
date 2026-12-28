@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from render_publication import render_publication
 from news_quality import annotate_related_coverage
 from worker_config import get_worker_url
+from article_file_state import snapshot_article_files, prune_stale_article_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://mukeshfiroda01.github.io/marimoblog").rstrip("/")
@@ -82,7 +83,14 @@ def export_articles(prev_fp):
         with urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "marimoblog-build"}), timeout=30) as r: return json.load(r)
     except Exception as e: print("articles export failed (keeping the previous copy):", e); return None
 
-S = state(); ex_data = export_articles(S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
+S = state()
+previous_articles = load("articles.json")
+previous_list = previous_articles.get("list", [])
+_, previous_missing = snapshot_article_files(OUT, [a.get("id") for a in previous_list])
+# If an expected article JSON file is missing/corrupt, bypass the export fingerprint
+# once so the Worker sends the full article bodies needed to repair the static copy.
+ex_data = export_articles("" if previous_missing else S.get("export_fp"))
+export_fp = S.get("export_fp"); art_files = {}
 if ex_data and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
@@ -90,7 +98,12 @@ if ex_data and not ex_data.get("unchanged"):
     poll = ex_data.get("poll", [])
     art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created")}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
-    prev = load("articles.json"); lst, poll = prev.get("list", []), prev.get("poll", [])
+    prev = previous_articles; lst, poll = prev.get("list", []), prev.get("poll", [])
+    art_files, missing_article_files = snapshot_article_files(
+        OUT, [a.get("id") for a in lst]
+    )
+    if missing_article_files:
+        print("articles: missing/corrupt static files after fallback:", ", ".join(missing_article_files))
 
 # 4) static anime details (first screen, trending, season, upcoming and anime linked from articles): visitors read these
 # instead of every browser asking AniList. The query is read from the page's own code so the two can never drift apart.
@@ -147,10 +160,10 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if art_files:
-    keep = {os.path.basename(k) for k in art_files}
-    for f in os.listdir(os.path.join(OUT, "a")):
-        if f.endswith(".json") and f not in keep: os.remove(os.path.join(OUT, "a", f))
+if ex_data is not None:
+    # A fresh full export (including an empty one) or an unchanged response is
+    # authoritative for the article list; remove orphaned JSON files accordingly.
+    prune_stale_article_files(OUT, [a.get("id") for a in lst])
 publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL)
 print("publication pages: %d | sitemap URLs: %d" % (publication["article_pages"], publication["sitemap_urls"]))
 save("anime/index.json", anime_index)
