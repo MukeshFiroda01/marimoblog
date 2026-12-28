@@ -454,31 +454,52 @@ const WATCH_KEY='marimoblog.anime-watchlist.v1';
 const WATCH_STATUSES=['Plan to watch','Watching','Completed','On hold','Dropped'];
 function watchCover(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&/(^|\.)anilist\.co$/.test(u.hostname)?u.href:''}catch{return ''}}
 function watchEntries(){
- try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,500).map(x=>({id:Number(x.id),title:x.title.trim(),cover:watchCover(x.cover),status:x.status,rating:Number.isInteger(x.rating)&&x.rating>=0&&x.rating<=10?x.rating:0,note:typeof x.note==='string'?x.note.slice(0,500):'',updatedAt:typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt))?x.updatedAt:new Date(0).toISOString()}))}catch{return []}
+ try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,1500).map(x=>({id:Number(x.id),title:x.title.trim(),cover:watchCover(x.cover),status:x.status,rating:Number.isInteger(x.rating)&&x.rating>=0&&x.rating<=10?x.rating:0,note:typeof x.note==='string'?x.note.slice(0,500):'',isDeleted:x.isDeleted===true,updatedAt:typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt))?x.updatedAt:new Date(0).toISOString()}))}catch{return []}
 }
-function putWatchEntries(rows){localStorage.setItem(WATCH_KEY,JSON.stringify(rows.slice(0,500)))}
+function putWatchEntries(rows){localStorage.setItem(WATCH_KEY,JSON.stringify(rows.slice(0,1500)))}
 function saveWatchEntry(media,status){
  const id=Number(media.id);if(!Number.isSafeInteger(id)||id<1)return;
  const rows=watchEntries(),old=rows.find(x=>Number(x.id)===id),cover=String(media.coverImage?.large||old?.cover||'');
+ if(!old&&rows.filter(x=>!x.isDeleted).length>=500)return null;
  const safeCover=watchCover(cover);
- const entry={id,title:String(t(media)||old?.title||'Untitled').slice(0,240),cover:safeCover||old?.cover||'',status:WATCH_STATUSES.includes(status)?status:(old?.status||WATCH_STATUSES[0]),rating:Number.isInteger(old?.rating)&&old.rating>=0&&old.rating<=10?old.rating:0,note:typeof old?.note==='string'?old.note.slice(0,500):'',updatedAt:new Date().toISOString()};
+ const entry={id,title:String(t(media)||old?.title||'Untitled').slice(0,240),cover:safeCover||old?.cover||'',status:WATCH_STATUSES.includes(status)?status:(old?.status||WATCH_STATUSES[0]),rating:Number.isInteger(old?.rating)&&old.rating>=0&&old.rating<=10?old.rating:0,note:typeof old?.note==='string'?old.note.slice(0,500):'',isDeleted:false,updatedAt:new Date().toISOString()};
  putWatchEntries([entry,...rows.filter(x=>Number(x.id)!==id)]);return entry;
 }
-function pgWatchlist(){
- V.innerHTML=hd(['YOUR ANIME'],'Anime watchlist','Keep track of what you plan to watch, what you are watching and what you have finished.')
- +'<div class="f bar" style="margin-top:14px"><input id="watchSearch" placeholder="Search your watchlist" aria-label="Search your watchlist"><select id="watchFilter" aria-label="Filter by status"><option value="">All statuses</option>'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div><p class="meta" id="watchCount" aria-live="polite"></p><div class="watchgrid" id="watchItems"></div><p class="meta" style="margin-top:14px">Your watchlist is stored locally in this browser. It is not uploaded or shared. Use My Library separately for saved articles and media links.</p>';
- const draw=()=>{
-  const q=$('#watchSearch').value.trim().toLowerCase(),status=$('#watchFilter').value,all=watchEntries();
-  const list=all.filter(x=>(!status||x.status===status)&&(!q||x.title.toLowerCase().includes(q)));
-  $('#watchCount').textContent=list.length+' of '+all.length+' anime';
+const WATCH_SYNCED_USER_KEY='marimoblog.anime-watchlist.synced-user.v1';
+let watchSdkPromise=null,watchClient=null,watchSyncBusy=false;
+function loadWatchSdk(){if(window.supabase?.createClient)return Promise.resolve(window.supabase);if(watchSdkPromise)return watchSdkPromise;watchSdkPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';script.async=true;script.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(Error('Sign-in service did not initialize.'));script.onerror=()=>reject(Error('Could not load the sign-in service.'));document.head.append(script)});return watchSdkPromise}
+async function watchSession(){if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw Error('Account sign-in is not configured. Guest watchlists still work.');const sdk=await loadWatchSdk();if(!watchClient)watchClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data,error}=await watchClient.auth.getSession();if(error)throw error;if(!data.session?.access_token)throw Error('Sign in to MarimoBlog first, then return here to sync.');return {accessToken:data.session.access_token,userId:data.session.user?.id||''}}
+async function watchRemote(method,access,items,clear=false){const endpoint=new URL(window.NX_API+'/watchlist');if(clear)endpoint.searchParams.set('clear','1');const headers={Authorization:'Bearer '+access};let body;if(items){headers['Content-Type']='application/json';body=JSON.stringify({items})}const response=await fetch(endpoint,{method,headers,body,cache:'no-store'});let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.detail||'Watchlist sync failed ('+response.status+').');return data}
+function mergeWatchEntries(items){const map=new Map();for(const item of items){if(!item||!Number.isSafeInteger(Number(item.id))||Number(item.id)<1)continue;const id=Number(item.id),old=map.get(id),a=Date.parse(item.updatedAt||0)||0,b=old?(Date.parse(old.updatedAt||0)||0):-1;if(!old||a>=b)map.set(id,item)}return [...map.values()].sort((a,b)=>(Date.parse(b.updatedAt||0)||0)-(Date.parse(a.updatedAt||0)||0)).slice(0,1500)}
+async function syncWatchlist(){
+ if(watchSyncBusy)return;watchSyncBusy=true;const button=$('#watchSync'),status=$('#watchSyncStatus');button.disabled=true;status.textContent='Checking your account…';
+ try{
+  const session=await watchSession(),cloud=await watchRemote('GET',session.accessToken),combined=mergeWatchEntries([...cloud,...watchEntries()]);
+  const active=combined.filter(x=>!x.isDeleted).length;if(active>500)throw Error('This account watchlist exceeds the 500 active-anime limit.');
+  for(let i=0;i<combined.length;i+=50)await watchRemote('POST',session.accessToken,combined.slice(i,i+50));
+  const confirmed=await watchRemote('GET',session.accessToken);putWatchEntries(mergeWatchEntries([...combined,...confirmed]));localStorage.setItem(WATCH_SYNCED_USER_KEY,session.userId);$('#watchClearCloud').hidden=false;status.textContent='Synced '+watchEntries().filter(x=>!x.isDeleted).length+' anime to your private account watchlist.';drawWatchlistItems();
+ }catch(error){status.textContent=error.message||'Could not sync your watchlist.'}
+ finally{watchSyncBusy=false;button.disabled=false}
+}
+function drawWatchlistItems(){
+ const q=$('#watchSearch').value.trim().toLowerCase(),status=$('#watchFilter').value,all=watchEntries().filter(x=>!x.isDeleted);
+ const list=all.filter(x=>(!status||x.status===status)&&(!q||x.title.toLowerCase().includes(q)));
+ $('#watchCount').textContent=list.length+' of '+all.length+' anime';
   $('#watchItems').innerHTML=list.length?list.map(x=>{
    const options=WATCH_STATUSES.map(v=>'<option'+(v===x.status?' selected':'')+'>'+esc(v)+'</option>').join('');
    const ratings=['Not rated',0,1,2,3,4,5,6,7,8,9,10].map(v=>{const n=v==='Not rated'?0:v;return '<option value="'+n+'"'+(Number(x.rating||0)===n?' selected':'')+'>'+(v==='Not rated'?v:v+'/10')+'</option>'}).join('');
    return '<article class="watchitem" data-id="'+x.id+'">'+(x.cover?'<img class="watchcover" src="'+esc(x.cover)+'" alt="" loading="lazy">':'<div class="watchcover"></div>')+'<div style="min-width:0"><b><a href="#/anime/'+x.id+'">'+esc(x.title)+'</a></b><div class="watchmeta">Updated '+esc(new Date(x.updatedAt).toLocaleDateString())+'</div><label class="watchmeta" for="ws-'+x.id+'">Status</label><select id="ws-'+x.id+'" data-field="status">'+options+'</select><label class="watchmeta" for="wr-'+x.id+'">Your rating</label><select id="wr-'+x.id+'" data-field="rating">'+ratings+'</select><label class="watchmeta" for="wn-'+x.id+'">Private note</label><textarea id="wn-'+x.id+'" data-field="note" maxlength="500" placeholder="Your thoughts…">'+esc(x.note||'')+'</textarea><div class="watchtools" style="margin-top:7px"><button class="nm" data-save="'+x.id+'">Save changes</button><button class="nm" data-remove="'+x.id+'">Remove</button></div></div></article>';
   }).join(''):'<p class="meta">No anime here yet. Open an anime page and choose “Add to watchlist”.</p>';
   $('#watchItems').querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.save),card=b.closest('[data-id]'),old=watchEntries().find(x=>Number(x.id)===id);if(!old)return;const next={...old,status:card.querySelector('[data-field="status"]').value,rating:Number(card.querySelector('[data-field="rating"]').value)||0,note:card.querySelector('[data-field="note"]').value.slice(0,500),updatedAt:new Date().toISOString()};putWatchEntries([next,...watchEntries().filter(x=>Number(x.id)!==id)]);draw()});
-  $('#watchItems').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.remove);putWatchEntries(watchEntries().filter(x=>Number(x.id)!==id));draw()});
- };
+  $('#watchItems').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.remove),rows=watchEntries(),old=rows.find(x=>Number(x.id)===id);if(!old)return;const tombstone={...old,isDeleted:true,updatedAt:new Date().toISOString()};putWatchEntries([tombstone,...rows.filter(x=>Number(x.id)!==id)]);drawWatchlistItems()});
+}
+function pgWatchlist(){
+ V.innerHTML=hd(['YOUR ANIME'],'Anime watchlist','Keep track of what you plan to watch, what you are watching and what you have finished.')
+ +'<div class="f bar" style="margin-top:14px"><input id="watchSearch" placeholder="Search your watchlist" aria-label="Search your watchlist"><select id="watchFilter" aria-label="Filter by status"><option value="">All statuses</option>'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div><div class="watchtools" style="margin-top:12px"><button class="nm" id="watchSync">Sync across devices</button><button class="nm" id="watchClearCloud" hidden>Clear account copy</button><span class="meta" id="watchSyncStatus" role="status" aria-live="polite">Guest mode · this browser only</span></div><p class="meta" id="watchCount" aria-live="polite"></p><div class="watchgrid" id="watchItems"></div><p class="meta" style="margin-top:14px">Watchlist stays local until you choose Sync. Account sync is private to your signed-in account. Removed entries sync as deletions. My Library remains separate.</p>';
+ $('#watchClearCloud').hidden=!localStorage.getItem(WATCH_SYNCED_USER_KEY);
+ $('#watchSync').onclick=syncWatchlist;
+ $('#watchClearCloud').onclick=async()=>{if(watchSyncBusy)return;if(!confirm('Delete the account-synced anime watchlist? This does not clear this browser\'s local copy.'))return;watchSyncBusy=true;$('#watchClearCloud').disabled=true;try{const session=await watchSession(),last=localStorage.getItem(WATCH_SYNCED_USER_KEY);if(last&&last!==session.userId)throw Error('This browser was last synced with a different account. Sync the current account before clearing it.');const result=await watchRemote('DELETE',session.accessToken,null,true);localStorage.removeItem(WATCH_SYNCED_USER_KEY);$('#watchClearCloud').hidden=true;$('#watchSyncStatus').textContent='Deleted '+result.removed+' account records. This browser copy remains.'}catch(error){$('#watchSyncStatus').textContent=error.message||'Could not clear account copy.'}finally{watchSyncBusy=false;$('#watchClearCloud').disabled=false}};
+ const draw=drawWatchlistItems;
  $('#watchSearch').oninput=draw;$('#watchFilter').onchange=draw;draw();
 }
 
@@ -500,7 +521,7 @@ async function pgAnime(id){
       +(st.length?sec('Staff',0,`<div class="card"><ul class="sch">${st.map(e=>`<li><span>${esc(e.node.name.full)}</span><span class="meta">${esc(e.role)}</span></li>`).join('')}</ul></div>`):'')
       +(rel.length?sec('Related',0,row(rel.map(e=>e.node),m=>esc((rel.find(e=>e.node.id===m.id).relationType||'').replace(/_/g,' ').toLowerCase()))):'')
       +'<div id="sim"></div><div id="gal"></div>'+sec('In the news',0,'<div id="nws"></div>')+'<div id="lnk"></div>';
-    const existing=watchEntries().find(x=>Number(x.id)===Number(m.id));if(existing)$('#watchStatus').value=existing.status;$('#watchSave').textContent=existing?'Update watchlist':'Add to watchlist';$('#watchSave').onclick=()=>{saveWatchEntry(m,$('#watchStatus').value);$('#watchFeedback').textContent='Saved to your browser watchlist.';$('#watchSave').textContent='Update watchlist'};
+    const existing=watchEntries().find(x=>Number(x.id)===Number(m.id));if(existing)$('#watchStatus').value=existing.status;$('#watchSave').textContent=existing?'Update watchlist':'Add to watchlist';$('#watchSave').onclick=()=>{const saved=saveWatchEntry(m,$('#watchStatus').value);$('#watchFeedback').textContent=saved?'Saved to your browser watchlist. Sync from the Watchlist page to use it on other devices.':'Your watchlist is full (500 anime). Remove one before adding another.';if(saved)$('#watchSave').textContent='Update watchlist'};
     const live=()=>location.hash==='#/anime/'+id,put=(i,h)=>{const e=$(i);if(e&&live())e.innerHTML=h};
     newsInto('#nws','ids='+id,6,2);
     api('/links/'+id).then(L=>put('#lnk',sec('Sources and official links',0,'<div class="card"><ul class="sch">'+L.map(x=>`<li><a href="${esc(safe(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.label)} ↗</a><span class="meta">${esc(x.kind)}</span></li>`).join('')+'</ul></div>')),()=>{});
