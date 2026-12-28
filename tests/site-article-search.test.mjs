@@ -9,23 +9,23 @@ test('article search and sort controls are accessible and client-side', () => {
   assert.match(section, /id="articleSearch" type="search" aria-label="Search articles"/);
   assert.match(section, /id="articleSort" aria-label="Sort articles"/);
   assert.match(section, /id="articleResultCount" aria-live="polite"/);
-  assert.match(section, /addEventListener\\('input'/);
-  assert.match(section, /addEventListener\\('change'/);
-  assert.match(section, /\\.toLowerCase\\(\\)\\.includes\\(q\\)/);
+  assert.match(section, /addEventListener\('input'/);
+  assert.match(section, /addEventListener\('change'/);
+  assert.match(section, /\.toLowerCase\(\)\.includes\(q\)/);
   assert.match(section, /sort==='discussed'/);
   assert.match(section, /sort==='az'/);
 });
 
 test('search, sort and category changes reset pagination and retain bounded pages', () => {
-  assert.match(section, /e=>\\{q=e\\.target\\.value\\.trim\\(\\)\\.toLowerCase\\(\\);draw\\(1\\)\\}/);
-  assert.match(section, /e=>\\{sort=e\\.target\\.value;draw\\(1\\)\\}/);
-  assert.match(section, /k=e\\.dataset\\.k;draw\\(1\\)/);
-  assert.match(section, /L\\.slice\\(\\(pg-1\\)\\*12,pg\\*12\\)/);
+  assert.match(section, /e=>\{q=e\.target\.value\.trim\(\)\.toLowerCase\(\);draw\(1\)\}/);
+  assert.match(section, /e=>\{sort=e\.target\.value;draw\(1\)\}/);
+  assert.match(section, /k=e\.dataset\.k;draw\(1\)/);
+  assert.match(section, /L\.slice\(\(pg-1\)\*12,pg\*12\)/);
 });
 
 test('comment counts stay aligned with every article in the result list', () => {
-  assert.match(section, /N=await Promise\\.all\\(A\\.map\\(cnt\\)\\)/);
-  assert.doesNotMatch(section, /A\\.slice\\(0,12\\)\\.map\\(cnt\\)/);
+  assert.match(section, /N=await Promise\.all\(A\.map\(cnt\)\)/);
+  assert.doesNotMatch(section, /A\.slice\(0,12\)\.map\(cnt\)/);
 });
 
 const apiStart = site.indexOf('const LIVE=NX.live;');
@@ -33,8 +33,8 @@ const apiEnd = site.indexOf('const t=m=>', apiStart);
 const apiWrapper = site.slice(apiStart, apiEnd);
 
 test('article routes bypass the homepage-data health gate and use the static/API article resolver', () => {
-  assert.match(apiWrapper, /const path=new URL\\(p,'http:\\/\\/x'\\)\\.pathname/);
-  assert.match(apiWrapper, /if\\(path==='\\/articles'\\|\\|path\\.startsWith\\('\\/articles\\/'\\)\\)return NX\\.api\\(p,o\\)/);
+  assert.match(apiWrapper, /const path=new URL\(p,'http:\/\/x'\)\.pathname/);
+  assert.match(apiWrapper, /if\(path==='\/articles'\|\|path\.startsWith\('\/articles\/'\)\)return NX\.api\(p,o\)/);
   assert.ok(
     apiWrapper.indexOf("if(path==='/articles'") < apiWrapper.indexOf('if(!await LIVE)'),
     'article routes must be dispatched before the generic demo fallback'
