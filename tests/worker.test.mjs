@@ -358,3 +358,197 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+
+async function withQuizAuth(user,fn){
+  const original=globalThis.fetch;
+  globalThis.fetch=async(input,init={})=>{
+    assert.equal(String(input),'https://lelnrcrupapkznrqbxqe.supabase.co/auth/v1/user');
+    assert.equal(init.headers?.Authorization,'Bearer test-quiz-token');
+    return new Response(JSON.stringify(user),{status:200,headers:{'Content-Type':'application/json'}});
+  };
+  try{return await fn()}finally{globalThis.fetch=original}
+}
+const quizUser={id:'quiz-user-123',user_metadata:{display_name:'Anime Fan',avatar_character_name:'Monkey D. Luffy',avatar_character_url:'https://cdn.myanimelist.net/images/characters/1/1.jpg'}};
+const quizAuth={'Authorization':'Bearer test-quiz-token'};
+
+test('quiz migration seeds a varied bank and creates private scoring tables',()=>{
+  const x=make();
+  const count=x.db.prepare('SELECT count(*) n FROM quiz_questions WHERE is_published=1').get().n;
+  assert.ok(count>=25);
+  for(const table of ['quiz_profiles','quiz_daily_sessions','quiz_answers'])assert.ok(x.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+  const categories=x.db.prepare('SELECT count(DISTINCT category) n FROM quiz_questions WHERE is_published=1').get().n;
+  assert.ok(categories>=8);
+});
+
+test('guest practice returns five randomized questions and reveals answers only for unranked practice',async()=>{
+  const x=make();
+  const [status,data]=await x.call('GET','/api/quiz/practice');
+  assert.equal(status,200);
+  assert.equal(data.mode,'practice');
+  assert.equal(data.questions.length,5);
+  assert.equal(new Set(data.questions.map(q=>q.id)).size,5);
+  for(const q of data.questions){assert.equal(q.options.length,4);assert.ok(q.answer_index>=0&&q.answer_index<4);assert.ok(q.explanation)}
+});
+
+test('practice excludes recently served questions until the filtered pool is exhausted',async()=>{
+  const x=make();
+  const ids=x.db.prepare('SELECT id FROM quiz_questions WHERE is_published=1 ORDER BY id').all().map(row=>Number(row.id));
+  assert.ok(ids.length>=5);
+  const excluded=ids.slice(5).join(',');
+  const [freshStatus,fresh]=await x.call('GET','/api/quiz/practice?exclude='+encodeURIComponent(excluded));
+  assert.equal(freshStatus,200);
+  assert.equal(fresh.recycled,false);
+  assert.ok(fresh.questions.every(q=>ids.slice(0,5).includes(q.id)));
+  assert.equal(new Set(fresh.questions.map(q=>q.id)).size,5);
+  const [recycledStatus,recycled]=await x.call('GET','/api/quiz/practice?exclude='+encodeURIComponent(ids.join(',')));
+  assert.equal(recycledStatus,200);
+  assert.equal(recycled.recycled,true);
+  assert.equal(recycled.questions.length,5);
+  assert.equal(new Set(recycled.questions.map(q=>q.id)).size,5);
+  const [invalidStatus]=await x.call('GET','/api/quiz/practice?exclude='+('1'.repeat(6001)));
+  assert.equal(invalidStatus,400);
+});
+
+test('daily ranked quiz requires a valid Supabase account session',async()=>{
+  const x=make();
+  const [status]=await x.call('GET','/api/quiz/daily');
+  assert.equal(status,401);
+});
+
+test('daily five uses a stable shuffled session, scores answers once, tracks streak and keeps leaderboard opt-in',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [status,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(status,200);
+    assert.equal(daily.questions.length,5);
+    assert.equal(daily.answered_count,0);
+    assert.ok(daily.session_id);
+    assert.ok(daily.questions.every(q=>!Object.hasOwn(q,'answer_index')));
+    const [againStatus,again]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(againStatus,200);
+    assert.equal(again.session_id,daily.session_id);
+    const session=x.db.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json);
+    let final;
+    for(let i=0;i<ids.length;i++){
+      const question=x.db.prepare('SELECT answer_index FROM quiz_questions WHERE id=?').get(ids[i]);
+      const correctDisplay=orders[i].indexOf(question.answer_index);
+      const [answerStatus,result]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:ids[i],choice_index:correctDisplay},quizAuth);
+      assert.equal(answerStatus,200);
+      assert.equal(result.correct,true);
+      final=result;
+    }
+    assert.equal(final.completed,true);
+    assert.equal(final.correct_count,5);
+    assert.equal(final.points,650);
+    assert.equal(final.streak,1);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM quiz_answers WHERE session_id=?').get(daily.session_id).n,5);
+    assert.equal(x.db.prepare('SELECT total_points FROM quiz_profiles WHERE user_id=?').get(quizUser.id).total_points,650);
+    const [privateStatus,privateBoard]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(privateStatus,200);
+    assert.equal(privateBoard.length,0);
+    const [optStatus,opt]=await x.call('POST','/api/quiz/leaderboard/opt-in',{opt_in:true},quizAuth);
+    assert.equal(optStatus,200);
+    assert.equal(opt.leaderboard_opt_in,true);
+    const [boardStatus,board]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(boardStatus,200);
+    assert.equal(board.length,1);
+    assert.equal(board[0].display_name,'Anime Fan');
+    assert.equal(board[0].avatar_character_name,'Monkey D. Luffy');
+    assert.equal(board[0].points,650);
+    const [completedStatus,completed]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(completedStatus,200);
+    assert.equal(completed.completed,true);
+    assert.equal(completed.answered_count,5);
+    assert.ok(completed.questions.every(q=>Number.isInteger(q.answer_index)));
+  });
+});
+
+test('daily answer order and duplicate protection prevent skipping or replaying questions',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    const first=daily.questions[0];
+    const [skipStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:daily.questions[1].id,choice_index:0},quizAuth);
+    assert.equal(skipStatus,409);
+    const [answerStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:first.id,choice_index:0},quizAuth);
+    assert.equal(answerStatus,200);
+    const [duplicateStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:first.id,choice_index:0},quizAuth);
+    assert.equal(duplicateStatus,409);
+    const row=x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    assert.equal(row.answered_count,1);
+  });
+});
+
+test('leaderboard only returns opted-in pseudonymous profiles and supports weekly totals',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    await x.call('POST','/api/quiz/leaderboard/opt-in',{opt_in:true},quizAuth);
+    const [status,rows]=await x.call('GET','/api/quiz/leaderboard?period=week');
+    assert.equal(status,200);
+    assert.equal(rows.length,0);
+    assert.ok(!JSON.stringify(rows).includes(quizUser.id));
+  });
+});
+
+
+test('unfinished daily sessions expire at the IST day boundary and cannot extend a streak late',async()=>{
+  const x=make();
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const current=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const today=current.year+'-'+current.month+'-'+current.day;
+  const yesterdayDate=new Date(today+'T00:00:00+05:30');yesterdayDate.setUTCDate(yesterdayDate.getUTCDate()-1);
+  const yesterday=yesterdayDate.toISOString().slice(0,10);
+  const ids=[1,2,3,4,5],orders=ids.map(()=>[0,1,2,3]),sessionId='00000000-0000-4000-8000-000000000001';
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run(quizUser.id,'Anime Fan',nowS());
+  x.db.prepare('INSERT INTO quiz_daily_sessions(session_id,user_id,day_key,question_ids,option_orders_json,started_at) VALUES(?,?,?,?,?,?)')
+    .run(sessionId,quizUser.id,yesterday,JSON.stringify(ids),JSON.stringify(orders),nowS()-86400);
+  await withQuizAuth(quizUser,async()=>{
+    const [status,data]=await x.call('POST','/api/quiz/daily/answer',{session_id:sessionId,question_id:1,choice_index:0},quizAuth);
+    assert.equal(status,410);
+    assert.match(data.detail,/expired/);
+    assert.equal(x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(sessionId).answered_count,0);
+  });
+});
+
+
+test('missed IST days break the displayed active streak without erasing the best streak',async()=>{
+  const x=make();
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value])),today=v.year+'-'+v.month+'-'+v.day;
+  const twoDaysAgo=new Date(today+'T00:00:00+05:30');twoDaysAgo.setUTCDate(twoDaysAgo.getUTCDate()-2);
+  const last=twoDaysAgo.toISOString().slice(0,10);
+  x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,total_points,current_streak,longest_streak,last_played_day,leaderboard_opt_in,updated_at) VALUES(?,?,?,?,?,?,1,?)')
+    .run(quizUser.id,'Anime Fan',1200,6,9,last,nowS());
+  await withQuizAuth(quizUser,async()=>{
+    const [dailyStatus,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(dailyStatus,200);
+    assert.equal(daily.profile.current_streak,0);
+    assert.equal(daily.profile.longest_streak,9);
+    const [boardStatus,board]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(boardStatus,200);
+    assert.equal(board[0].current_streak,0);
+  });
+});
+
+
+test('practice mode filters by anime category and difficulty while preserving random five-question rounds',async()=>{
+  const x=make();
+  const insert=x.db.prepare('INSERT INTO quiz_questions(prompt,options_json,answer_index,explanation,category,difficulty,is_published,created_at,updated_at) VALUES(?,?,?,?,?,?,1,?,?)');
+  for(let i=0;i<5;i++)insert.run('Filter test question number '+i,JSON.stringify(['Correct '+i,'Wrong A','Wrong B','Wrong C']),0,'A test explanation.','Filter Test Anime','hard',nowS(),nowS());
+  for(let i=0;i<4;i++)insert.run('Small category question number '+i,JSON.stringify(['Correct '+i,'Wrong A','Wrong B','Wrong C']),0,'A test explanation.','Small Test Anime','easy',nowS(),nowS());
+  const [categoryStatus,categories]=await x.call('GET','/api/quiz/categories');
+  assert.equal(categoryStatus,200);
+  assert.ok(categories.some(c=>c.category==='Filter Test Anime'&&c.questions===5));
+  const [filteredStatus,filtered]=await x.call('GET','/api/quiz/practice?category=Filter%20Test%20Anime&difficulty=hard');
+  assert.equal(filteredStatus,200);
+  assert.equal(filtered.questions.length,5);
+  assert.ok(filtered.questions.every(q=>q.category==='Filter Test Anime'&&q.difficulty==='hard'));
+  const [tooSmallStatus,tooSmall]=await x.call('GET','/api/quiz/practice?category=Small%20Test%20Anime');
+  assert.equal(tooSmallStatus,422);
+  assert.match(tooSmall.detail,/at least five/);
+  const [invalidStatus]=await x.call('GET','/api/quiz/practice?difficulty=nightmare');
+  assert.equal(invalidStatus,400);
+});

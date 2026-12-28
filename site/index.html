@@ -560,28 +560,103 @@ async function pgSocial(){
   $$('[data-unfollow]').forEach(b=>b.onclick=()=>{const L=socialGet();L.splice(Number(b.dataset.unfollow),1);socialSave(L);pgSocial()});
 }
 
-const QUIZ_QUESTIONS=[
- {q:'Which village is Naruto Uzumaki originally from?',o:['Sunagakure','Konohagakure','Kirigakure','Iwagakure'],a:1,why:'Naruto is from Konohagakure, the Hidden Leaf Village.'},
- {q:'What is Monkey D. Luffy trying to become?',o:['The strongest Marine','The Pirate King','The world’s greatest swordsman','The ruler of Wano'],a:1,why:'Luffy’s central ambition is to become the Pirate King.'},
- {q:'Which breathing style does Tanjiro first learn under Sakonji Urokodaki?',o:['Flame Breathing','Thunder Breathing','Water Breathing','Wind Breathing'],a:2,why:'Urokodaki trains Tanjiro in Water Breathing.'},
- {q:'In Spy × Family, what unusual ability does Anya have?',o:['She can read minds','She can stop time','She can see the future','She can control shadows'],a:0,why:'Anya is a telepath and can read other people’s thoughts.'},
- {q:'What is the name of the notebook in Death Note?',o:['Life Book','Shinigami Scroll','Death Note','Judgement Ledger'],a:2,why:'The supernatural notebook is called the Death Note.'}
-];
 async function pgQuiz(){
- let index=0,score=0,locked=false,answers=[];
- const draw=()=>{
-  if(index>=QUIZ_QUESTIONS.length){
-   const pct=Math.round(score/QUIZ_QUESTIONS.length*100);
-   const rows=QUIZ_QUESTIONS.map((q,i)=>'<div style="padding:12px;border:1px solid var(--line);border-radius:9px"><b>'+(i+1)+'. '+esc(q.q)+'</b><p class="meta" style="margin-top:5px">Your answer: '+esc(q.o[answers[i]])+' · '+(answers[i]===q.a?'Correct':'Incorrect')+'</p><p class="meta">'+esc(q.why)+'</p></div>').join('');
-   V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Your result is calculated locally in this browser. No account or personal data is required.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><span class="tag">Quiz complete</span><h2 style="margin:12px 0 4px">Your score</h2><p class="meta">'+score+' of '+QUIZ_QUESTIONS.length+' correct</p></div><div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) '+pct+'%,var(--alt) 0);position:relative"><div style="width:86px;height:86px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:24px;font-weight:700">'+pct+'%</div></div></div><div style="height:9px;background:var(--alt);border-radius:99px;overflow:hidden;margin:22px 0"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p style="margin-bottom:18px">'+(pct===100?'Perfect run. You know your anime lore.':pct>=60?'Solid knowledge. A couple of details escaped you.':'Good warm-up. Time for another anime rewatch.')+'</p><div style="display:grid;gap:12px">'+rows+'</div><button class="nm" id="quizAgain" style="margin-top:20px">Try again</button></div>';
-   $('#quizAgain').onclick=()=>{index=0;score=0;answers=[];locked=false;draw()};return;
-  }
-  const q=QUIZ_QUESTIONS[index],pct=Math.round(index/QUIZ_QUESTIONS.length*100);
-  const opts=q.o.map((v,i)=>'<button type="button" data-answer="'+i+'" class="card" style="text-align:left;color:var(--fg);font:inherit;cursor:pointer;padding:14px;border-color:var(--line)"><span class="tag">'+String.fromCharCode(65+i)+'</span>'+esc(v)+'</button>').join('');
-  V.innerHTML=hd(['COMMUNITY CHALLENGE'],'Anime knowledge check','Five quick questions. Choose one answer for each; your score stays in this browser.')+'<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;justify-content:space-between;gap:10px"><span class="tag">Question '+(index+1)+' / '+QUIZ_QUESTIONS.length+'</span><span class="meta">'+score+' correct so far</span></div><div style="height:6px;background:var(--alt);border-radius:99px;margin:16px 0 24px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div><h2 style="font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg);margin:0 0 18px">'+esc(q.q)+'</h2><div id="quizOptions" style="display:grid;gap:10px">'+opts+'</div><p id="quizFeedback" class="meta" role="status" aria-live="polite" style="min-height:42px;margin-top:14px"></p><button id="quizNext" class="nm" disabled>Next question</button></div>';
-  $('#quizOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;const n=Number(b.dataset.answer);answers[index]=n;if(n===q.a)score++;$('#quizOptions').querySelectorAll('button').forEach((x,j)=>{x.disabled=true;x.style.borderColor=j===q.a?'var(--accent)':j===n?'var(--amber)':'var(--line)';x.style.background=j===q.a?'var(--soft)':'var(--card)'});$('#quizFeedback').textContent=(n===q.a?'Correct. ':'Not quite. ')+q.why;$('#quizNext').disabled=false});
-  $('#quizNext').onclick=()=>{index++;locked=false;draw()};
- };draw();
+ let auth=null,session=null,token='',daily=null,mode='home',questions=[],index=0,score=0,combo=0,locked=false,finalAnswer=null,leaderboardPeriod='week',practiceFilter='All anime · Any difficulty',practiceRecycled=false;
+ const apiBase=String(window.NX_API||'').replace(/\/$/,'');
+ const request=async(path,options={})=>{
+  const headers={'Accept':'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})};
+  const response=await fetch(apiBase+path,{...options,headers:{...headers,...(options.headers||{})}});
+  const data=await response.json().catch(()=>({detail:'Unexpected response'}));
+  if(!response.ok)throw new Error(data.detail||'Quiz request failed ('+response.status+')');
+  return data;
+ };
+ const avatar=u=>{try{const x=new URL(u);return x.protocol==='https:'&&x.hostname.endsWith('.myanimelist.net')?x.href:''}catch{return ''}};
+ const profile=daily?.profile||{};
+ const ranks=[{name:'Rookie',min:0},{name:'Scout',min:500},{name:'Ace',min:1500},{name:'Elite',min:3000},{name:'Legend',min:6000},{name:'Mythic',min:10000}];
+ const getRank=xp=>{let i=0;for(let n=0;n<ranks.length;n++)if(xp>=ranks[n].min)i=n;const current=ranks[i],next=ranks[i+1];return{name:current.name,next:next?.name||'Max rank',remaining:next?Math.max(0,next.min-xp):0,pct:next?Math.max(0,Math.min(100,(xp-current.min)/(next.min-current.min)*100)):100}};
+ const safeImg=(url,name)=>{const src=avatar(url);return src?'<img src="'+esc(src)+'" alt="" width="46" height="46" loading="lazy" referrerpolicy="no-referrer" style="width:46px;height:46px;object-fit:cover;border-radius:50%"><span>'+esc(name||'Anime fan')+'</span>':'<span class="tag">'+esc((name||'A').slice(0,1).toUpperCase())+'</span><span>'+esc(name||'Anime fan')+'</span>'};
+ const loadLeaderboard=async(period='week')=>{
+  leaderboardPeriod=period;
+  const rows=await request('/api/quiz/leaderboard?period='+period);
+  const html=rows.length?rows.map((r,i)=>'<div style="display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><b>#'+(i+1)+'</b><div style="display:flex;align-items:center;gap:9px;min-width:0">'+safeImg(r.avatar_character_url,r.display_name)+'</div><div style="text-align:right"><b>'+Number(r.points||0).toLocaleString()+' XP</b><div class="meta">'+Number(r.current_streak||0)+' day streak</div></div></div>').join(''):'<p class="meta">No public scores yet. Opt in after your first daily challenge to join the board.</p>';
+  const box=$('#quizLeaderboard');if(box)box.innerHTML=html;
+ };
+ const showHome=async()=>{
+  mode='home';let dailyError='';
+  if(token){try{daily=await request('/api/quiz/daily')}catch(e){dailyError=e.message}}
+  let categoryRows=[];try{categoryRows=await request('/api/quiz/categories')}catch{}
+  const p=daily?.profile||{},xp=Number(p.total_points||0),rank=getRank(xp);
+  const badges=[
+   ['First clear',!!p.last_played_day,'Complete your first Daily 5'],
+   ['3-day flame',Number(p.longest_streak||0)>=3,'Reach a three-day streak'],
+   ['7-day legend',Number(p.longest_streak||0)>=7,'Reach a seven-day streak'],
+   ['30-day mythic',Number(p.longest_streak||0)>=30,'Reach a 30-day streak'],
+   ['Perfect five',!!daily?.completed&&Number(daily.correct_count)===5,'Get all five correct today'],
+   ['XP hunter',xp>=5000,'Earn 5,000 total XP']
+  ];
+  const rankCard=token?'<section class="card" style="margin:0 0 22px;padding:20px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><span class="tag">YOUR ANIME RANK</span><h2 style="font-size:24px;letter-spacing:0;text-transform:none;color:var(--fg);margin:8px 0 2px">'+rank.name+'</h2><p class="meta">'+xp.toLocaleString()+' XP · '+(rank.remaining?rank.remaining.toLocaleString()+' XP to '+rank.next:'Top rank reached')+'</p></div><div style="font-size:30px" aria-hidden="true">✦</div></div><div style="height:9px;background:var(--alt);border-radius:99px;overflow:hidden;margin:14px 0"><div role="progressbar" aria-label="Progress to next anime rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(rank.pct)+'" style="height:100%;width:'+rank.pct+'%;background:var(--accent)"></div></div><b style="font-size:13px">Achievement badges</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px">'+badges.map(b=>'<div style="padding:10px;border:1px solid var(--line);border-radius:9px;opacity:'+(b[1]?'1':'.48')+'"><b style="font-size:12px">'+(b[1]?'✦ ':'◇ ')+b[0]+'</b><div class="meta" style="font-size:10px">'+b[2]+'</div></div>').join('')+'</div></section>':'';
+  V.innerHTML=hd(['DAILY ANIME CHALLENGE'],'5 questions. One streak. Every day.','A fresh mix of anime trivia, shuffled questions and shuffled choices. Build your streak and climb the leaderboard.')+
+   '<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:22px 0">'+
+   '<article class="card"><span class="tag">TODAY</span><h2 style="margin:12px 0 4px">Daily 5</h2><p class="meta">Five random questions · one ranked attempt per day</p><div style="display:flex;gap:18px;margin:18px 0"><div><b style="font-size:26px">'+Number(p.current_streak||0)+'</b><div class="meta">Current streak</div></div><div><b style="font-size:26px">'+Number(p.longest_streak||0)+'</b><div class="meta">Best streak</div></div><div><b style="font-size:26px">'+Number(p.total_points||0)+'</b><div class="meta">Total XP</div></div></div>'+
+   (token?(dailyError?'<p class="meta">'+esc(dailyError)+'</p>':daily?.completed?'<p class="meta">Today is complete: '+daily.correct_count+'/5 correct · '+daily.points+' XP earned.</p>':'<p class="meta">Your daily set is ready. Leave and return later to resume it.</p>'):'<p class="meta">Sign in to sync your streak and rank. Guests can still play practice quizzes.</p>')+
+   (token?(daily?.completed?'<button class="nm" id="dailyDone" disabled>Completed today</button>':'<button id="dailyStart">Start today’s challenge</button>'):'<button id="quizSignIn">Sign in to keep your streak</button>')+
+   '</article><article class="card"><span class="tag">PRACTICE</span><h2 style="margin:12px 0 4px">Just one more round?</h2><p class="meta">Unlimited randomized practice. Pick a franchise or difficulty, or leave both on random.</p><label class="meta" for="practiceCategory" style="display:block;margin-top:14px">Anime category</label><select id="practiceCategory" class="nm" style="width:100%;margin-top:5px"><option value="">All anime · random mix</option>'+categoryRows.map(c=>'<option value="'+esc(c.category)+'">'+esc(c.category)+' ('+Number(c.questions)+')</option>').join('')+'</select><label class="meta" for="practiceDifficulty" style="display:block;margin-top:10px">Difficulty</label><select id="practiceDifficulty" class="nm" style="width:100%;margin-top:5px"><option value="">Any difficulty</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><button class="nm" id="practiceStart" style="margin-top:16px">Play a practice round</button></article></div>'+
+   rankCard+
+   '<section class="card" style="margin:22px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><span class="tag">COMMUNITY</span><h2 style="margin:8px 0 0">Anime leaderboard</h2></div><div class="bar"><button class="nm" data-period="week">This week</button><button class="nm" data-period="all">All time</button></div></div>'+
+   (token?'<label style="display:flex;align-items:center;gap:9px;margin:16px 0"><input id="leaderboardOpt" type="checkbox" '+(p.leaderboard_opt_in?'checked':'')+'><span>Show my display name and character avatar on the public leaderboard</span></label>':'<p class="meta" style="margin:14px 0">Leaderboard participation is optional and requires an account. Emails are never displayed.</p>')+
+   '<div id="quizLeaderboard" style="margin-top:12px"><p class="meta">Loading rankings…</p></div></section>'+
+   '<p class="meta">Daily challenges use India Standard Time. Complete all five questions to extend your streak. Practice rounds never affect rankings.</p>';
+  $('#quizSignIn')?.addEventListener('click',()=>{location.hash='#/account'});
+  $('#dailyStart')?.addEventListener('click',()=>{if(daily)startDaily()});
+  $('#practiceStart')?.addEventListener('click',startPractice);
+  $$('[data-period]').forEach(b=>{b.style.opacity=b.dataset.period===leaderboardPeriod?'1':'.65';b.onclick=()=>loadLeaderboard(b.dataset.period).then(()=>$$('[data-period]').forEach(x=>x.style.opacity=x===b?'1':'.65')).catch(e=>alert(e.message))});
+  $('#leaderboardOpt')?.addEventListener('change',async e=>{try{await request('/api/quiz/leaderboard/opt-in',{method:'POST',body:JSON.stringify({opt_in:e.target.checked})})}catch(err){e.target.checked=!e.target.checked;alert(err.message)}});
+  try{await loadLeaderboard(leaderboardPeriod)}catch(e){const box=$('#quizLeaderboard');if(box)box.textContent='Leaderboard is temporarily unavailable.'}
+ };
+ const startDaily=()=>{if(!daily)return;mode='daily';questions=daily.questions;index=Number(daily.answered_count||0);score=Number(daily.correct_count||0);combo=0;locked=false;drawQuestion()};
+ const PRACTICE_SEEN_KEY='nx:quiz:practice-seen:v1';
+ const readPracticeSeen=()=>{try{const ids=JSON.parse(localStorage.getItem(PRACTICE_SEEN_KEY)||'[]');return Array.isArray(ids)?ids.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0).slice(-500):[]}catch{return[]}};
+ const rememberPracticeSeen=(ids,reset=false)=>{try{const previous=reset?[]:readPracticeSeen(),next=Array.from(new Set([...previous,...ids.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0)])).slice(-500);localStorage.setItem(PRACTICE_SEEN_KEY,JSON.stringify(next))}catch{}};
+ const startPractice=async()=>{try{mode='practice';const category=$('#practiceCategory')?.value||'',difficulty=$('#practiceDifficulty')?.value||'',filters=[],seen=readPracticeSeen();if(category)filters.push('category='+encodeURIComponent(category));if(difficulty)filters.push('difficulty='+encodeURIComponent(difficulty));if(seen.length)filters.push('exclude='+encodeURIComponent(seen.join(',')));practiceFilter=(category||'All anime')+' · '+(difficulty||'Any difficulty');const pack=await request('/api/quiz/practice'+(filters.length?'?'+filters.join('&'):''));questions=pack.questions;practiceRecycled=!!pack.recycled;rememberPracticeSeen(questions.map(q=>q.id),practiceRecycled);index=0;score=0;combo=0;locked=false;drawQuestion()}catch(e){oops('Practice is temporarily unavailable: '+e.message)}};
+ const drawQuestion=()=>{
+  if(index>=questions.length){if(mode==='practice')showPracticeResult();else showDailyResult(score,finalAnswer?.points||0,finalAnswer?.streak||daily?.profile?.current_streak||0,false);return}
+  const q=questions[index],progress=Math.round(index/questions.length*100);
+  V.innerHTML=hd([mode==='daily'?'TODAY’S DAILY 5':'PRACTICE ROUND'],mode==='daily'?'Keep the streak alive':'Train your anime memory','Question '+(index+1)+' of '+questions.length+' · '+esc(q.category||'Anime')+' · '+esc(q.difficulty||'mixed'))+
+   '<div class="card" style="max-width:720px;margin:24px auto;padding:clamp(20px,5vw,36px)"><div style="display:flex;justify-content:space-between;gap:10px"><span class="tag">'+(mode==='daily'?'RANKED DAILY':'UNRANKED PRACTICE')+'</span><span class="meta">'+score+' correct · '+combo+' combo</span></div><div style="height:7px;background:var(--alt);border-radius:99px;margin:16px 0 24px;overflow:hidden"><div style="height:100%;width:'+progress+'%;background:var(--accent)"></div></div><h2 style="font-size:21px;letter-spacing:0;text-transform:none;color:var(--fg);margin:0 0 20px">'+esc(q.prompt)+'</h2><div id="quizOptions" style="display:grid;gap:10px">'+q.options.map((v,i)=>'<button type="button" data-choice="'+i+'" class="card" style="text-align:left;color:var(--fg);font:inherit;cursor:pointer;padding:15px;border-color:var(--line)"><span class="tag">'+String.fromCharCode(65+i)+'</span> '+esc(v)+'</button>').join('')+'</div><p id="quizFeedback" class="meta" role="status" aria-live="polite" style="min-height:44px;margin-top:16px"></p><button id="quizNext" class="nm" disabled>'+(index===questions.length-1?'See results':'Next question')+'</button></div>';
+  $('#quizOptions').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>answerQuestion(Number(b.dataset.choice)));
+  $('#quizNext').onclick=()=>{index++;locked=false;drawQuestion()};
+ };
+ const answerQuestion=async choice=>{
+  if(locked)return;locked=true;
+  const q=questions[index],buttons=$$('#quizOptions [data-choice]');buttons.forEach(b=>b.disabled=true);
+  let result;
+  try{
+   if(mode==='daily')result=await request('/api/quiz/daily/answer',{method:'POST',body:JSON.stringify({session_id:daily.session_id,question_id:q.id,choice_index:choice})});
+   else result={correct:choice===q.answer_index,correct_index:q.answer_index,explanation:q.explanation};
+  }catch(e){locked=false;buttons.forEach(b=>b.disabled=false);$('#quizFeedback').textContent=e.message+' — your answer was not recorded. Try again.';return}
+  if(result.correct){score++;combo++}else combo=0;
+  buttons.forEach((b,i)=>{if(i===result.correct_index){b.style.borderColor='var(--accent)';b.style.background='var(--soft)'}else if(i===choice){b.style.borderColor='var(--amber)'}});
+  $('#quizFeedback').textContent=(result.correct?'Correct! '+(combo>1?'🔥 '+combo+' in a row.':''):'Not quite.')+' '+(result.explanation||'');
+  const next=$('#quizNext');next.disabled=false;
+  if(mode==='daily'&&result.completed){finalAnswer=result;daily.completed=true;daily.answered_count=result.answered_count;daily.correct_count=result.correct_count;daily.points=result.points;daily.profile={...(daily.profile||{}),current_streak:result.streak,longest_streak:result.longest_streak,total_points:Number(daily.profile?.total_points||0)+result.points};next.textContent='See your daily result';next.onclick=()=>showDailyResult(result.correct_count,result.points,result.streak,false)}
+  if(mode==='practice'&&index===questions.length-1)next.textContent='See practice result';
+ };
+ const showDailyResult=async(correct,points,streak,already)=>{
+  mode='result';
+  V.innerHTML=hd(['DAILY CHALLENGE COMPLETE'],'You showed up. That’s the streak.','Your daily five is complete. Come back tomorrow to keep the run going.')+
+   '<div class="card" style="max-width:680px;margin:24px auto;padding:clamp(22px,5vw,36px);text-align:center"><div style="font-size:48px">🔥</div><h2 style="font-size:32px;margin:8px 0">'+correct+'/5 correct</h2><p class="meta">Daily score</p><div class="cards" style="grid-template-columns:repeat(3,1fr);margin:22px 0"><div><b style="font-size:26px">+'+points+'</b><div class="meta">XP earned</div></div><div><b style="font-size:26px">'+streak+'</b><div class="meta">Day streak</div></div><div><b style="font-size:26px">'+(correct===5?'100%':'')+'</b><div class="meta">Accuracy'+(correct===5?' · perfect':'')+'</div></div></div><p class="tag">Current rank: '+getRank(Number(daily?.profile?.total_points||0)).name+'</p><p class="meta">'+(correct===5?'Perfect run. You just unlocked the perfect-round bonus.':correct>=3?'Nice run. Your streak is safe.':'Every day counts. Come back tomorrow and beat this score.')+'</p><button id="quizHome" style="margin-top:18px">Back to quiz hub</button></div>';
+  $('#quizHome').onclick=showHome;
+  try{await loadLeaderboard(leaderboardPeriod)}catch{}
+ };
+ const showPracticeResult=()=>{
+  V.innerHTML=hd(['PRACTICE COMPLETE'],'One more round?',practiceFilter+' · Practice results do not affect your streak or leaderboard.')+
+   '<div class="card" style="max-width:620px;margin:24px auto;padding:28px;text-align:center"><h2 style="font-size:34px">'+score+'/5</h2><p class="meta">Correct answers</p><p>'+(score===5?'Flawless anime brain.':score>=3?'Solid run. Keep sharpening it.':'That was a warm-up. The next set is random too.')+'</p>'+(practiceRecycled?'<p class="meta">You have reached the end of the recent question pool. A fresh cycle has started, so some older questions may return.</p>':'')+'<button id="practiceAgain">Another random round</button> <button class="nm" id="practiceHome">Quiz hub</button></div>';
+  $('#practiceAgain').onclick=startPractice;$('#practiceHome').onclick=showHome;
+ };
+ try{
+  if(window.NX_AUTH_URL&&window.NX_AUTH_KEY){auth=await getAuthClient();const {data,error}=await auth.auth.getSession();if(!error&&data.session){session=data.session;token=session.access_token||''}}
+ }catch{}
+ await showHome();
 }
 let authClientPromise=null,authClient=null,authSubscription=null;
 function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>{if(window.supabase?.createClient)resolve(window.supabase);else{authClientPromise=null;reject(new Error('Authentication library did not initialize.'))}};s.onerror=()=>{authClientPromise=null;reject(new Error('Could not load the sign-in service.'))};document.head.appendChild(s)});return authClientPromise}
