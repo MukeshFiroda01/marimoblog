@@ -866,7 +866,8 @@ async function trackPageView(h,a){
     await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost})});
   }catch{}
 }
-async function mangaGraphql(query,variables){
+async function mangaGraphql(query,variables,ttl=600){
+  if(window.NX&&typeof window.NX.graphql==='function')return window.NX.graphql(query,variables,ttl);
   const endpoint=new URL(window.NX_API.replace(/\/$/,'')+'/api/gql');
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables}),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
