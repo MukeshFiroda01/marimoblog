@@ -130,6 +130,38 @@ async function studioBridge(req,env){
     }
     if(d.action==='archive_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='archived',updated_at=? WHERE id=?").bind(now(),id).run();return out({ok:true});}
     if(d.action==='close_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='closed',ends_at=MIN(ends_at,?),updated_at=? WHERE id=?").bind(now(),now(),id).run();return out({ok:true});}
+    if(d.action==='upsert_monetization_offer'){
+      const id=String(d.id||''),kind=String(d.kind||''),title=String(d.title||'').trim(),partner=String(d.partner||'').trim();
+      const destination=String(d.destination_url||'').trim(),disclosure=String(d.disclosure||'').trim(),placement=String(d.placement||'resource-card'),status=String(d.status||'');
+      const kinds=['affiliate','sponsor','ad','digital_product','membership','support'];
+      const placements=['resource-card','article-inline','article-footer','sidebar','sponsor-page'];
+      let safeUrl='';try{const u=new URL(destination);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2048)safeUrl=u.href}catch{}
+      const starts=d.starts_at==null?null:Number(d.starts_at),ends=d.ends_at==null?null:Number(d.ends_at);
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!kinds.includes(kind)||!title||title.length>120||partner.length>120||
+        !safeUrl||disclosure.length<10||disclosure.length>500||!placements.includes(placement)||
+        !['active','paused','archived'].includes(status)||(starts!==null&&!Number.isSafeInteger(starts))||
+        (ends!==null&&!Number.isSafeInteger(ends))||(starts!==null&&ends!==null&&ends<=starts))return out({error:'invalid monetization offer'},400);
+      await env.DB.prepare(`INSERT INTO monetization_offers(id,kind,title,partner,destination_url,disclosure,placement,status,starts_at,ends_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,title=excluded.title,partner=excluded.partner,
+        destination_url=excluded.destination_url,disclosure=excluded.disclosure,placement=excluded.placement,status=excluded.status,
+        starts_at=excluded.starts_at,ends_at=excluded.ends_at,updated_at=excluded.updated_at`)
+        .bind(id,kind,title,partner,safeUrl,disclosure,placement,status,starts,ends,now()).run();
+      return out({ok:true,id});
+    }
+    if(d.action==='set_monetization_offer_status'){
+      const id=String(d.id||''),status=String(d.status||'');
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!['active','paused','archived'].includes(status))return out({error:'invalid offer status'},400);
+      const result=await env.DB.prepare('UPDATE monetization_offers SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();
+      if(!result.meta.changes)return out({error:'offer not found'},404);
+      return out({ok:true,id,status});
+    }
+    if(d.action==='monetization_analytics'){
+      const rows=await env.DB.prepare(`SELECT offer_id,COUNT(*) AS clicks,
+        SUM(CASE WHEN created_at>? THEN 1 ELSE 0 END) AS clicks_7d,
+        SUM(CASE WHEN created_at>? THEN 1 ELSE 0 END) AS clicks_30d
+        FROM monetization_clicks GROUP BY offer_id ORDER BY clicks_30d DESC,clicks DESC LIMIT 200`).bind(now()-7*86400,now()-30*86400).all();
+      return out({offers:rows.results||[]});
+    }
     if(d.action==='analytics'){
       const [hits,articles,comments,votes,views24,views7,views30,networks30,topPages,topReferrers]=await Promise.all([
         env.DB.prepare('SELECT count(*) n FROM hits WHERE t>?').bind(now()-3600).first(),
@@ -265,6 +297,30 @@ export default{async fetch(req,env,ctx){
       return R({fp:f.fp,articles:out,comments:C,poll:await activePoll(env)});
     }
     if(p==='/api/community/integrations'&&M==='GET')return R((await env.DB.prepare('SELECT id,platform,title,description,join_url,embed_url,section,is_featured FROM community_integrations WHERE is_active=1 ORDER BY sort_order,id').all()).results,'200','public, max-age=60, s-maxage=120');
+    if(p==='/api/monetization/offers'&&M==='GET'){
+      const placement=String(u.searchParams.get('placement')||'').trim();
+      const placements=['resource-card','article-inline','article-footer','sidebar','sponsor-page'];
+      if(placement&&!placements.includes(placement))return R({detail:'invalid placement'},400);
+      const t=now();
+      const rows=await env.DB.prepare(`SELECT id,kind,title,partner,destination_url,disclosure,placement
+        FROM monetization_offers WHERE status='active' AND (starts_at IS NULL OR starts_at<=?)
+        AND (ends_at IS NULL OR ends_at>?) AND (?='' OR placement=?)
+        ORDER BY updated_at DESC LIMIT 40`).bind(t,t,placement,placement).all();
+      return R({offers:rows.results||[]},200,'public, max-age=120, s-maxage=120');
+    }
+    if(p==='/api/monetization/click'&&M==='POST'){
+      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
+      const id=String(d.offer_id||''),placement=String(d.placement||''),route=String(d.route||''),contentId=d.content_id==null?null:Number(d.content_id);
+      const placements=['resource-card','article-inline','article-footer','sidebar','sponsor-page'];
+      const routes=['partners','offers','article','anime','home','articles','news','season','trending','listen','social','community'];
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!placements.includes(placement)||!routes.includes(route)||
+        (contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000)))return R({detail:'invalid click event'},400);
+      if(await hit(env,req,'monetization_click',30,60))return R({detail:'slow down'},429);
+      const t=now(),offer=await env.DB.prepare("SELECT id FROM monetization_offers WHERE id=? AND status='active' AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?)").bind(id,t,t).first();
+      if(!offer)return R({detail:'offer unavailable'},404);
+      await env.DB.prepare('INSERT INTO monetization_clicks(offer_id,placement,route,content_id,created_at) VALUES(?,?,?,?,?)').bind(id,placement,route,contentId,t).run();
+      return R({ok:true},202);
+    }
     if(p==='/api/poll'&&M==='GET')return R(await activePoll(env));
     if(p==='/api/polls/history'&&M==='GET')return R(await publicPollHistory(env));
     if(p==='/api/poll/vote'&&M==='POST'){
