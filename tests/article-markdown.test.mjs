@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const source = fs.readFileSync(new URL("../site/article-images.js", import.meta.url), "utf8");
+const window = {};
+vm.runInNewContext(source, {
+  window,
+  URL,
+  document: { baseURI: "https://example.test/marimoblog/" },
+  location: { origin: "https://example.test" }
+});
+
+test("browser article renderer supports safe Markdown blocks and inline formatting", () => {
+  const rendered = window.NX_articleImages([
+    "## A useful section",
+    "A **bold point**, an *emphasis*, and \x60safe_code\x60.",
+    "- First item\n- Second item with **detail**",
+    "1. Step one\n2. Step two",
+    "> A quoted observation.",
+    "Read [the source](https://example.test/reference).",
+    "<script>alert(1)</script> [bad](javascript:alert(1))"
+  ].join("\n\n"));
+  assert.match(rendered.body, /<h2>A useful section<\/h2>/);
+  assert.match(rendered.body, /<strong>bold point<\/strong>/);
+  assert.match(rendered.body, /<em>emphasis<\/em>/);
+  assert.match(rendered.body, /<code>safe_code<\/code>/);
+  assert.match(rendered.body, /<ul><li>First item<\/li><li>Second item with <strong>detail<\/strong><\/li><\/ul>/);
+  assert.match(rendered.body, /<ol><li>Step one<\/li><li>Step two<\/li><\/ol>/);
+  assert.match(rendered.body, /<blockquote><p>A quoted observation\.<\/p><\/blockquote>/);
+  assert.match(rendered.body, /href="https:\/\/example\.test\/reference"/);
+  assert.match(rendered.body, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(rendered.body, /<script>alert\(1\)<\/script>/);
+  assert.match(rendered.body, /\[bad\]\(javascript:alert\(1\)\)/);
+  assert.doesNotMatch(rendered.body, /href="javascript:/);
+});
+
