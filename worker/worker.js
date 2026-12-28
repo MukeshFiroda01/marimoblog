@@ -313,6 +313,43 @@ async function studioBridge(req,env){
     if(d.action==='delete_community'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare('DELETE FROM community_integrations WHERE id=?').bind(id).run();return out({ok:true});}
     return out({error:'unknown action'},400);
   }catch(e){console.error('studio bridge:',e&&e.message);return out({error:'bridge operation failed'},500)}
+    if(d.action==='list_quiz_questions'){
+      const rows=(await env.DB.prepare(`SELECT q.id,q.prompt,q.options_json,q.answer_index,q.explanation,q.category,q.difficulty,q.is_published,q.created_at,q.updated_at,
+        (SELECT count(*) FROM quiz_daily_sessions s,json_each(s.question_ids) j WHERE CAST(j.value AS INTEGER)=q.id) used_count
+        FROM quiz_questions q ORDER BY q.updated_at DESC,q.id DESC LIMIT 500`).all()).results;
+      return out(rows.map(q=>({...q,options:JSON.parse(q.options_json)})));
+    }
+    if(d.action==='save_quiz_question'){
+      const id=Number(d.id)||0,prompt=String(d.prompt||'').trim(),category=String(d.category||'').trim(),difficulty=String(d.difficulty||'easy');
+      const options=Array.isArray(d.options)?d.options.map(x=>String(x||'').trim()):[],answer=Number(d.answer_index),explanation=String(d.explanation||'').trim();
+      const published=d.is_published===true?1:0;
+      const normalized=options.map(x=>x.toLocaleLowerCase());
+      if(prompt.length<8||prompt.length>300||category.length<2||category.length>60||
+        !['easy','medium','hard'].includes(difficulty)||options.length<4||options.length>8||
+        options.some(x=>!x||x.length>120)||new Set(normalized).size!==options.length||
+        !Number.isInteger(answer)||answer<0||answer>=options.length||explanation.length>600)
+        return out({error:'Use a question of 8–300 characters, 4–8 unique options, a valid correct answer, category, difficulty and an explanation up to 600 characters.'},400);
+      if(id){
+        const existing=await env.DB.prepare('SELECT id FROM quiz_questions WHERE id=?').bind(id).first();
+        if(!existing)return out({error:'Question not found.'},404);
+        const used=await env.DB.prepare(`SELECT count(*) n FROM quiz_daily_sessions s,json_each(s.question_ids) j WHERE CAST(j.value AS INTEGER)=?`).bind(id).first();
+        if(Number(used?.n||0)>0)return out({error:'This question has appeared in a daily challenge and is now immutable to protect saved scores. Create a new question instead.'},409);
+        await env.DB.prepare('UPDATE quiz_questions SET prompt=?,options_json=?,answer_index=?,explanation=?,category=?,difficulty=?,is_published=?,updated_at=? WHERE id=?')
+          .bind(prompt,JSON.stringify(options),answer,explanation,category,difficulty,published,now(),id).run();
+        return out({ok:true,id});
+      }
+      const result=await env.DB.prepare('INSERT INTO quiz_questions(prompt,options_json,answer_index,explanation,category,difficulty,is_published,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(prompt,JSON.stringify(options),answer,explanation,category,difficulty,published,now(),now()).run();
+      return out({ok:true,id:Number(result.meta.last_row_id)},201);
+    }
+    if(d.action==='archive_quiz_question'){
+      const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'Invalid question ID.'},400);
+      const used=await env.DB.prepare(`SELECT count(*) n FROM quiz_daily_sessions s,json_each(s.question_ids) j WHERE CAST(j.value AS INTEGER)=?`).bind(id).first();
+      if(Number(used?.n||0)>0)return out({error:'This question is part of a saved daily challenge and cannot be archived.'},409);
+      const result=await env.DB.prepare('UPDATE quiz_questions SET is_published=0,updated_at=? WHERE id=?').bind(now(),id).run();
+      return result.meta.changes?out({ok:true}):out({error:'Question not found.'},404);
+    }
+
 }
 export default{async fetch(req,env,ctx){
   const u=new URL(req.url),p=u.pathname,M=req.method,h=cors(req,env);let m;
