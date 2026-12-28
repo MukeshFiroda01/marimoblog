@@ -23,13 +23,14 @@
     (async()=>{
       const status=document.getElementById('status');
       const link=document.getElementById('return');
+      const authType=new URLSearchParams(location.hash.slice(1)).get('type')||new URLSearchParams(location.search).get('type');
       try{
         if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY||!window.supabase?.createClient)throw new Error('The sign-in service is not configured. Please return to MarimoBlog.');
         const client=window.supabase.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
         const {data,error}=await client.auth.getSession();
         if(error)throw error;
         if(!data.session)throw new Error('This confirmation link may have expired or already been used. Return to sign in.');
-        location.replace('./#/account');
+        location.replace(authType==='recovery'?'./password-reset.html':'./#/account');
       }catch(error){
         status.textContent=error?.message||'Could not complete sign-in. Please return to MarimoBlog.';
         link.hidden=false;
