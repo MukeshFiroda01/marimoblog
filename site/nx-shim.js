@@ -164,5 +164,5 @@ async function api(p,o){
   if(m=path.match(/^\/articles\/(\d+)\/comments$/))return isGet(o)?comments(m[1],q.get('live')==='1',q.get('force')==='1',Math.min(100,Math.max(1,parseInt(q.get('limit'))||30)),Math.max(0,parseInt(q.get('before'))||0)):postComment(m[1],o);
   return worker(p,o);
 }
-window.NX={api,live:B?Promise.resolve(true):jget('data/home.json').then(()=>true,()=>false)};
+window.NX={api,graphql:(query,variables,ttl=600)=>gql(query,variables,ttl),live:B?Promise.resolve(true):jget('data/home.json').then(()=>true,()=>false)};
 })();
