@@ -148,7 +148,7 @@ async function studioBridge(req,env){
       const sampleMultiplier=20;
       return out({tracked_events_1h:hits.n,articles:articles.n,comments:comments.n,votes:votes.n,
         page_views_24h:Math.round(views24.n*sampleMultiplier),page_views_7d:Math.round(views7.n*sampleMultiplier),page_views_30d:Math.round(views30.n*sampleMultiplier),
-        distinct_network_hashes_30d:Math.round(networks30.n*sampleMultiplier),
+        distinct_network_hashes_30d:networks30.n,
         top_pages:topPages.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
         top_referrers:topReferrers.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
         analytics_sample_rate:0.05,analytics_is_estimate:true});
