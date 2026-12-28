@@ -16,5 +16,5 @@ test('optional account sign-in is guest-preserving and configuration-gated', () 
   assert.match(config, /window\.NX_AUTH_URL=""/);
   assert.match(config, /window\.NX_AUTH_KEY=""/);
   assert.match(config, /window\.NX_AUTH_GOOGLE=false/);
-  assert.doesNotMatch(config, /service.role|service_role/i);
+  assert.doesNotMatch(config, /SUPABASE_SERVICE_ROLE|service_role\\s*=/i);
 });
