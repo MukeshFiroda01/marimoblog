@@ -358,3 +358,118 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+
+async function withQuizAuth(user,fn){
+  const original=globalThis.fetch;
+  globalThis.fetch=async(input,init={})=>{
+    assert.equal(String(input),'https://lelnrcrupapkznrqbxqe.supabase.co/auth/v1/user');
+    assert.equal(init.headers?.Authorization,'Bearer test-quiz-token');
+    return new Response(JSON.stringify(user),{status:200,headers:{'Content-Type':'application/json'}});
+  };
+  try{return await fn()}finally{globalThis.fetch=original}
+}
+const quizUser={id:'quiz-user-123',user_metadata:{display_name:'Anime Fan',avatar_character_name:'Monkey D. Luffy',avatar_character_url:'https://cdn.myanimelist.net/images/characters/1/1.jpg'}};
+const quizAuth={'Authorization':'Bearer test-quiz-token'};
+
+test('quiz migration seeds a varied bank and creates private scoring tables',()=>{
+  const x=make();
+  const count=x.db.prepare('SELECT count(*) n FROM quiz_questions WHERE is_published=1').get().n;
+  assert.ok(count>=25);
+  for(const table of ['quiz_profiles','quiz_daily_sessions','quiz_answers'])assert.ok(x.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+  const categories=x.db.prepare('SELECT count(DISTINCT category) n FROM quiz_questions WHERE is_published=1').get().n;
+  assert.ok(categories>=8);
+});
+
+test('guest practice returns five randomized questions and reveals answers only for unranked practice',async()=>{
+  const x=make();
+  const [status,data]=await x.call('GET','/api/quiz/practice');
+  assert.equal(status,200);
+  assert.equal(data.mode,'practice');
+  assert.equal(data.questions.length,5);
+  assert.equal(new Set(data.questions.map(q=>q.id)).size,5);
+  for(const q of data.questions){assert.equal(q.options.length,4);assert.ok(q.answer_index>=0&&q.answer_index<4);assert.ok(q.explanation)}
+});
+
+test('daily ranked quiz requires a valid Supabase account session',async()=>{
+  const x=make();
+  const [status]=await x.call('GET','/api/quiz/daily');
+  assert.equal(status,401);
+});
+
+test('daily five uses a stable shuffled session, scores answers once, tracks streak and keeps leaderboard opt-in',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [status,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(status,200);
+    assert.equal(daily.questions.length,5);
+    assert.equal(daily.answered_count,0);
+    assert.ok(daily.session_id);
+    assert.ok(daily.questions.every(q=>!Object.hasOwn(q,'answer_index')));
+    const [againStatus,again]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(againStatus,200);
+    assert.equal(again.session_id,daily.session_id);
+    const session=x.db.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json);
+    let final;
+    for(let i=0;i<ids.length;i++){
+      const question=x.db.prepare('SELECT answer_index FROM quiz_questions WHERE id=?').get(ids[i]);
+      const correctDisplay=orders[i].indexOf(question.answer_index);
+      const [answerStatus,result]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:ids[i],choice_index:correctDisplay},quizAuth);
+      assert.equal(answerStatus,200);
+      assert.equal(result.correct,true);
+      final=result;
+    }
+    assert.equal(final.completed,true);
+    assert.equal(final.correct_count,5);
+    assert.equal(final.points,650);
+    assert.equal(final.streak,1);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM quiz_answers WHERE session_id=?').get(daily.session_id).n,5);
+    assert.equal(x.db.prepare('SELECT total_points FROM quiz_profiles WHERE user_id=?').get(quizUser.id).total_points,650);
+    const [privateStatus,privateBoard]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(privateStatus,200);
+    assert.equal(privateBoard.length,0);
+    const [optStatus,opt]=await x.call('POST','/api/quiz/leaderboard/opt-in',{opt_in:true},quizAuth);
+    assert.equal(optStatus,200);
+    assert.equal(opt.leaderboard_opt_in,true);
+    const [boardStatus,board]=await x.call('GET','/api/quiz/leaderboard?period=all');
+    assert.equal(boardStatus,200);
+    assert.equal(board.length,1);
+    assert.equal(board[0].display_name,'Anime Fan');
+    assert.equal(board[0].avatar_character_name,'Monkey D. Luffy');
+    assert.equal(board[0].points,650);
+    const [completedStatus,completed]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    assert.equal(completedStatus,200);
+    assert.equal(completed.completed,true);
+    assert.equal(completed.answered_count,5);
+    assert.ok(completed.questions.every(q=>Number.isInteger(q.answer_index)));
+  });
+});
+
+test('daily answer order and duplicate protection prevent skipping or replaying questions',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    const [,daily]=await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    const first=daily.questions[0];
+    const [skipStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:daily.questions[1].id,choice_index:0},quizAuth);
+    assert.equal(skipStatus,409);
+    const [answerStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:first.id,choice_index:0},quizAuth);
+    assert.equal(answerStatus,200);
+    const [duplicateStatus]=await x.call('POST','/api/quiz/daily/answer',{session_id:daily.session_id,question_id:first.id,choice_index:0},quizAuth);
+    assert.equal(duplicateStatus,409);
+    const row=x.db.prepare('SELECT answered_count FROM quiz_daily_sessions WHERE session_id=?').get(daily.session_id);
+    assert.equal(row.answered_count,1);
+  });
+});
+
+test('leaderboard only returns opted-in pseudonymous profiles and supports weekly totals',async()=>{
+  const x=make();
+  await withQuizAuth(quizUser,async()=>{
+    await x.call('GET','/api/quiz/daily',undefined,quizAuth);
+    await x.call('POST','/api/quiz/leaderboard/opt-in',{opt_in:true},quizAuth);
+    const [status,rows]=await x.call('GET','/api/quiz/leaderboard?period=week');
+    assert.equal(status,200);
+    assert.equal(rows.length,0);
+    assert.ok(!JSON.stringify(rows).includes(quizUser.id));
+  });
+});
