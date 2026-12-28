@@ -16,7 +16,6 @@ class PublicationRendererTests(unittest.TestCase):
         data.mkdir(parents=True)
         (site / "legal.css").write_text("body{}", encoding="utf-8")
         (site / "about.html").write_text("about", encoding="utf-8")
-        (site / "offers.html").write_text("offers", encoding="utf-8")
         (data / "17.json").write_text(json.dumps({
             "article": {
                 "id": 17, "kind": "Analysis",
@@ -45,7 +44,6 @@ class PublicationRendererTests(unittest.TestCase):
             sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://example.test/marimoblog/articles/17/", sitemap)
             self.assertIn("https://example.test/marimoblog/privacy.html", sitemap)
-            self.assertIn("https://example.test/marimoblog/offers.html", sitemap)
 
             second = render_publication(site, [{"id": 17}], "https://example.test/marimoblog")
             self.assertFalse(second["changed"], "unchanged pages and sitemap should not force a deployment")
@@ -88,6 +86,16 @@ class PublicationRendererTests(unittest.TestCase):
             for base in ("http://example.test", "https://user:pass@example.test", "https://example.test?x=1"):
                 with self.assertRaises(ValueError):
                     render_publication(pathlib.Path(tmp), [], base)
+
+
+    def test_includes_offer_page_in_sitemap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            site.mkdir(parents=True)
+            (site / "offers.html").write_text("offers", encoding="utf-8")
+            result = render_publication(site, [], "https://example.test/marimoblog")
+            sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("https://example.test/marimoblog/offers.html", sitemap)
 
 
 if __name__ == "__main__":
