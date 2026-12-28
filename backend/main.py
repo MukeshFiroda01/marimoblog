@@ -719,17 +719,21 @@ except Exception:
 _TIT, _LC, _NT = OrderedDict(), OrderedDict(), OrderedDict()
 TIT_Q = "query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){id title{romaji english} synonyms}}}"
 
+_CACHE_LOCK = threading.RLock()
+
 def _cache_get(cache, key):
-    value = cache.get(key)
-    if value is not None:
-        cache.move_to_end(key)
-    return value
+    with _CACHE_LOCK:
+        value = cache.get(key)
+        if value is not None:
+            cache.move_to_end(key)
+        return value
 
 def _cache_put(cache, key, value, limit):
-    cache[key] = value
-    cache.move_to_end(key)
-    while len(cache) > limit:
-        cache.popitem(last=False)
+    with _CACHE_LOCK:
+        cache[key] = value
+        cache.move_to_end(key)
+        while len(cache) > limit:
+            cache.popitem(last=False)
 
 async def _titles(ids):
     need = [i for i in ids if _cache_get(_TIT, i) is None or time.time() - _TIT[i][0] > 43200]
