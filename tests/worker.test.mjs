@@ -730,3 +730,58 @@ test('anime watchlist migration is additive, repeatable and present in the fresh
   assert.ok(fresh.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='reader_anime_watchlist'").get());
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
+
+
+test('reader social migration is additive and repeatable',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  const migration=fs.readFileSync(root+'worker/reader-social-reviews-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  for(const table of ['reader_follows','reader_reviews'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.throws(()=>db.prepare('INSERT INTO reader_follows VALUES(?,?,?)').run('same','same',1));
+  assert.throws(()=>db.prepare("INSERT INTO reader_reviews(user_id,media_type,media_id,title,rating,created_at,updated_at) VALUES('u','ANIME',1,'X',11,1,1)").run());
+});
+
+test('reader follows require accounts, prevent self/duplicate follows and return public counts and lists',async()=>{
+  const x=make();
+  let [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'});assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/follows',{target_user_id:quizUser.id},quizAuth);assert.equal(status,400);
+    x.db.prepare('INSERT INTO quiz_profiles(user_id,display_name,updated_at) VALUES(?,?,?)').run('reader-two','Second Reader',nowS());
+    [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,200);assert.equal(data.following,true);
+    [status,data]=await x.call('POST','/api/follows',{target_user_id:'reader-two'},quizAuth);assert.equal(status,200);
+    assert.equal(x.db.prepare('SELECT count(*) n FROM reader_follows').get().n,1);
+    [status,data]=await x.call('GET','/api/follows/counts?user_id=reader-two');assert.equal(status,200);assert.deepEqual(data,{followers:1,following:0});
+    [status,data]=await x.call('GET','/api/follows?user_id=reader-two&direction=followers');assert.equal(status,200);assert.equal(data.length,1);assert.equal(data[0].user_id,quizUser.id);
+    [status,data]=await x.call('DELETE','/api/follows?target_user_id=reader-two',undefined,quizAuth);assert.equal(status,200);assert.equal(data.removed,1);
+    [status,data]=await x.call('GET','/api/follows/counts?user_id=reader-two');assert.deepEqual(data,{followers:0,following:0});
+  });
+});
+
+test('anime and manga reviews are public, account-owned, editable and independently aggregated',async()=>{
+  const x=make(),cover='https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx42.jpg';
+  let [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false});assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false},quizAuth);
+    assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');
+    [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:7,review:'Revised review.',spoiler:true},quizAuth);
+    assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);
+  });
+  const other={id:'reviewer-two',user_metadata:{display_name:'Second Reader'}};
+  await withQuizAuth(other,async()=>{
+    [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',rating:9,review:'Also good.'},quizAuth);assert.equal(status,200);
+    [status,data]=await x.call('POST','/api/reviews',{type:'ANIME',media_id:42,title:'Example Anime',rating:10,review:'Different media type.'},quizAuth);assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,2);assert.equal(data.average_rating,8);
+    [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=42');assert.equal(data.review_count,1);assert.equal(data.average_rating,10);
+    [status,data]=await x.call('DELETE','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.removed,1);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
+  });
+  await withQuizAuth(quizUser,async()=>{
+    [status]=await x.call('POST','/api/reviews',{type:'MOVIE',media_id:42,title:'Bad type',rating:8},quizAuth);assert.equal(status,400);
+    [status]=await x.call('POST','/api/reviews',{type:'ANIME',media_id:42,title:'Bad rating',rating:11},quizAuth);assert.equal(status,400);
+    [status]=await x.call('POST','/api/reviews',{type:'ANIME',media_id:43,title:'Bad cover',cover:'https://evil.example/a.jpg',rating:8},quizAuth);assert.equal(status,400);
+  });
+});

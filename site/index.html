@@ -513,6 +513,41 @@ function pgWatchlist(){
  $('#watchSearch').oninput=draw;$('#watchFilter').onchange=draw;draw();
 }
 
+async function animeReviewRequest(type,id,method='GET',access='',payload){
+  const endpoint=new URL(window.NX_API.replace(/\/$/,'')+'/api/reviews');
+  endpoint.searchParams.set('type',type);endpoint.searchParams.set('media_id',String(id));
+  const headers={};if(access)headers.Authorization='Bearer '+access;
+  let body;if(payload){headers['Content-Type']='application/json';body=JSON.stringify(payload)}
+  const response=await fetch(endpoint,{method,headers,body,cache:'no-store'});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw Error(data.detail||'Reviews are unavailable ('+response.status+').');
+  return data;
+}
+async function loadAnimeReviews(media){
+  const summary=$('#reviewSummary'),list=$('#reviewList'),feedback=$('#reviewFeedback'),form=$('#reviewForm');
+  if(!summary||!list||!feedback||!form)return;
+  const draw=data=>{
+    summary.innerHTML='<b>'+(data.average_rating===null?'No reader score yet':data.average_rating.toFixed(2)+'/10')+'</b><span class="meta"> · '+data.review_count+' reader '+(data.review_count===1?'review':'reviews')+'</span>';
+    list.innerHTML=data.reviews.length?data.reviews.map((r,i)=>{
+      const body=r.review?'<p>'+(r.spoiler?'<button type="button" class="tag" data-review-reveal="'+i+'">Reveal spoiler review</button><span hidden data-review-body="'+i+'">'+esc(r.review)+'</span>':' '+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
+      return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span>'+esc(r.display_name||'Anime fan')+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+'</div>';
+    }).join(''):'<p class="meta">Be the first to review this anime.</p>';
+    list.querySelectorAll('[data-review-reveal]').forEach(button=>button.onclick=()=>{const body=list.querySelector('[data-review-body="'+button.dataset.reviewReveal+'"]');if(body){body.hidden=false;button.remove()}});
+  };
+  try{draw(await animeReviewRequest('ANIME',media.id))}catch(error){summary.textContent=error.message;list.innerHTML=''}
+  form.onsubmit=async event=>{
+    event.preventDefault();const button=$('#reviewPost');button.disabled=true;feedback.textContent='Checking your account…';
+    try{
+      const session=await watchSession();
+      const payload={type:'ANIME',media_id:Number(media.id),title:t(media),cover:media.coverImage&&media.coverImage.large||'',rating:Number($('#reviewRating').value),review:$('#reviewText').value.trim(),spoiler:$('#reviewSpoiler').checked};
+      await animeReviewRequest('ANIME',media.id,'POST',session.accessToken,payload);
+      feedback.textContent='Your review is published. You can edit it by submitting again.';
+      $('#reviewText').value='';$('#reviewSpoiler').checked=false;
+      draw(await animeReviewRequest('ANIME',media.id));
+    }catch(error){feedback.textContent=(error.message||'Could not publish your review.')+' Sign in from Account if needed.'}
+    finally{button.disabled=false}
+  };
+}
 async function pgAnime(id){
   wait();
   try{
@@ -523,6 +558,7 @@ async function pgAnime(id){
       +hd([m.format,m.seasonYear,m.status&&m.status.replace(/_/g,' ').toLowerCase()],t(m),[studio,m.episodes&&m.episodes+' episodes',(m.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))
       +`<div class="anime" style="margin-top:14px"><i>${im(m.coverImage.large,1)}</i><div style="flex:1"><div class="score">${m.averageScore?(m.averageScore/10).toFixed(1):'–'} <span class="meta">/ 10</span></div><div class="stat"><div><b>${fmtN(m.popularity)}</b><span>on lists</span></div><div><b>${m.articles.length}</b><span>articles</span></div><div><b>${n}</b><span>discussions</span></div></div></div></div>`
       +sec('My watchlist',0,'<div class="card"><div class="watchtools"><select id="watchStatus" aria-label="Watch status">'+WATCH_STATUSES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><button class="nm" id="watchSave">Add to watchlist</button><a class="tag" href="#/watchlist">Open watchlist</a></div><p class="meta" id="watchFeedback" aria-live="polite" style="margin-top:8px"></p></div>')
+      +sec('Reader reviews',0,'<div class="card"><div id="reviewSummary" class="meta">Loading reader score…</div><div id="reviewList"></div><form class="f" id="reviewForm" style="margin-top:14px"><label for="reviewRating">Your rating</label><select id="reviewRating">'+Array.from({length:10},(_,i)=>'<option value="'+(10-i)+'">'+(10-i)+'/10</option>').join('')+'</select><label for="reviewText">Your review / comment (optional)</label><textarea id="reviewText" rows="3" maxlength="2000" placeholder="What did you think?"></textarea><label style="display:flex;align-items:center;gap:8px"><input id="reviewSpoiler" type="checkbox" style="width:auto"> Contains spoilers</label><button id="reviewPost" type="submit">Post review</button><p class="meta" id="reviewFeedback" aria-live="polite">Sign in to publish a review. Reading reviews is public.</p></form></div>')
       +sec('Synopsis',0,`<p class="meta" style="font-size:15px;line-height:1.65">${esc((m.description||'No synopsis yet.').replace(/<[^>]*>/g,''))}</p>`)
       +sec('Genres and tags',0,`<div>${(m.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}${tags.map(x=>`<span class="tag">${esc(x.name)} ${x.rank}%</span>`).join('')}</div>`)
       +sec('Articles about this anime',['All articles','#/articles'],m.articles.length?`<div class="cards">${m.articles.map(a=>card(a)).join('')}</div>`:'<p class="meta">Nothing written about this one yet.</p>')
@@ -533,6 +569,7 @@ async function pgAnime(id){
       +'<div id="sim"></div><div id="gal"></div>'+sec('In the news',0,'<div id="nws"></div>')+'<div id="lnk"></div>';
     const existing=watchEntries().find(x=>Number(x.id)===Number(m.id));if(existing)$('#watchStatus').value=existing.status;$('#watchSave').textContent=existing?'Update watchlist':'Add to watchlist';$('#watchSave').onclick=()=>{const saved=saveWatchEntry(m,$('#watchStatus').value);$('#watchFeedback').textContent=saved?'Saved to your browser watchlist. Sync from the Watchlist page to use it on other devices.':'Your watchlist is full (500 anime). Remove one before adding another.';if(saved)$('#watchSave').textContent='Update watchlist'};
     const live=()=>location.hash==='#/anime/'+id,put=(i,h)=>{const e=$(i);if(e&&live())e.innerHTML=h};
+    loadAnimeReviews(m);
     newsInto('#nws','ids='+id,6,2);
     api('/links/'+id).then(L=>put('#lnk',sec('Sources and official links',0,'<div class="card"><ul class="sch">'+L.map(x=>`<li><a href="${esc(safe(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.label)} ↗</a><span class="meta">${esc(x.kind)}</span></li>`).join('')+'</ul></div>')),()=>{});
     const fb=()=>{if(m.recs&&m.recs.length)put('#sim',sec('If you liked this',0,row(m.recs)))};
