@@ -208,6 +208,17 @@ async function studioBridge(req,env){
   let d;try{d=JSON.parse(raw)}catch{return new Response(JSON.stringify({error:'invalid json'}),{status:400})}
   const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   try{
+    if(d.action==='set_entitlement'){
+      const userId=typeof d.user_id==='string'?d.user_id.trim():'';
+      const entitlement=String(d.entitlement||''),status=String(d.status||''),source=String(d.source||'manual');
+      const allowedEntitlements=new Set(['premium','creator_tools','verified_badge']);
+      const allowedSources=new Set(['manual','complimentary','payment','creator_approval','identity_review']);
+      const startsAt=d.starts_at===undefined?now():Number(d.starts_at);
+      const expiresAt=d.expires_at===undefined||d.expires_at===null?null:Number(d.expires_at);
+      if(!userId||userId.length>80||!allowedEntitlements.has(entitlement)||!['active','revoked'].includes(status)||!allowedSources.has(source)||!Number.isSafeInteger(startsAt)||(expiresAt!==null&&(!Number.isSafeInteger(expiresAt)||expiresAt<=startsAt)))return out({error:'invalid entitlement fields'},400);
+      await env.DB.prepare('INSERT INTO reader_entitlements(user_id,entitlement,status,source,starts_at,expires_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,entitlement) DO UPDATE SET status=excluded.status,source=excluded.source,starts_at=excluded.starts_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(userId,entitlement,status,source,startsAt,expiresAt,now()).run();
+      return out({ok:true,user_id:userId,entitlement,status});
+    }
     if(d.action==='overview'){
       const [a,c]=await Promise.all([env.DB.prepare('SELECT count(*) n FROM articles').first(),env.DB.prepare('SELECT count(*) n FROM comments').first()]);
       return out({articles:a.n,comments:c.n});
@@ -460,6 +471,15 @@ export default{async fetch(req,env,ctx){
       await ensureQuizProfile(env,user);
       await env.DB.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=?,updated_at=? WHERE user_id=?').bind(d.opt_in?1:0,now(),user.id).run();
       return R({ok:true,leaderboard_opt_in:d.opt_in});
+    }
+    if(p==='/api/entitlements'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to check membership'},401);
+      if(await hit(env,req,'reader_entitlements_read',30,60))return R({detail:'slow down'},429);
+      const t=now();
+      const rows=(await env.DB.prepare("SELECT entitlement FROM reader_entitlements WHERE user_id=? AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,t,t).all()).results;
+      const active=new Set(rows.map(x=>x.entitlement));
+      const creator=active.has('creator_tools'),premium=active.has('premium')||creator,verified=active.has('verified_badge');
+      return R({plan:creator?'creator':premium?'premium':'free',premium,creator,verified});
     }
     if(p==='/api/library'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your library'},401);
