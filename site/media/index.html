@@ -34,7 +34,18 @@
 (()=>{
 const $=id=>document.getElementById(id),KEY='marimoblog.reader-library.v1';
 function record(){const url=$('media-url').value.trim();let title=$('media-title').value.trim();if(!title){try{const u=new URL(url);title=u.hostname.replace(/^www\./,'')+u.pathname}catch{title='Saved media link'}}return {title:title.slice(0,240),url,provider:$('provider').value,savedAt:new Date().toISOString()}}
-function library(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
+function library(){
+ try{
+  const v=JSON.parse(localStorage.getItem(KEY)||'[]');
+  if(!Array.isArray(v))return [];
+  return v.filter(item=>{
+   if(!item||typeof item!=='object'||typeof item.url!=='string'||item.url.length>2048||
+      !['youtube','spotify','soundcloud','twitch','article','external'].includes(item.provider)||
+      typeof item.title!=='string'||item.title.length>240)return false;
+   try{const u=new URL(item.url);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password}catch{return false}
+  }).slice(0,500);
+ }catch{return []}
+}
 function safeEmbed(provider,raw){
  if(!raw||raw.length>2048)return null;
  let u;try{u=new URL(raw)}catch{return null}
@@ -82,7 +93,7 @@ function loadPlayer(){
 function saveLink(){
  const item=record();if(!item.url||!safeEmbed(item.provider,item.url)){$('status').textContent='Load a valid supported public link before saving.';return}
  const list=library();if(list.some(x=>x.url===item.url)){$('status').textContent='This link is already in your local library.';return}
- list.unshift(item);try{localStorage.setItem(KEY,JSON.stringify(list));$('status').textContent='Saved in this browser. Open My Library to manage or export it.'}catch{$('status').textContent='Browser storage is full or unavailable. Export or clear some saved items.'}
+ list.unshift(item);try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,500)));$('status').textContent='Saved in this browser. Open My Library to manage or export it.'}catch{$('status').textContent='Browser storage is full or unavailable. Export or clear some saved items.'}
 }
 $('play').addEventListener('click',loadPlayer);$('save').addEventListener('click',saveLink);
 })();
