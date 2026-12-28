@@ -12,6 +12,8 @@ test('article comments render bounded cursor pages and expose an older-comments 
   assert.match(site, /qs\.set\('before',String\(before\)\)/);
   assert.match(site, /insertAdjacentHTML\('beforeend',html\)/);
   assert.match(site, /rows\.length<30/);
+  assert.match(site, /Could not load older comments\. Please try again\./);
+  assert.match(site, /status\)status\.textContent=''/);
   assert.match(site, /esc\(x\.name\)/);
   assert.match(site, /esc\(x\.text\)/);
 });
