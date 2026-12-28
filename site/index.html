@@ -451,12 +451,18 @@ async function pgArticle(id){
 
 
 const WATCH_KEY='marimoblog.anime-watchlist.v1';
+const WATCH_SYNCED_USER_KEY='marimoblog.anime-watchlist.synced-user.v1';
+const WATCH_LOCAL_OWNER_KEY='marimoblog.anime-watchlist.local-owner.v1';
 const WATCH_STATUSES=['Plan to watch','Watching','Completed','On hold','Dropped'];
+let WATCH_ACTIVE_USER=localStorage.getItem(WATCH_LOCAL_OWNER_KEY)||localStorage.getItem(WATCH_SYNCED_USER_KEY)||'';
+let WATCH_ACTIVE_KEY=WATCH_ACTIVE_USER?'marimoblog.anime-watchlist.account.v1.'+encodeURIComponent(WATCH_ACTIVE_USER):WATCH_KEY;
+if(WATCH_ACTIVE_USER&&!localStorage.getItem(WATCH_ACTIVE_KEY)){const legacy=localStorage.getItem(WATCH_KEY);if(legacy)localStorage.setItem(WATCH_ACTIVE_KEY,legacy)}
+function setWatchOwner(userId){WATCH_ACTIVE_USER=userId;WATCH_ACTIVE_KEY=userId?'marimoblog.anime-watchlist.account.v1.'+encodeURIComponent(userId):WATCH_KEY;if(userId)localStorage.setItem(WATCH_LOCAL_OWNER_KEY,userId);else localStorage.removeItem(WATCH_LOCAL_OWNER_KEY)}
 function watchCover(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&/(^|\.)anilist\.co$/.test(u.hostname)?u.href:''}catch{return ''}}
 function watchEntries(){
- try{const raw=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,1500).map(x=>({id:Number(x.id),title:x.title.trim(),cover:watchCover(x.cover),status:x.status,rating:Number.isInteger(x.rating)&&x.rating>=0&&x.rating<=10?x.rating:0,note:typeof x.note==='string'?x.note.slice(0,500):'',isDeleted:x.isDeleted===true,updatedAt:typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt))?x.updatedAt:new Date(0).toISOString()}))}catch{return []}
+ try{const raw=JSON.parse(localStorage.getItem(WATCH_ACTIVE_KEY)||'[]');if(!Array.isArray(raw))return [];const seen=new Set();return raw.filter(x=>x&&Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=240&&WATCH_STATUSES.includes(x.status)&&!seen.has(Number(x.id))&&(seen.add(Number(x.id)),true)).slice(0,1500).map(x=>({id:Number(x.id),title:x.title.trim(),cover:watchCover(x.cover),status:x.status,rating:Number.isInteger(x.rating)&&x.rating>=0&&x.rating<=10?x.rating:0,note:typeof x.note==='string'?x.note.slice(0,500):'',isDeleted:x.isDeleted===true,updatedAt:typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt))?x.updatedAt:new Date(0).toISOString()}))}catch{return []}
 }
-function putWatchEntries(rows){localStorage.setItem(WATCH_KEY,JSON.stringify(rows.slice(0,1500)))}
+function putWatchEntries(rows){localStorage.setItem(WATCH_ACTIVE_KEY,JSON.stringify(rows.slice(0,1500)))}
 function saveWatchEntry(media,status){
  const id=Number(media.id);if(!Number.isSafeInteger(id)||id<1)return;
  const rows=watchEntries(),old=rows.find(x=>Number(x.id)===id),cover=String(media.coverImage?.large||old?.cover||'');
@@ -465,20 +471,23 @@ function saveWatchEntry(media,status){
  const entry={id,title:String(t(media)||old?.title||'Untitled').slice(0,240),cover:safeCover||old?.cover||'',status:WATCH_STATUSES.includes(status)?status:(old?.status||WATCH_STATUSES[0]),rating:Number.isInteger(old?.rating)&&old.rating>=0&&old.rating<=10?old.rating:0,note:typeof old?.note==='string'?old.note.slice(0,500):'',isDeleted:false,updatedAt:new Date().toISOString()};
  putWatchEntries([entry,...rows.filter(x=>Number(x.id)!==id)]);return entry;
 }
-const WATCH_SYNCED_USER_KEY='marimoblog.anime-watchlist.synced-user.v1';
 let watchSdkPromise=null,watchClient=null,watchSyncBusy=false;
 function loadWatchSdk(){if(window.supabase?.createClient)return Promise.resolve(window.supabase);if(watchSdkPromise)return watchSdkPromise;watchSdkPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';script.async=true;script.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(Error('Sign-in service did not initialize.'));script.onerror=()=>reject(Error('Could not load the sign-in service.'));document.head.append(script)});watchSdkPromise.catch(()=>{watchSdkPromise=null});return watchSdkPromise}
 async function watchSession(){if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw Error('Account sign-in is not configured. Guest watchlists still work.');const sdk=await loadWatchSdk();if(!watchClient)watchClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data,error}=await watchClient.auth.getSession();if(error)throw error;if(!data.session?.access_token)throw Error('Sign in to MarimoBlog first, then return here to sync.');const userId=data.session.user?.id||'';if(!userId)throw Error('The signed-in account could not be verified. Sign in again.');return {accessToken:data.session.access_token,userId}}
-async function watchRemote(method,access,items,clear=false){const endpoint=new URL(window.NX_API+'/watchlist');if(clear)endpoint.searchParams.set('clear','1');const headers={Authorization:'Bearer '+access};let body;if(items){headers['Content-Type']='application/json';body=JSON.stringify({items})}const response=await fetch(endpoint,{method,headers,body,cache:'no-store'});let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.detail||'Watchlist sync failed ('+response.status+').');return data}
+async function watchRemote(method,access,items,clear=false){const endpoint=new URL(window.NX_API.replace(/\\/$/,'')+'/api/watchlist');if(clear)endpoint.searchParams.set('clear','1');const headers={Authorization:'Bearer '+access};let body;if(items){headers['Content-Type']='application/json';body=JSON.stringify({items})}const response=await fetch(endpoint,{method,headers,body,cache:'no-store'});let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.detail||'Watchlist sync failed ('+response.status+').');return data}
 function mergeWatchEntries(items){const map=new Map();for(const item of items){if(!item||!Number.isSafeInteger(Number(item.id))||Number(item.id)<1)continue;const id=Number(item.id),old=map.get(id),a=Date.parse(item.updatedAt||0)||0,b=old?(Date.parse(old.updatedAt||0)||0):-1;if(!old||a>=b)map.set(id,item)}return [...map.values()].sort((a,b)=>(Date.parse(b.updatedAt||0)||0)-(Date.parse(a.updatedAt||0)||0))}
 async function syncWatchlist(){
  if(watchSyncBusy)return;watchSyncBusy=true;const button=$('#watchSync'),status=$('#watchSyncStatus');button.disabled=true;status.textContent='Checking your account…';
  try{
-  const session=await watchSession(),cloud=await watchRemote('GET',session.accessToken),combined=mergeWatchEntries([...cloud,...watchEntries()]);
+  const session=await watchSession();
+  if(WATCH_ACTIVE_USER&&WATCH_ACTIVE_USER!==session.userId)setWatchOwner(session.userId);
+  const cloud=await watchRemote('GET',session.accessToken),combined=mergeWatchEntries([...cloud,...watchEntries()]);
   if(combined.length>1500)throw Error('Local and account watchlists contain more than 1,500 distinct records. No local data was overwritten; clear older account history before syncing.');
   const active=combined.filter(x=>!x.isDeleted).length;if(active>500)throw Error('This account watchlist exceeds the 500 active-anime limit.');
   for(let i=0;i<combined.length;i+=50)await watchRemote('POST',session.accessToken,combined.slice(i,i+50));
-  const confirmed=await watchRemote('GET',session.accessToken);putWatchEntries(mergeWatchEntries([...combined,...confirmed]));localStorage.setItem(WATCH_SYNCED_USER_KEY,session.userId);$('#watchClearCloud').hidden=false;status.textContent='Synced '+watchEntries().filter(x=>!x.isDeleted).length+' anime to your private account watchlist.';drawWatchlistItems();
+  const confirmed=await watchRemote('GET',session.accessToken),finalRows=mergeWatchEntries([...combined,...confirmed]);
+  if(!WATCH_ACTIVE_USER)setWatchOwner(session.userId);
+  putWatchEntries(finalRows);localStorage.setItem(WATCH_SYNCED_USER_KEY,session.userId);$('#watchClearCloud').hidden=false;status.textContent='Synced '+finalRows.filter(x=>!x.isDeleted).length+' anime to your private account watchlist.';drawWatchlistItems();
  }catch(error){status.textContent=error.message||'Could not sync your watchlist.'}
  finally{watchSyncBusy=false;button.disabled=false}
 }
