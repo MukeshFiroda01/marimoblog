@@ -76,14 +76,15 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
 
 test('community summary returns recent discussions and top discussed articles in two indexed reads',async()=>{
   const x=make();
-  x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('Review','One','Body',?),('News','Two','Body',?)").run(nowS(),nowS()+1);
-  x.db.prepare("INSERT INTO comments(article_id,name,text,created) VALUES(1,'A','First',?),(1,'B','Second',?),(2,'C','Third',?)").run(nowS(),nowS()+1,nowS()+2);
+  const one=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('Review','One','Body',?)").run(nowS()).lastInsertRowid);
+  const two=Number(x.db.prepare("INSERT INTO articles(kind,title,body,created) VALUES('News','Two','Body',?)").run(nowS()+1).lastInsertRowid);
+  x.db.prepare("INSERT INTO comments(article_id,name,text,created) VALUES(?,'A','First',?),(?,'B','Second',?),(?,'C','Third',?)").run(one,nowS(),one,nowS()+1,two,nowS()+2);
   const reads=x.ops.reads;
   const [status,data]=await x.call('GET','/api/community/summary');
   assert.equal(status,200);
   assert.equal(data.discussions.length,3);
   assert.equal(data.discussions[0].article_title,'Two');
-  assert.equal(data.most_discussed[0].id,1);
+  assert.equal(data.most_discussed[0].id,one);
   assert.equal(data.most_discussed[0].comments,2);
   assert.equal(x.ops.reads-reads,2,'summary should use two grouped queries, not one request per article');
 });
