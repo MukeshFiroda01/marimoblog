@@ -4,6 +4,7 @@ embeds the first-screen data into site/index.html so the home page needs no extr
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from article_export import prune_stale_article_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(os.path.join(ROOT, "backend")); sys.path.insert(0, os.getcwd())
@@ -143,10 +144,11 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if art_files:
-    keep = {os.path.basename(k) for k in art_files}
-    for f in os.listdir(os.path.join(OUT, "a")):
-        if f.endswith(".json") and f not in keep: os.remove(os.path.join(OUT, "a", f))
+# A successful fresh export is authoritative even when it contains zero articles.
+# Remove old detail snapshots in that case too; otherwise deleted articles remain
+# directly addressable through stale /data/a/<id>.json files on Pages.
+if ex_data and not ex_data.get("unchanged"):
+    prune_stale_article_files(os.path.join(OUT, "a"), art_files)
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
 def name_keys(names):  # mirrors keys() in nx-shim.js: full name and the part before ":" / " - ", at least 5 characters
