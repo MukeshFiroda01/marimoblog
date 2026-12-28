@@ -34,6 +34,8 @@ test('Media Hub waits for an explicit click and never auto-embeds arbitrary URLs
   assert.match(media,/frame\.loading='lazy'/);
   assert.match(media,/frame\.referrerPolicy='strict-origin-when-cross-origin'/);
   assert.match(media,/if\(!raw\|\|raw\.length>2048\)return null/);
+  assert.match(media,/\.slice\(0,500\)/);
+  assert.match(media,/localStorage\.setItem\(KEY,JSON\.stringify\(list\.slice\(0,500\)\)\)/);
   assert.doesNotMatch(media,/fetch\(/);
 });
 
