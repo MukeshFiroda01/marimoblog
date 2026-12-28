@@ -336,3 +336,27 @@ test('bridge does not report success when an unrelated article update fails',asy
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
 });
+
+
+test('export fingerprint changes when Studio edits an existing linked article',async()=>{
+  const x=make(),draft='f4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  let [status,first]=await x.call('GET','/api/export');
+  assert.equal(status,200);
+  const beforeCreate=first.fp;
+
+  [status]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Initial Studio title',body:'Initial Studio body.'});
+  assert.equal(status,201);
+  [status,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(beforeCreate));
+  assert.equal(status,200);
+  assert.notEqual(first.unchanged,true);
+  const beforeEdit=first.fp;
+
+  [status]=await bridge(x,{action:'upsert_article',draft_id:draft,kind:'Analysis',title:'Revised Studio title',body:'Revised Studio body.'});
+  assert.equal(status,200);
+  [status,first]=await x.call('GET','/api/export?fp='+encodeURIComponent(beforeEdit));
+  assert.equal(status,200);
+  assert.notEqual(first.unchanged,true,'editing a linked article must invalidate the static export');
+  const article=first.articles.find(a=>a.title==='Revised Studio title');
+  assert.ok(article,'the next export must contain the revised article');
+  assert.equal(article.body,'Revised Studio body.');
+});
