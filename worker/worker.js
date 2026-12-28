@@ -780,6 +780,13 @@ export default{async fetch(req,env,ctx){
       }
       return R(await activePoll(env));
     }
+    if(p==='/api/community/summary'&&M==='GET'){
+      const [discussions,mostDiscussed]=await Promise.all([
+        env.DB.prepare('SELECT c.id,c.article_id,c.name,c.text,c.created,a.title article_title FROM comments c JOIN articles a ON a.id=c.article_id ORDER BY c.id DESC LIMIT 8').all(),
+        env.DB.prepare('SELECT a.id,a.kind,a.title,a.anime_id,a.created,substr(a.body,1,160) excerpt,COUNT(c.id) comments FROM articles a LEFT JOIN comments c ON c.article_id=a.id GROUP BY a.id ORDER BY comments DESC,a.id DESC LIMIT 4').all()
+      ]);
+      return R({discussions:discussions.results,most_discussed:mostDiscussed.results});
+    }
     if(p==='/api/articles'){
       if(M==='GET')return R((await env.DB.prepare('select id,kind,title,anime_id,created,substr(body,1,160) excerpt,(select count(*) from comments where article_id=articles.id) comments from articles order by id desc limit 200').all()).results);
       if(M==='POST'){
