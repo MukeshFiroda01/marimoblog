@@ -527,7 +527,13 @@ async function loadAnimeReviews(media){
   const summary=$('#reviewSummary'),list=$('#reviewList'),feedback=$('#reviewFeedback'),form=$('#reviewForm');
   if(!summary||!list||!feedback||!form)return;
   const draw=data=>{
-    summary.innerHTML='<b>'+(data.average_rating===null?'No reader score yet':data.average_rating.toFixed(2)+'/10')+'</b><span class="meta"> · '+data.review_count+' reader '+(data.review_count===1?'review':'reviews')+'</span>';
+    const localCount=Number(data.review_count||0),localMean=data.average_rating===null?null:Number(data.average_rating);
+    const aniListScore=Number(media.averageScore)>0&&Number(media.averageScore)<=100?Number(media.averageScore)/10:(Number(media.meanScore)>0&&Number(media.meanScore)<=100?Number(media.meanScore)/10:null);
+    const combined=aniListScore!==null&&localMean!==null?(10*aniListScore+localCount*localMean)/(10+localCount):(localMean!==null?localMean:aniListScore);
+    const scoreText=combined===null?'No rating yet':combined.toFixed(2)+'/10';
+    const sourceText=aniListScore===null?'External baseline unavailable':'AniList '+aniListScore.toFixed(2)+'/10';
+    const localText=localMean===null?'MarimoBlog: no ratings':'MarimoBlog '+localMean.toFixed(2)+'/10 ('+localCount+')';
+    summary.innerHTML='<b>Combined community estimate: '+scoreText+'</b><div class="meta">'+sourceText+' · '+localText+'</div><div class="meta">AniList anchor weight: 10 (a calculation weight, not an external vote count). AniList popularity is shown separately as list popularity, not votes.</div>';
     list.innerHTML=data.reviews.length?data.reviews.map((r,i)=>{
       const body=r.review?'<p>'+(r.spoiler?'<button type="button" class="tag" data-review-reveal="'+i+'">Reveal spoiler review</button><span hidden data-review-body="'+i+'">'+esc(r.review)+'</span>':' '+esc(r.review)+'</p>'):'<p class="meta">Rating only</p>';
       return '<div class="card" style="margin-top:10px"><div class="stat" style="justify-content:space-between"><b>'+r.rating+'/10</b><span>'+esc(r.display_name||'Anime fan')+' · '+new Date(r.updated_at*1000).toLocaleDateString()+'</span></div>'+body+'</div>';
