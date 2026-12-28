@@ -42,6 +42,8 @@ test('anime utility hub is reachable from primary navigation and route dispatch'
 test('watch tracker is guest-first, bounded and keeps progress summaries synchronized', () => {
   assert.match(tools, /marimoblog\.watch\.v1/);
   assert.match(tools, /localStorage\.getItem/);
+  assert.match(tools, /MarimoBlog does not receive them/);
+  assert.match(tools, /Number\(v\.watched\)\|\|0/);
   assert.match(tools, /localStorage\.setItem/);
   assert.match(tools, /slice\(0,100\)/);
   assert.match(tools, /https:\/\/graphql\.anilist\.co/);
