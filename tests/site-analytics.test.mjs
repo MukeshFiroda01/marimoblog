@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+
+test('SPA route changes send bounded page-view events only for supported public routes', () => {
+  assert.match(page, /async function trackPageView\(h,a\)/);
+  assert.match(page, /api\('\/analytics\/pageview'/);
+  assert.match(page, /lastTrackedPageView/);
+  assert.match(page, /referrerHost=ref\.hostname\.toLowerCase\(\)/);
+  assert.match(page, /content_id:contentId/);
+  assert.match(page, /\['article','anime'\]\.includes\(route\)/);
+  assert.match(page, /if\(!route\)return/);
+  assert.match(page, /trackPageView\(h,a\)/);
+  const inline = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).filter(Boolean);
+  assert.ok(inline.length);
+  assert.doesNotThrow(() => new Script(inline.at(-1)));
+});
