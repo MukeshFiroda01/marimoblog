@@ -162,6 +162,26 @@ test('community integrations validate HTTPS/platform and appear in the public di
   [s,j]=await bridge(x,{action:'delete_community',id});assert.equal(s,200);
 });
 
+test('static export preserves the first 30 comments for every exported article',async()=>{
+  const x=make(),ids=[];
+  for(let i=0;i<60;i++){
+    const r=x.db.prepare('INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)').run('News','Article '+i,'Body '+i,null,nowS()+i);
+    const articleId=Number(r.lastInsertRowid);ids.push(articleId);
+    for(let j=0;j<30;j++)x.db.prepare('INSERT INTO comments(article_id,name,text,created) VALUES(?,?,?,?)').run(articleId,'Reader '+j,'Comment '+j,nowS()+j);
+  }
+  const [status,data]=await x.call('GET','/api/export');
+  assert.equal(status,200);
+  assert.equal(data.articles.length,60);
+  assert.equal(Object.keys(data.comments).length,60);
+  for(const id of ids){
+    const page=data.comments[String(id)];
+    assert.equal(page.length,30,'each exported article receives a complete first page');
+    assert.ok(page.every(c=>Number.isInteger(c.id)),'static comments include cursor IDs');
+    assert.ok(page.every((c,i)=>i===0||page[i-1].id>c.id),'comments are newest-first within each article');
+  }
+  assert.equal(Object.values(data.comments).reduce((n,page)=>n+page.length,0),1800);
+});
+
 test('export fingerprint changes after Studio article edits and comment deletion',async()=>{
   const x=make();let [s,first]=await x.call('GET','/api/export');assert.equal(s,200);const fp=first.fp;
   await bridge(x,{action:'upsert_article',draft_id:'e4e7c5a1-6b3f-4f2a-9c8d-123456789abc',kind:'News',title:'Added from Studio',body:'Body.'});
