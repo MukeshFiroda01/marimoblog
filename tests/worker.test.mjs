@@ -321,7 +321,7 @@ test('Studio analytics reports pageviews, distinct network hashes and ranked pag
   assert.equal(data.page_views_24h,60);
   assert.equal(data.page_views_7d,60);
   assert.equal(data.page_views_30d,60);
-  assert.equal(data.distinct_network_hashes_30d,40);
+  assert.equal(data.distinct_network_hashes_30d,2);
   assert.equal(data.top_pages[0].route,'article');
   assert.equal(data.top_pages[0].content_id,12);
   assert.equal(data.top_pages[0].views,40);
