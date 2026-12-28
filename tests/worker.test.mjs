@@ -106,6 +106,18 @@ test('Studio can revise an existing public article without allowing another draf
   [s,j]=await bridge(x,{action:'upsert_article',draft_id:'b4e7c5a1-6b3f-4f2a-9c8d-123456789abc',id:1,kind:'News',title:'Collision',body:'No'});assert.equal(s,409);
 });
 
+test('concurrent requests cannot bind one Studio draft to two existing public articles',async()=>{
+  const x=make({},1),draft='b4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const results=await Promise.all([
+    bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Winner A',body:'Body A'}),
+    bridge(x,{action:'upsert_article',draft_id:draft,id:2,kind:'News',title:'Winner B',body:'Body B'})
+  ]);
+  assert.equal(results.filter(r=>r[0]===200).length,1);
+  assert.equal(results.filter(r=>r[0]===409).length,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles WHERE studio_draft_id=?').get(draft).n,1);
+});
+
 test('concurrent Studio retries converge on one public article',async()=>{
   const x=make({},1),draft='c4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
   const results=await Promise.all(Array.from({length:8},(_,i)=>bridge(x,{action:'upsert_article',draft_id:draft,kind:'News',title:'Retry '+i,body:'Same draft key.'})));
