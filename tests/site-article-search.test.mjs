@@ -95,3 +95,22 @@ test('regional streaming lookup hands off to country-specific JustWatch results 
   assert.match(tools, /JustWatch/);
   assert.doesNotMatch(tools, /streaming provider available|available on Crunchyroll|available on Netflix/i);
 });
+
+
+test('article spoiler sections use an explicit episode threshold and default to hidden', () => {
+  const article = site.slice(site.indexOf('function renderMarkdown(body)'), site.indexOf('async function pgArticle(id)'));
+  const reader = site.slice(site.indexOf('async function pgArticle(id)'), site.indexOf('async function pgAnime(id)'));
+  assert.match(article, /:::spoiler\\s\+episode=/);
+  assert.match(article, /class="spoiler-block" data-spoiler-episode=/);
+  assert.match(reader, /spoilerProgress/);
+  assert.match(reader, /block\.hidden=!unlocked/);
+  assert.match(reader, /marimoblog\.spoilers\.v1:/);
+  assert.match(reader, /replace\(\/\^:::spoiler/);
+});
+
+test('release calendar exports the selected airing to Google Calendar with an editable placeholder duration', () => {
+  assert.match(tools, /calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
+  assert.match(tools, /30\*60\*1000/);
+  assert.match(tools, /placeholder; adjust it in Google Calendar/);
+  assert.match(tools, /target="_blank" rel="noopener noreferrer"/);
+});
