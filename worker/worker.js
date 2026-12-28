@@ -292,7 +292,7 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/articles\/(\d+)$/)){
       const id=+m[1];
-      if(M==='GET'){const r=await env.DB.prepare('select * from articles where id=?').bind(id).first();return r?R(r):R({detail:'not found'},404)}
+      if(M==='GET'){const r=await env.DB.prepare('select id,kind,title,body,anime_id,created from articles where id=?').bind(id).first();return r?R(r):R({detail:'not found'},404)}
       if(M==='DELETE'){
         return R({detail:'article management is available only through the private Studio'},403);
       }
