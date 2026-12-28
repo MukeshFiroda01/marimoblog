@@ -22,6 +22,7 @@ on:
       - 'tests/site-account-auth.test.mjs'
       - 'site/index.html'
       - 'site/config.js'
+      - 'site/auth-callback.html'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
 jobs:
