@@ -56,7 +56,7 @@ test('legacy D1 schema also paginates comments without a temporary sort', () => 
 
 const communityTopQuery = 'SELECT a.id,a.kind,a.title,a.anime_id,a.created,substr(a.body,1,160) excerpt,COUNT(c.id) comments FROM articles a LEFT JOIN comments c ON c.article_id=a.id GROUP BY a.id ORDER BY comments DESC,a.id DESC LIMIT 4';
 
-test('community summary most-discussed query uses the comments-by-article index',()=>{
+test('community page most-discussed query uses the comments-by-article index',()=>{
   const db=new DatabaseSync(':memory:');
   try{
     db.exec(schema);
