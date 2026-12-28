@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Script } from 'node:vm';
+
+const site=fs.readFileSync(new URL('../site/index.html',import.meta.url),'utf8');
+const community=site.slice(site.indexOf('async function pgCommunity()'),site.indexOf('/* Marimo Social'));
+const observer=site.slice(site.indexOf('/* authentic art:'),site.indexOf('/* auto-update:'));
+const route=site.slice(site.indexOf('function route(){'),site.indexOf("addEventListener('hashchange'"));
+const refresh=site.slice(site.indexOf('/* auto-update:'),site.indexOf('\nroute();'));
+
+test('community view uses one bounded summary request instead of per-article comment fan-out',()=>{
+  assert.match(community,/api\('\/community\/summary'\)/);
+  assert.match(community,/most_discussed/);
+  assert.match(community,/article_id/);
+  assert.doesNotMatch(community,/A\.slice\(0,10\)\.map\(a=>api\('\/articles\//);
+});
+
+test('DOM observer only schedules art/background work when relevant nodes are inserted',()=>{
+  assert.match(observer,/record\.addedNodes/);
+  assert.match(observer,/hasAdded\(node,'\.ci\[data-an\]'\)/);
+  assert.match(observer,/hasAdded\(node,'\[data-bg\]'\)/);
+  assert.doesNotMatch(observer,/new MutationObserver\(\(\)=>\{clearTimeout\(ft\)/);
+});
+
+test('home-only news previews are not fetched during deep-link page loads',()=>{
+  assert.match(route,/if\(!h\).*homeNews\(\);return/s);
+  assert.doesNotMatch(refresh,/document\.addEventListener\('visibilitychange',soft\);homeNews\(\)/);
+  assert.match(refresh,/softBusy/);
+});
+
+test('main inline application script remains syntactically valid',()=>{
+  const inline=[...site.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(m=>m[1]).filter(Boolean);
+  assert.ok(inline.length);
+  assert.doesNotThrow(()=>new Script(inline.at(-1)));
+});
