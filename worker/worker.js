@@ -382,6 +382,7 @@ export default{async fetch(req,env,ctx){
       if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(questionId)||questionId<1||!Number.isInteger(choice)||choice<0||choice>7)return R({detail:'invalid answer'},400);
       const session=await env.DB.prepare('SELECT * FROM quiz_daily_sessions WHERE session_id=? AND user_id=?').bind(sessionId,user.id).first();
       if(!session)return R({detail:'daily session not found'},404);
+      if(session.day_key!==istDayKey())return R({detail:'daily challenge expired; start today’s challenge'},410);
       if(session.completed_at)return R({detail:'daily challenge already completed'},409);
       const ids=JSON.parse(session.question_ids),orders=JSON.parse(session.option_orders_json),index=Number(session.answered_count);
       if(index>=ids.length||ids[index]!==questionId)return R({detail:'answer the current question first'},409);
