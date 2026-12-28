@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Official and relevant anime, manga and entertainment recommendations from MarimoBlog.">
+<meta name="robots" content="index,follow"><title>Recommendations & offers · MarimoBlog</title>
+<style>
+:root{color-scheme:light;--paper:#fbf7ee;--ink:#111;--green:#173d2a;--muted:#647267;--line:#ded8cb;--gold:#d7a62d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}a{color:var(--green)}.wrap{width:min(1000px,calc(100% - 36px));margin:auto}
+header{padding:22px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;font-weight:800}
+.hero{padding:54px 0 28px}.eyebrow{text-transform:uppercase;letter-spacing:2px;color:var(--green);font-size:11px;font-weight:800}h1{font-size:clamp(34px,6vw,54px);letter-spacing:-2px;line-height:1.05;margin:12px 0}h2{font-size:24px;margin:0 0 10px}.muted{color:var(--muted)}.disclosure{padding:13px 15px;background:#f2eddf;border:1px solid var(--line);border-radius:10px;color:#4b574e;font-size:13px;margin:18px 0 24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 55px}.offer{background:#fffdf8;border:1px solid var(--line);border-radius:15px;padding:22px;display:flex;flex-direction:column;min-height:220px}.tag{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--green)}.offer h3{font-size:20px;margin:9px 0 4px;letter-spacing:-.5px}.offer p{color:var(--muted);font-size:13px;margin:8px 0 18px}.offer a{margin-top:auto;align-self:flex-start;background:var(--green);color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:750}
+.empty{border:1px dashed #cfc8ba;border-radius:14px;padding:30px;color:var(--muted);text-align:center}.empty strong{display:block;color:var(--ink);margin-bottom:5px}
+footer{border-top:1px solid var(--line);padding:22px 0 42px;color:var(--muted);font-size:13px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.hero{padding-top:40px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="./">marimoblog</a></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Reader resources</div><h1>Recommendations worth a look.</h1><p class="muted">A curated list of official, licensed and relevant products, services and events for anime and entertainment readers.</p>
+<div class="disclosure"><strong>Transparency:</strong> Some links may be affiliate links or paid placements. MarimoBlog may earn a commission or receive compensation. This does not change our editorial opinions. Each offer carries its own disclosure.</div>
+</section>
+<section><h2>Current recommendations</h2><div id="offers" class="grid" aria-live="polite"><div class="empty">Loading current recommendations…</div></div></section>
+</main>
+<footer><div class="wrap">MarimoBlog · <a href="disclosures.html">Full disclosures</a> · <a href="partners.html">Partner with us</a> · <a href="contact.html">Contact</a></div></footer>
+<script src="config.js"></script>
+<script>
+(async()=>{
+ const root=document.getElementById('offers'),api=String(window.NX_API||'').replace(/\/$/,'');
+ const showEmpty=(title,description)=>{root.textContent='';const box=document.createElement('div');box.className='empty';const strong=document.createElement('strong');strong.textContent=title;const p=document.createElement('span');p.textContent=description;box.append(strong,p);root.appendChild(box)};
+ try{
+  if(!api)throw new Error('Recommendations are unavailable.');
+  const response=await fetch(api+'/api/monetization/offers',{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Recommendations are unavailable.');
+  const data=await response.json(),offers=Array.isArray(data.offers)?data.offers:[];
+  if(!offers.length){showEmpty('No current recommendations','New offers will appear here after editorial and disclosure review.');return}
+  root.textContent='';
+  for(const offer of offers){
+   let destination;try{destination=new URL(offer.destination_url);if(destination.protocol!=='https:')continue}catch{continue}
+   const card=document.createElement('article');card.className='offer';
+   const tag=document.createElement('div');tag.className='tag';tag.textContent=offer.kind==='affiliate'?'Affiliate recommendation':offer.kind==='sponsor'?'Sponsored placement':offer.kind==='ad'?'Advertisement':offer.kind.replace('_',' ');
+   const title=document.createElement('h3');title.textContent=String(offer.title||'Recommendation');
+   const partner=document.createElement('div');partner.className='muted';partner.textContent=String(offer.partner||'');
+   const disclosure=document.createElement('p');disclosure.textContent=String(offer.disclosure||'');
+   const link=document.createElement('a');link.href=destination.href;link.target='_blank';link.rel='sponsored noopener noreferrer';link.textContent='Visit partner ↗';
+   link.addEventListener('click',()=>{fetch(api+'/api/monetization/click',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:offer.id,placement:offer.placement,route:'offers'}),keepalive:true}).catch(()=>{})});
+   card.append(tag,title,partner,disclosure,link);root.appendChild(card);
+  }
+  if(!root.children.length)showEmpty('No valid recommendations','Offers are temporarily unavailable.');
+ }catch(error){showEmpty('Recommendations unavailable','Please check back later.')}
+})();
+</script>
+</body>
+</html>
