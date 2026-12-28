@@ -823,19 +823,20 @@ test('anime and manga reviews are public, account-owned, editable and independen
   await withQuizAuth(quizUser,async()=>{
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:9,review:'Excellent story.',spoiler:false},quizAuth);
     assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.review_count,1);assert.equal(data.average_rating,9);assert.equal(data.reviews[0].review,'Excellent story.');assert.equal(data.my_review.rating,9);
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',cover,rating:7,review:'Revised review.',spoiler:true},quizAuth);
     assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,1);assert.equal(data.average_rating,7);assert.equal(data.reviews[0].spoiler,true);assert.equal(data.my_review.rating,7);assert.equal(data.my_review.spoiler,true);
   });
+  [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(status,200);assert.equal(data.my_review,null);
   const other={id:'reviewer-two',user_metadata:{display_name:'Second Reader'}};
   await withQuizAuth(other,async()=>{
     [status,data]=await x.call('POST','/api/reviews',{type:'MANGA',media_id:42,title:'Example Manga',rating:9,review:'Also good.'},quizAuth);assert.equal(status,200);
     [status,data]=await x.call('POST','/api/reviews',{type:'ANIME',media_id:42,title:'Example Anime',rating:10,review:'Different media type.'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,2);assert.equal(data.average_rating,8);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,2);assert.equal(data.average_rating,8);assert.equal(data.my_review.rating,9);
     [status,data]=await x.call('GET','/api/reviews?type=ANIME&media_id=42');assert.equal(data.review_count,1);assert.equal(data.average_rating,10);
     [status,data]=await x.call('DELETE','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(status,200);assert.equal(data.removed,1);
-    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42');assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);
+    [status,data]=await x.call('GET','/api/reviews?type=MANGA&media_id=42',undefined,quizAuth);assert.equal(data.review_count,1);assert.equal(data.reviews[0].user_id,quizUser.id);assert.equal(data.my_review,null);
   });
   await withQuizAuth(quizUser,async()=>{
     [status]=await x.call('POST','/api/reviews',{type:'MOVIE',media_id:42,title:'Bad type',rating:8},quizAuth);assert.equal(status,400);
