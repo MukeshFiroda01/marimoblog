@@ -153,7 +153,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/tools">Tools</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
 <main class="w">
 <div id="home">
 
@@ -387,29 +387,27 @@ function inlineMarkdown(value){
   return output+esc(source.slice(cursor));
 }
 function renderMarkdown(body){
-  const chunks=String(body||'').trim().split(/\n\s*\n/);
+  const spoilers=[];
+  const source=String(body||'').replace(/^:::spoiler\s+episode=(\d+)\s*\n([\s\S]*?)\n:::\s*$/gm,(_,episode,content)=>{
+    const token='MARIMO_SPOILER_BLOCK_'+spoilers.length+'_END';
+    spoilers.push('<section class="spoiler-block" data-spoiler-episode="'+Number(episode)+'"><p class="meta">Spoiler · Episode '+Number(episode)+'</p>'+renderMarkdown(content)+'</section>');
+    return token;
+  });
+  const chunks=source.trim().split(/\n\s*\n/);
   return chunks.map(chunk=>{
     const value=chunk.trim();
     if(!value)return '';
+    const token=/^MARIMO_SPOILER_BLOCK_(\d+)_END$/.exec(value);
+    if(token)return spoilers[Number(token[1])]||'';
     const fence=/^\x60\x60\x60(?:[a-z0-9_-]+)?\s*\n([\s\S]*?)\n\x60\x60\x60$/i.exec(value);
     if(fence)return '<pre><code>'+esc(fence[1])+'</code></pre>';
     if(/^\s*(?:---|\*\*\*|___)\s*$/.test(value))return '<hr>';
     const heading=/^(#{1,6})\s+([\s\S]+?)\s*#*$/.exec(value);
-    if(heading){
-      const level=heading[1].length;
-      return '<h'+level+'>'+inlineMarkdown(heading[2])+'</h'+level+'>';
-    }
-    const lines=value.split(/\r?\n/);
-    const unordered=lines.map(line=>/^\s*[-*+]\s+(.+)$/.exec(line));
-    const ordered=lines.map(line=>/^\s*\d+[.)]\s+(.+)$/.exec(line));
-    if(lines.length&&unordered.every(Boolean))
-      return '<ul>'+unordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ul>';
-    if(lines.length&&ordered.every(Boolean))
-      return '<ol>'+ordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ol>';
-    if(lines.length&&lines.every(line=>/^\s*>\s?/.test(line))){
-      const quoted=lines.map(line=>line.replace(/^\s*>\s?/, '')).join(' ');
-      return '<blockquote><p>'+inlineMarkdown(quoted)+'</p></blockquote>';
-    }
+    if(heading){const level=heading[1].length;return '<h'+level+'>'+inlineMarkdown(heading[2])+'</h'+level+'>'}
+    const lines=value.split(/\r?\n/),unordered=lines.map(line=>/^\s*[-*+]\s+(.+)$/.exec(line)),ordered=lines.map(line=>/^\s*\d+[.)]\s+(.+)$/.exec(line));
+    if(lines.length&&unordered.every(Boolean))return '<ul>'+unordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ul>';
+    if(lines.length&&ordered.every(Boolean))return '<ol>'+ordered.map(item=>'<li>'+inlineMarkdown(item[1])+'</li>').join('')+'</ol>';
+    if(lines.length&&lines.every(line=>/^\s*>\s?/.test(line))){const quoted=lines.map(line=>line.replace(/^\s*>\s?/, '')).join(' ');return '<blockquote><p>'+inlineMarkdown(quoted)+'</p></blockquote>'}
     return '<p>'+inlineMarkdown(value).replace(/\n/g,'<br>')+'</p>';
   }).join('');
 }
@@ -419,10 +417,18 @@ async function pgArticle(id){
   try{
     const a=await api('/articles/'+id);
     if(!here())return;
-    const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
+    const summary=String(a.body||'').replace(/^:::spoiler\s+episode=\d+\s*\n[\s\S]*?\n:::\s*$/gm,'').replace(/\s+/g,' ').trim().slice(0,180);
     setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p><p><button type="button" data-save-article data-title="${esc(a.title)}" data-url="articles/${a.id}/" aria-pressed="false">Save to My Library</button></p>${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p><p><button type="button" data-save-article data-title="${esc(a.title)}" data-url="articles/${a.id}/" aria-pressed="false">Save to My Library</button></p>${(String(a.body||'').match(/^:::spoiler\s+episode=\d+\s*$/gm)||[]).length?'<div class="card" id="spoilerControls"><b>Spoiler-safe reading</b><p class="meta">Choose the highest episode you have watched. Later sections stay collapsed. Your choice is saved only in this browser.</p><label for="spoilerProgress">I have watched through episode</label><input id="spoilerProgress" type="number" min="0" max="9999" step="1" value="0" inputmode="numeric" aria-describedby="spoilerStatus"><p class="meta" id="spoilerStatus" role="status" aria-live="polite">All marked spoilers are hidden.</p></div>':''}${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    const spoilerBlocks=$('.spoiler-block'),spoilerInput=$('#spoilerProgress');
+    if(spoilerInput&&spoilerBlocks.length){
+      const storageKey='marimoblog.spoilers.v1:'+String(id);
+      let saved=0;try{saved=Math.max(0,Math.min(9999,Number(localStorage.getItem(storageKey))||0))}catch{}
+      spoilerInput.value=String(saved);
+      const applySpoilers=()=>{const level=Math.max(0,Math.min(9999,Math.floor(Number(spoilerInput.value)||0)));spoilerInput.value=String(level);let shown=0;spoilerBlocks.forEach(block=>{const unlocked=Number(block.dataset.spoilerEpisode)<=level;block.hidden=!unlocked;if(unlocked)shown++});$('#spoilerStatus').textContent=shown+' of '+spoilerBlocks.length+' spoiler sections revealed.';try{localStorage.setItem(storageKey,String(level))}catch{}};
+      spoilerInput.addEventListener('change',applySpoilers);spoilerInput.addEventListener('input',applySpoilers);applySpoilers();
+    }
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});
@@ -617,6 +623,71 @@ async function trackPageView(h,a){
     await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost})});
   }catch{}
 }
+
+async function pgTools(){
+ const KEY='marimoblog.watch.v1', FILLER_KEY='marimoblog.filler.v1', moods=[['short','Short & complete'],['dark','Dark / psychological'],['cozy','Cozy / feel-good'],['power','Power-fantasy lead'],['adventure','Action & adventure']];
+ const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.filter(v=>v&&Number.isInteger(v.id)&&v.id>0&&v.id<2e9).map(v=>{const total=Math.max(0,Math.min(10000,Number(v.total)||0)),watched=Math.max(0,Math.min(total||99999,Number(v.watched)||0)),cover=String(v.cover||'');return {id:v.id,title:String(v.title||'Untitled anime').slice(0,200),total:total,watched:watched,cover:/^https?:\/\//i.test(cover)?cover:''}}):[]}catch{return[]}};
+ const save=x=>{try{localStorage.setItem(KEY,JSON.stringify(x.slice(0,100)))}catch{alert('Browser storage unavailable; progress was not saved.')}};
+ let list=read(),cal=[],pool=[],tab='calendar';
+ const nm=m=>m.title&&(m.title.english||m.title.romaji)||'Untitled anime';
+ const cv=m=>m.coverImage&&(m.coverImage.large||m.coverImage.medium)||'';
+ const gs=m=>(m.genres||[]).map(x=>String(x).toLowerCase());
+ const ts=m=>(m.tags||[]).filter(x=>!x.isMediaSpoiler).map(x=>String(x.name||'').toLowerCase());
+ const match=(m,k)=>{const a=gs(m).concat(ts(m));if(k==='short')return String(m.status||'').includes('FINISHED')&&m.episodes>0&&m.episodes<=24;if(k==='dark')return ['psychological','thriller','horror','mystery','suspense','dark'].some(x=>a.some(y=>y.includes(x)));if(k==='cozy')return ['slice of life','comedy','romance','iyashikei','healing'].some(x=>a.some(y=>y.includes(x)));if(k==='power')return ['overpowered','strong protagonist','action','fantasy'].some(x=>a.some(y=>y.includes(x)));return ['action','adventure','fantasy'].some(x=>gs(m).includes(x))};
+ const tabs=()=>'<div class="tabs" id="toolTabs"><button class="tag '+(tab==='calendar'?'on':'')+'" data-tool="calendar">Release calendar</button><button class="tag '+(tab==='tracker'?'on':'')+'" data-tool="tracker">Watch tracker</button><button class="tag '+(tab==='vibe'?'on':'')+'" data-tool="vibe">Vibe finder</button><button class="tag '+(tab==='filler'?'on':'')+'" data-tool="filler">Filler guide</button><button class="tag '+(tab==='where'?'on':'')+'" data-tool="where">Where to watch</button></div>';
+ const render=()=>{V.innerHTML=hd(['ANIME UTILITIES'],'Your anime toolkit','Three quick tools. No account or sign-up; watch progress stays in this browser.')+tabs()+'<div id="toolBody"></div>';$$('#toolTabs [data-tool]').forEach(b=>b.onclick=()=>{tab=b.dataset.tool;render();draw()})};
+ function calendar(){
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],by=Array.from({length:7},()=>[]);
+  cal.forEach(m=>{const a=m.nextAiringEpisode;if(a&&Number.isFinite(Number(a.airingAt))){const d=new Date(Number(a.airingAt)*1000);by[d.getDay()].push({m:m,d:d,a:a})}});
+  $('#toolBody').innerHTML='<div class="card"><p class="meta">Times are converted to your device local time zone. Broadcast schedules may change; data is supplied by AniList.</p><div class="tabs" id="calendarDays"></div><ul class="sch" id="calendarList"></ul></div>';
+  const day=(n)=>{$('#calendarDays').innerHTML=[1,2,3,4,5,6,0].map(i=>'<button class="tag '+(i===n?'on':'')+'" data-day="'+i+'">'+days[i].slice(0,3)+' · '+by[i].length+'</button>').join('');$$('#calendarDays [data-day]').forEach(b=>b.onclick=()=>day(Number(b.dataset.day)));const rows=by[n].sort((a,b)=>a.d-b.d).map(x=>{const title=nm(x.m),episode=Number(x.a.episode)||'?',start=x.d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),end=new Date(x.d.getTime()+30*60*1000).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),details='Anime airing reminder. Broadcast data from AniList. The 30-minute event duration is a placeholder; adjust it in Google Calendar if needed.',url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title+' · Episode '+episode)+'&dates='+start+'/'+end+'&details='+encodeURIComponent(details);return '<li><span><a href="#/anime/'+Number(x.m.id)+'">'+esc(title)+'</a><small class="meta" style="display:block">Ep '+episode+' · '+x.d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+x.d.toLocaleDateString([],{month:'short',day:'numeric'})+'</small></span><a class="tag" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="Add '+esc(title)+' episode '+episode+' to Google Calendar">＋ Calendar</a></li>'}).join('');$('#calendarList').innerHTML=rows||'<li class="meta">Nothing scheduled for this day.</li>'};
+  day(new Date().getDay());
+ }
+ function tracker(){
+  list=read();const watched=list.reduce((a,x)=>a+Number(x.watched||0),0),total=list.reduce((a,x)=>a+Number(x.total||0),0);
+  $('#toolBody').innerHTML='<div class="card"><p class="meta">Search a series and update episode progress. Search terms go directly to AniList; MarimoBlog does not receive them. Your watchlist stays in this browser. Clearing browser data may erase it.</p><div class="bar" style="margin:14px 0"><input id="trackerSearch" type="search" aria-label="Search anime title" placeholder="Search anime title"><button class="nm" id="trackerGo">Search</button></div><div id="trackerResults" class="cards"></div><div class="stat" id="trackerStats"><div><b>'+list.length+'</b><span>Series tracked</span></div><div><b>'+watched+'</b><span>Episodes watched</span></div><div><b>'+(total?Math.round(watched/total*100):0)+'%</b><span>Overall progress</span></div></div></div><div class="cards" id="trackerList" style="margin-top:14px"></div>';
+  const drawList=()=>{$('#trackerList').innerHTML=list.length?list.map(x=>'<div class="anime"><i>'+(x.cover?'<img class="ld" src="'+esc(safe(x.cover))+'" alt="">':'')+'</i><div style="flex:1;min-width:0"><b>'+esc(x.title)+'</b><p class="meta">'+x.watched+'/'+(x.total||'?')+' episodes · '+(x.total?Math.round(x.watched/x.total*100):0)+'%</p><div class="bar"><button class="nm" data-step="-1" data-id="'+x.id+'" '+(x.watched<=0?'disabled':'')+'>−</button><button class="nm" data-step="1" data-id="'+x.id+'" '+(x.total&&x.watched>=x.total?'disabled':'')+'>+ Watched</button><button class="nm" data-remove="'+x.id+'">Remove</button></div></div></div>').join(''):'<div class="card meta">Your watchlist is empty. Search above to add a series.</div>';const st=$('#trackerStats'),w=list.reduce((a,x)=>a+Number(x.watched||0),0),n=list.reduce((a,x)=>a+Number(x.total||0),0);st.innerHTML='<div><b>'+list.length+'</b><span>Series tracked</span></div><div><b>'+w+'</b><span>Episodes watched</span></div><div><b>'+(n?Math.round(w/n*100):0)+'%</b><span>Overall progress</span></div>';$('#trackerList [data-step]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.id),step=Number(b.dataset.step);list=list.map(x=>x.id===id?Object.assign({},x,{watched:Math.max(0,Math.min(x.total||99999,x.watched+step))}):x);save(list);drawList()});$$('#trackerList [data-remove]').forEach(b=>b.onclick=()=>{list=list.filter(x=>x.id!==Number(b.dataset.remove));save(list);drawList()})};
+  const search=async()=>{const q=$('#trackerSearch').value.trim();if(q.length<2){$('#trackerResults').textContent='Enter at least two characters.';return}$('#trackerResults').textContent='Searching AniList…';try{const query='query ($search:String){Page(page:1,perPage:8){media(search:$search,type:ANIME,isAdult:false){id title{english romaji} episodes format seasonYear coverImage{medium}}}}';const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:query,variables:{search:q}})});if(!r.ok)throw new Error('AniList search is temporarily unavailable.');const data=await r.json(),items=data.data.Page.media||[];$('#trackerResults').innerHTML=items.map(m=>'<div class="anime"><i>'+(m.coverImage.medium?'<img class="ld" src="'+esc(safe(m.coverImage.medium))+'" alt="">':'')+'</i><div style="flex:1"><b>'+esc(m.title.english||m.title.romaji||'Untitled')+'</b><p class="meta">'+(m.episodes||'?')+' episodes · '+esc(m.format||'')+' · '+(m.seasonYear||'')+'</p><button class="nm" data-add="'+m.id+'">Add to tracker</button></div></div>').join('')||'<p class="meta">No matching anime found.</p>';$$('#trackerResults [data-add]').forEach(b=>b.onclick=()=>{const m=items.find(x=>x.id===Number(b.dataset.add));if(!m)return;if(list.some(x=>x.id===m.id)){alert('Already in your tracker.');return}list.unshift({id:m.id,title:m.title.english||m.title.romaji||'Untitled',total:Number(m.episodes)||0,watched:0,cover:m.coverImage.medium||''});save(list);drawList()})}catch(e){$('#trackerResults').textContent=e.message||'Search failed.'}};
+  $('#trackerGo').onclick=search;$('#trackerSearch').addEventListener('keydown',e=>{if(e.key==='Enter')search()});drawList();
+ }
+ function vibe(){
+  $('#toolBody').innerHTML='<div class="card"><p class="meta">Matches are based on AniList genres and tags, not AI-generated rankings. Some highly specific moods need more curated tags over time.</p><div class="tabs" id="vibeChoices"></div><div id="vibeResults" class="cards"></div></div>';
+  $('#vibeChoices').innerHTML=moods.map(x=>'<button class="tag" data-mood="'+x[0]+'">'+x[1]+'</button>').join('');
+  const show=k=>{$$('#vibeChoices [data-mood]').forEach(b=>b.classList.toggle('on',b.dataset.mood===k));const a=pool.filter(m=>match(m,k)).slice(0,12);$('#vibeResults').innerHTML=a.length?a.map(m=>'<a class="anime" href="#/anime/'+Number(m.id)+'"><i>'+(cv(m)?'<img class="ld" src="'+esc(safe(cv(m)))+'" alt="">':'')+'</i><div style="flex:1"><b>'+esc(nm(m))+'</b><p class="meta">'+esc((m.genres||[]).slice(0,3).join(' · '))+' · '+(m.episodes||'?')+' eps</p></div></a>').join(''):'<p class="meta">No matches in the currently loaded anime pool. Try another mood.</p>'};
+  $$('#vibeChoices [data-mood]').forEach(b=>b.onclick=()=>show(b.dataset.mood));show('short');
+ }
+ function filler(){
+  let shows=[],selected=null,kind='all',page=0,episodes=[],matched=0,counts={},loading=false;
+  const pageSize=100,cache=new Map();
+  const labels={canon:'Manga canon',mixed:'Mixed canon', 'anime-canon':'Anime canon',filler:'Filler',unknown:'Unconfirmed'};
+  const progress=()=>{try{const x=JSON.parse(localStorage.getItem(FILLER_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return{}}};
+  const saveProgress=x=>{try{localStorage.setItem(FILLER_KEY,JSON.stringify(x))}catch{alert('Browser storage unavailable; episode progress was not saved.')}};
+  $('#toolBody').innerHTML='<div class="card"><p class="meta">Episode labels are supplied by FillerLists and its cited sources. Mixed episodes may contain canon material; unknown means the sources disagree or are incomplete. Your checklist is saved only in this browser.</p><input id="fillerSearch" type="search" placeholder="Find a series" aria-label="Find a series"><div id="fillerShows" class="cards" style="margin-top:12px">Loading the episode guide…</div><div id="fillerDetail"></div></div><p class="meta">Anime filler data from <a href="https://fillerlists.com/data" target="_blank" rel="noopener">FillerLists</a> and its sources, under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. MarimoBlog modifications: browser-local watched checklist and filtering.</p>';
+  const showList=()=>{const q=$('#fillerSearch').value.trim().toLowerCase(),items=shows.filter(x=>String(x.name||'').toLowerCase().includes(q));$('#fillerShows').innerHTML=items.map(x=>'<button class="anime" data-show="'+esc(x.show)+'" style="text-align:left"><div style="flex:1"><b>'+esc(x.name)+'</b><p class="meta">'+Number(x.episodeCount||0)+' episodes · '+Number(x.counts?.filler||0)+' filler · '+Number(x.fillerPct||0)+'% filler</p></div></button>').join('')||'<p class="meta">No matching series in this guide.</p>';$('#fillerShows [data-show]').forEach(b=>b.onclick=()=>loadShow(b.dataset.show))};
+  const loadShows=async()=>{try{const r=await fetch('https://fillerlists.com/api/v1/shows');if(!r.ok)throw new Error('Episode guide is unavailable.');const d=await r.json();shows=Array.isArray(d.shows)?d.shows:[];showList()}catch(e){$('#fillerShows').textContent=e.message||'Could not load the episode guide.'}};
+  const drawDetail=()=>{if(!selected)return;const p=progress(),done=new Set(Array.isArray(p[selected.show])?p[selected.show]:[]),watched=done.size,options=['all','canon','mixed','anime-canon','filler','unknown'];$('#fillerDetail').innerHTML='<hr><h3>'+esc(selected.name)+'</h3><p class="meta">'+Number(selected.episodeCount||0)+' episodes · '+Number(selected.counts?.filler||0)+' filler · '+Number(selected.fillerPct||0)+'% filler · Checklist '+watched+'/'+Number(selected.episodeCount||0)+'</p><div class="tabs" id="fillerFilters">'+options.map(x=>'<button class="tag '+(kind===x?'on':'')+'" data-kind="'+x+'">'+(x==='all'?'All':labels[x])+'</button>').join('')+'</div><div class="bar" style="margin:10px 0"><button class="nm" id="fillerPrev" '+(page===0?'disabled':'')+'>Previous</button><span class="meta">Page '+(page+1)+' · '+matched+' matching episodes</span><button class="nm" id="fillerNext" '+((page+1)*pageSize>=matched?'disabled':'')+'>Next</button></div><div id="fillerEpisodes">'+(loading?'Loading episodes…':'')+'</div><p class="meta">Source last checked: '+esc(selected.lastChecked||'not supplied')+'. <a href="'+safe(selected.url)+'" target="_blank" rel="noopener">Source guide</a>.</p>';
+   $('#fillerFilters [data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;page=0;loadEpisodes()});
+   $('#fillerPrev').onclick=()=>{if(page>0){page--;loadEpisodes()}};
+   $('#fillerNext').onclick=()=>{if((page+1)*pageSize<matched){page++;loadEpisodes()}};
+   const credit=episodes.length?episodes.map(e=>'<label class="anime" style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-episode="'+Number(e.n)+'" '+(done.has(Number(e.n))?'checked':'')+'><span style="flex:1"><b>Episode '+Number(e.n)+': '+esc(e.title||'Untitled')+'</b><small class="meta" style="display:block">'+esc(labels[e.type]||'Unconfirmed')+(e.arc?' · '+esc(e.arc):'')+(e.airdate?' · '+esc(e.airdate):'')+'</small></span></label>').join(''):'<p class="meta">No episodes in this result.</p>';
+   $('#fillerEpisodes').innerHTML=loading?'Loading episodes…':credit;
+   $('#fillerEpisodes [data-episode]').forEach(c=>c.onchange=()=>{const all=progress(),set=new Set(Array.isArray(all[selected.show])?all[selected.show]:[]),n=Number(c.dataset.episode);if(c.checked)set.add(n);else set.delete(n);all[selected.show]=[...set].filter(Number.isInteger).slice(0,2000);saveProgress(all);drawDetail()});
+  };
+  const loadEpisodes=async()=>{if(!selected)return;loading=true;drawDetail();const key=selected.show+'|'+kind+'|'+page;try{let d=cache.get(key);if(!d){const params=new URLSearchParams({limit:String(pageSize),offset:String(page*pageSize)});if(kind!=='all')params.set('type',kind);const r=await fetch('https://fillerlists.com/api/v1/shows/'+encodeURIComponent(selected.show)+'?'+params.toString());if(!r.ok)throw new Error('Could not load this episode list.');d=await r.json();cache.set(key,d)}episodes=Array.isArray(d.episodes)?d.episodes:[];matched=Number(d.matchedCount??episodes.length);if(d.counts)counts=d.counts;loading=false;drawDetail()}catch(e){loading=false;episodes=[];matched=0;drawDetail();$('#fillerEpisodes').textContent=e.message||'Episode list failed to load.'}};
+  const loadShow=slug=>{selected=shows.find(x=>x.show===slug)||null;kind='all';page=0;episodes=[];if(selected)loadEpisodes()};
+  $('#fillerSearch').addEventListener('input',showList);loadShows();
+ }
+ function whereWatch(){
+  const regions=[['in','India'],['us','United States'],['gb','United Kingdom'],['ca','Canada'],['au','Australia'],['jp','Japan'],['sg','Singapore'],['ph','Philippines'],['br','Brazil'],['de','Germany']];
+  $('#toolBody').innerHTML='<div class="card"><p class="meta">Search a title and open its country-specific legal streaming results. Availability is checked on JustWatch in real time; MarimoBlog does not scrape or claim provider availability itself.</p><label for="watchRegion">Country / region</label><select id="watchRegion">'+regions.map(x=>'<option value="'+x[0]+'" '+(x[0]==='in'?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><label for="whereTitle" style="display:block;margin-top:12px">Anime title</label><input id="whereTitle" type="search" placeholder="e.g. Frieren: Beyond Journey’s End" maxlength="120"><p id="whereHint" class="meta">Choose a region and search a title to open legal streaming options.</p><a id="whereLink" class="nm" href="https://www.justwatch.com/in" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px">Browse JustWatch India</a></div><p class="meta">Streaming catalogues change by country and over time. Confirm the offer, subscription tier and language on the provider before watching. Results and availability are supplied by <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>.</p>';
+  const update=()=>{const region=$('#watchRegion').value,title=$('#whereTitle').value.trim(),country=regions.find(x=>x[0]===region)?.[1]||'selected country',url='https://www.justwatch.com/'+region+'/search?q='+encodeURIComponent(title);$('#whereLink').href=title.length>=2?url:'https://www.justwatch.com/'+region;$('#whereLink').textContent=title.length>=2?'Find legal streaming options in '+country:'Browse JustWatch '+country;$('#whereHint').textContent=title.length>=1&&title.length<2?'Enter at least two characters.':title.length>=2?'Opens JustWatch search results for “'+title+'” in '+country+'. Availability is not stored or represented as verified by MarimoBlog.':'Choose a region and search a title to open legal streaming options.'};
+  $('#whereTitle').addEventListener('input',update);$('#watchRegion').addEventListener('change',update);update();
+ }
+ function draw(){if(tab==='calendar')calendar();if(tab==='tracker')tracker();if(tab==='vibe')vibe();if(tab==='filler')filler();if(tab==='where')whereWatch()}
+ render();
+ try{const z=await Promise.all([api('/calendar'),api('/trending'),api('/season')]);cal=Array.isArray(z[0])?z[0]:[];pool=[...(Array.isArray(z[1])?z[1]:[]),...((z[2]&&Array.isArray(z[2].media))?z[2].media:[])];pool=[...new Map(pool.filter(x=>x&&Number.isInteger(Number(x.id))).map(x=>[Number(x.id),x])).values()];draw()}catch(e){$('#toolBody').innerHTML='<div class="card"><p class="meta">Anime data could not be loaded right now. Please try again later.</p></div>'}
+}
+
 function route(){
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
@@ -626,7 +697,7 @@ function route(){
   $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
-  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
+  ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,tools:pgTools,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
