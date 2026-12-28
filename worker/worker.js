@@ -412,9 +412,13 @@ export default{async fetch(req,env,ctx){
       if(category.length>60|| (difficulty&&!['easy','medium','hard'].includes(difficulty)))return R({detail:'invalid practice filter'},400);
       const bank=(await env.DB.prepare("SELECT id,options_json FROM quiz_questions WHERE is_published=1 AND (?='' OR category=?) AND (?='' OR difficulty=?) ORDER BY id DESC LIMIT 500").bind(category,category,difficulty,difficulty).all()).results;
       if(bank.length<5)return R({detail:'Choose a broader category or difficulty; this selection needs at least five published questions.'},422);
-      const chosen=shuffleQuiz(bank).slice(0,5),ids=chosen.map(q=>q.id),orders=chosen.map(q=>shuffleQuiz(JSON.parse(q.options_json).map((_,i)=>i)));
+      const excludeRaw=String(u.searchParams.get('exclude')||'');
+      if(excludeRaw.length>6000)return R({detail:'too many excluded question IDs'},400);
+      const excluded=new Set(excludeRaw.split(',').slice(0,500).map(Number).filter(id=>Number.isSafeInteger(id)&&id>0));
+      const fresh=bank.filter(q=>!excluded.has(Number(q.id))),recycled=fresh.length<5;
+      const chosen=shuffleQuiz(recycled?bank:fresh).slice(0,5),ids=chosen.map(q=>q.id),orders=chosen.map(q=>shuffleQuiz(JSON.parse(q.options_json).map((_,i)=>i)));
       const questions=await quizQuestionRows(env,ids,orders,true);
-      return R({mode:'practice',category:category||'All anime',difficulty:difficulty||'any',questions});
+      return R({mode:'practice',category:category||'All anime',difficulty:difficulty||'any',recycled,questions});
     }
     if(p==='/api/quiz/daily'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to start your daily challenge'},401);
