@@ -53,3 +53,9 @@ test('Supabase SDK is loaded only when a reader requests account sync',()=>{
   assert.match(app,/script\.src='https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.121\.0'/);
   assert.match(app,/id="watchSync"/);
 });
+
+test('watchlist sync refuses an oversized local/cloud union instead of silently truncating records',()=>{
+  assert.match(html,/combined\.length>1500/);
+  assert.match(html,/No local data was overwritten/);
+  assert.doesNotMatch(html,/function mergeWatchEntries\([\s\S]{0,500}slice\(0,1500\)/);
+});
