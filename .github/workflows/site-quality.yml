@@ -22,6 +22,8 @@ jobs:
         run: python3 tests/site-syntax.test.py
       - name: Test scheduled-build Worker URL resolution
         run: python3 tests/worker-config.test.py
+      - name: Test static article file snapshots and pruning
+        run: python3 tests/article-file-state.test.py
       - name: Test explicit staging API opt-in and production default
         run: node --test tests/api-environment-config.test.mjs
       - name: Check standalone article image renderer JavaScript
