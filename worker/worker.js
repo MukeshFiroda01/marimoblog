@@ -509,7 +509,7 @@ export default{async fetch(req,env,ctx){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
       if(await hit(env,req,'reader_watchlist_read',30,60))return R({detail:'slow down'},429);
       const rows=(await env.DB.prepare('SELECT anime_id,title,cover,status,rating,note,is_deleted,updated_at FROM reader_anime_watchlist WHERE user_id=? ORDER BY updated_at DESC LIMIT 1500').bind(user.id).all()).results;
-      return R(rows.map(x=>({id:Number(x.anime_id),title:x.title,cover:x.cover,status:x.status,rating:Number(x.rating),note:x.note,isDeleted:!!x.is_deleted,updatedAt:new Date(Number(x.updated_at)*1000).toISOString()})));
+      return R(rows.map(x=>({id:Number(x.anime_id),title:x.title,cover:x.cover,status:x.status,rating:Number(x.rating),note:x.note,isDeleted:!!x.is_deleted,updatedAt:new Date(Number(x.updated_at)).toISOString()})));
     }
     if(p==='/api/watchlist'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to sync your anime watchlist'},401);
@@ -526,8 +526,8 @@ export default{async fetch(req,env,ctx){
         if(seen.has(id))return R({detail:'duplicate anime ID in batch'},400);seen.add(id);
         const hasUpdated=item.updatedAt!==undefined,parsedDate=typeof item.updatedAt==='string'?Date.parse(item.updatedAt):NaN;
         if(hasUpdated&&!Number.isFinite(parsedDate))return R({detail:'invalid updated date'},400);
-        const updatedAt=hasUpdated?Math.floor(parsedDate/1000):now();
-        if(updatedAt<946684800||updatedAt>now()+86400)return R({detail:'invalid updated date'},400);
+        const updatedAt=hasUpdated?parsedDate:Date.now();
+        if(updatedAt<946684800000||updatedAt>Date.now()+86400000)return R({detail:'invalid updated date'},400);
         items.push({id,title,cover,status,rating,note,isDeleted:isDeleted?1:0,updatedAt});
       }
       const ids=JSON.stringify(items.map(x=>x.id));
