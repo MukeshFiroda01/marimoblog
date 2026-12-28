@@ -4,6 +4,7 @@ embeds the first-screen data into site/index.html so the home page needs no extr
 to $GITHUB_OUTPUT so scheduled runs can skip the deploy when nothing visible changed."""
 import asyncio, hashlib, json, math, os, re, sys, time, urllib.request
 from article_file_state import missing_article_files
+from article_export import export_response_is_authoritative
 from render_publication import render_publication
 from concurrent.futures import ThreadPoolExecutor
 
@@ -92,14 +93,17 @@ if force_full_export:
     reasons = missing_files or ["articles.json index"]
     print("articles: repairing incomplete static cache:", ", ".join(reasons))
 S = state(); ex_data = export_articles("" if force_full_export else S.get("export_fp")); export_fp = S.get("export_fp"); art_files = {}
-if ex_data and not ex_data.get("unchanged"):
+if export_response_is_authoritative(ex_data) and not ex_data.get("unchanged"):
     export_fp = ex_data.get("fp"); A, C = ex_data.get("articles", []), ex_data.get("comments", {})
     lst = [{"id": a["id"], "kind": a["kind"], "title": a["title"], "anime_id": a["anime_id"], "created": a["created"], "excerpt": (a["body"] or "")[:160],
             "comments": a["comments"], "min": max(1, math.ceil(len((a["body"] or "").split()) / 200))} for a in A]
     poll = ex_data.get("poll", [])
     art_files = {"a/%d.json" % a["id"]: {"article": {k: a[k] for k in ("id", "kind", "title", "body", "anime_id", "created", "comments")}, "comments": C.get(str(a["id"]), [])} for a in A}
 else:
-    prev = previous_articles; lst, poll = prev.get("list", []), prev.get("poll", [])
+    prev = previous_articles if isinstance(previous_articles, dict) else {}
+    raw_list, raw_poll = prev.get("list", []), prev.get("poll", [])
+    lst = [item for item in raw_list if isinstance(item, dict)] if isinstance(raw_list, list) else []
+    poll = raw_poll if isinstance(raw_poll, list) else []
 
 # 4) static anime details (first screen, trending, season, upcoming and anime linked from articles): visitors read these
 # instead of every browser asking AniList. The query is read from the page's own code so the two can never drift apart.
@@ -156,7 +160,7 @@ save("news.json", {"updated": updated, "items": items, "sources": sources})
 save("home.json", home)
 save("articles.json", {"updated": updated, "poll": poll, "list": lst})
 for k, v in art_files.items(): save(k, v)
-if ex_data and (not ex_data.get("unchanged") or not force_full_export):
+if export_response_is_authoritative(ex_data) and (not ex_data.get("unchanged") or not force_full_export):
     # A full export or a verified unchanged fingerprint is authoritative.
     # The latter also cleans orphaned snapshots left by earlier builder versions.
     from article_export import prune_stale_article_files
@@ -167,7 +171,7 @@ if ex_data and (not ex_data.get("unchanged") or not force_full_export):
     }
     prune_stale_article_files(os.path.join(OUT, "a"), current_files)
 
-publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL, authoritative=bool(ex_data))
+publication = render_publication(os.path.join(ROOT, "site"), lst, SITE_BASE_URL, authoritative=export_response_is_authoritative(ex_data) and (not ex_data.get("unchanged") or not force_full_export))
 print("publication pages: %d | sitemap URLs: %d | complete: %s" % (publication["article_pages"], publication["sitemap_urls"], publication["complete"]))
 save("anime/index.json", anime_index)
 def nrm(x): return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
