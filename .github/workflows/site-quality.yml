@@ -1,7 +1,7 @@
 name: site-quality
 on:
   push:
-    branches: [main, feature/media-hub-local-library]
+    branches: [main, feature/media-hub-local-library, fix/build-worker-url-config, feature/static-article-markdown-rendering, integration/article-pipeline-hardening]
   pull_request:
     branches: [main, feature/article-search-and-sorting, feature/publication-readiness-foundation, feature/media-hub-local-library]
 permissions:
@@ -20,6 +20,10 @@ jobs:
           python-version: "3.12"
       - name: Check inline site JavaScript
         run: python3 tests/site-syntax.test.py
+      - name: Test scheduled-build Worker URL resolution
+        run: python3 tests/worker-config.test.py
+      - name: Test static article file snapshots and pruning
+        run: python3 tests/article-file-state.test.py
       - name: Test explicit staging API opt-in and production default
         run: node --test tests/api-environment-config.test.mjs
       - name: Check standalone article image renderer JavaScript
@@ -40,6 +44,8 @@ jobs:
         run: node --test tests/article-list-fallback.test.mjs
       - name: Test article image URL and attribute safety
         run: python3 tests/article-image-security.test.py
+      - name: Test browser article Markdown rendering
+        run: node --test tests/article-markdown.test.mjs
       - name: Test official media embeds and account-free local library
         run: python3 tests/media-library.test.py
       - name: Test media embed URL security and provider routing
