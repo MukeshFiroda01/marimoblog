@@ -168,7 +168,14 @@ async function api(p,o){
   if(path==='/sources')return(await newsData()).sources;
   if(path==='/poll'&&isGet(o))return worker('/poll');
   if(path==='/poll/vote'){const d=await worker(p,o);memo.poll=d;return d}
-  if(path==='/articles'&&isGet(o))return(B&&B.articles)||artData().then(d=>d.list,()=>worker('/articles'));
+  if(path==='/articles'&&isGet(o)){
+    if(B&&Array.isArray(B.articles))return B.articles;
+    try{const cached=await artData();if(Array.isArray(cached&&cached.list))return cached.list}catch(e){}
+    // Missing or malformed static exports must not turn a valid published article list into a page error.
+    const rows=await worker('/articles');
+    if(!Array.isArray(rows))throw new Error('invalid article list response');
+    return rows;
+  }
   if((m=path.match(/^\/articles\/(\d+)$/))&&isGet(o))return article(m[1]);
   if(m=path.match(/^\/articles\/(\d+)\/comments$/))return isGet(o)?comments(m[1],q.get('live')==='1',q.get('force')==='1',Math.min(100,Math.max(1,parseInt(q.get('limit'))||30)),Math.max(0,parseInt(q.get('before'))||0)):postComment(m[1],o);
   return worker(p,o);
