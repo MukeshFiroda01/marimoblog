@@ -49,6 +49,8 @@ test('fresh schema contains private bridge replay, publication identity, polls a
   const names=x.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
   for(const n of ['studio_nonces','site_rev','polls','poll_options','community_integrations'])assert.ok(names.includes(n),n+' exists');
   assert.ok(x.db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  const analyticsColumns=x.db.prepare('PRAGMA table_info(page_views)').all().map(x=>x.name);
+  for(const name of ['event_type','progress_bucket','duration_seconds','session_id'])assert.ok(analyticsColumns.includes(name),name+' exists in fresh schema');
   assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
