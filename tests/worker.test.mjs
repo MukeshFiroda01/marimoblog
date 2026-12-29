@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Script } from 'node:vm';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -59,12 +60,13 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
-  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  const monetization=fs.readFileSync(root+'worker/monetization-offers-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);db.exec(monetization);db.exec(monetization);
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
-  for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
+  for(const name of ['monetization_offers','monetization_clicks','studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
   const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
   const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
@@ -271,6 +273,63 @@ test('old bridge requests without a configured secret fail closed',async()=>{
   const x=make({STUDIO_BRIDGE_SECRET:''});const [s]=await bridge(x,{action:'overview'});assert.equal(s,401);
 });
 
+
+test('only signed Studio bridge requests can publish validated monetization offers',async()=>{
+  const x=make(),id='123e4567-e89b-42d3-a456-426614174000';
+  const offer={action:'upsert_monetization_offer',id,kind:'affiliate',title:'Official manga shop',partner:'Licensed retailer',
+    destination_url:'https://shop.example/manga',disclosure:'Affiliate: we may earn a commission from qualifying purchases.',
+    placement:'resource-card',status:'active',starts_at:null,ends_at:null};
+  const [saved,result]=await bridge(x,offer);
+  assert.equal(saved,200);assert.equal(result.ok,true);
+  const [otherSaved]=await bridge(x,{...offer,id:'123e4567-e89b-42d3-a456-426614174003',placement:'sponsor-page',title:'Sponsor-page placement'});
+  assert.equal(otherSaved,200);
+  const [listed,items]=await x.call('GET','/api/monetization/offers?placement=resource-card');
+  assert.equal(listed,200);assert.equal(items.offers.length,1);assert.equal(items.offers[0].id,id);
+  assert.equal(items.offers[0].disclosure,offer.disclosure);
+  const [invalid]=await bridge(x,{...offer,id:'123e4567-e89b-42d3-a456-426614174001',destination_url:'http://unsafe.example'});
+  assert.equal(invalid,400);
+  const [paused]=await bridge(x,{action:'set_monetization_offer_status',id,status:'paused'});
+  assert.equal(paused,200);
+  const [hidden,hiddenBody]=await x.call('GET','/api/monetization/offers');
+  assert.equal(hidden,200);assert.equal(hiddenBody.offers.length,0);
+});
+
+test('public monetization clicks are validated, rate-limited and aggregated without visitor identity',async()=>{
+  const x=make(),id='123e4567-e89b-42d3-a456-426614174002';
+  await bridge(x,{action:'upsert_monetization_offer',id,kind:'sponsor',title:'Event partner',partner:'Convention',
+    destination_url:'https://events.example/tickets',disclosure:'Sponsored placement by the event organiser.',
+    placement:'sponsor-page',status:'active'});
+  const [bad]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'footer',route:'partners'});
+  assert.equal(bad,400);
+  const [mismatch]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sidebar',route:'partners'});
+  assert.equal(mismatch,400);
+  const validStatuses=[];
+  for(let i=0;i<30;i++){
+    const [status]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
+    validStatuses.push(status);
+  }
+  assert.ok(validStatuses.every(status=>status===202),'invalid attempts must not consume the valid click allowance');
+  const [limited]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
+  assert.equal(limited,429);
+  const [analytics,data]=await bridge(x,{action:'monetization_analytics'});
+  assert.equal(analytics,200);
+  assert.equal(data.offers[0].offer_id,id);
+  assert.equal(data.offers[0].clicks,30);
+  const columns=x.db.prepare('PRAGMA table_info(monetization_clicks)').all().map(row=>row.name);
+  assert.deepEqual(columns,['id','offer_id','placement','route','content_id','created_at']);
+});
+
+test('public recommendations page discloses commercial links and tracks clicks without personal identifiers',()=>{
+  const page=fs.readFileSync(root+'site/offers.html','utf8');
+  const inline=[...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
+  assert.ok(page.includes('Some links may be affiliate links or paid placements.'));
+  assert.ok(page.includes("link.rel='sponsored noopener noreferrer'"));
+  assert.ok(page.includes("route:'offers'"));
+  assert.ok(page.includes("/api/monetization/offers?placement=resource-card"));
+  assert.ok(page.includes('keepalive:true'));
+  assert.ok(inline.length>0);
+  assert.doesNotThrow(()=>new Script(inline.at(-1)));
+});
 
 test('pageview endpoint validates route data and stores only a monthly network hash',async()=>{
   const x=make();

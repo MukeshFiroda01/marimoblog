@@ -88,5 +88,15 @@ class PublicationRendererTests(unittest.TestCase):
                     render_publication(pathlib.Path(tmp), [], base)
 
 
+    def test_includes_offer_page_in_sitemap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = pathlib.Path(tmp) / "site"
+            site.mkdir(parents=True)
+            (site / "offers.html").write_text("offers", encoding="utf-8")
+            result = render_publication(site, [], "https://example.test/marimoblog")
+            sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("https://example.test/marimoblog/offers.html", sitemap)
+
+
 if __name__ == "__main__":
     unittest.main()
