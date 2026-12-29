@@ -422,7 +422,8 @@ async function pgArticle(id){
     const summary=String(a.body||'').replace(/\s+/g,' ').trim().slice(0,180);
     setPageMeta(a.title||DEFAULT_PAGE_TITLE,summary||DEFAULT_PAGE_DESCRIPTION);
     const min=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
-    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p><p><button type="button" data-save-article data-title="${esc(a.title)}" data-url="articles/${a.id}/" aria-pressed="false">Save to My Library</button></p>${renderMarkdown(a.body)}<h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    V.innerHTML=`<div class="read">${a.anime_id?'<div class="banner sk" id="ab"></div>':''}<div style="margin-top:26px"><span class="tag">${esc(a.kind)}</span><span id="at"></span></div><h1 style="font-size:30px;line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em">${esc(a.title)}</h1><p class="meta">${when(a.created)} · ${min} min read</p><p><button type="button" data-save-article data-title="${esc(a.title)}" data-url="articles/${a.id}/" aria-pressed="false">Save to My Library</button></p><div id="articleContent">${renderMarkdown(a.body)}</div><h2>Comments <button type="button" class="nm" id="cr" style="margin:0;padding:4px 12px;font-size:12px">Refresh</button></h2><div class="f"><input id="cn" maxlength="40" placeholder="Name" aria-label="Your name"><textarea id="ct" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea><button id="cb">Post comment</button> <span class="meta" id="cs" role="status" aria-live="polite"></span></div><div id="cl"></div><button type="button" id="cmore" class="nm" hidden style="margin-top:12px">Load older comments</button></div>`;
+    startArticleEngagement(id);
     if(a.anime_id)api('/anime/'+a.anime_id).then(an=>{if(!here())return;const b=$('#ab');
       if(b){if(an.bannerImage){b.classList.remove('sk');b.style.background=cssurl(isrc(an.bannerImage))+' center/cover'}else b.remove()}
       const tg=$('#at');if(tg)tg.innerHTML=`<a class="tag" href="#/anime/${an.id}">${esc(t(an))}</a>`},()=>{const b=$('#ab');if(b&&here())b.remove()});
@@ -604,6 +605,8 @@ async function pgAccount(){
 }
 
 let lastTrackedPageView='';
+let activeAnalyticsSession='';
+let articleEngagement=null;
 function shouldTrackAnalytics(){
   try{
     const key='nx_analytics_sample_v1';let sample=localStorage.getItem(key);
@@ -617,15 +620,42 @@ async function trackPageView(h,a){
   const key=location.hash||'#/';if(key===lastTrackedPageView)return;lastTrackedPageView=key;
   const contentId=['article','anime'].includes(route)?Number(a):null;
   if(contentId!==null&&(!Number.isSafeInteger(contentId)||contentId<1))return;
-  if(!shouldTrackAnalytics())return;
+  if(!shouldTrackAnalytics()){activeAnalyticsSession='';return}
+  activeAnalyticsSession=crypto.randomUUID();
   let referrerHost='';
   try{const ref=new URL(document.referrer);if(ref.origin!==location.origin)referrerHost=ref.hostname.toLowerCase()}catch{}
   try{
     if(!await LIVE)return;
-    await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost})});
+    await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost,session_id:activeAnalyticsSession})});
   }catch{}
 }
+function updateArticleProgress(){
+  if(!articleEngagement)return;
+  const content=$('#articleContent');if(!content)return;
+  const top=content.getBoundingClientRect().top+window.scrollY,height=Math.max(1,content.scrollHeight);
+  const visible=Math.max(0,Math.min(height,window.scrollY+window.innerHeight-top));
+  const percent=visible/height*100;
+  const bucket=[25,50,75,90,100].filter(value=>percent>=value).pop()||0;
+  articleEngagement.progress=Math.max(articleEngagement.progress,bucket);
+}
+function flushArticleEngagement(){
+  const current=articleEngagement;if(!current)return;
+  articleEngagement=null;
+  removeEventListener('scroll',current.onScroll);
+  const seconds=Math.min(1800,Math.max(0,Math.round((performance.now()-current.started)/1000)));
+  if(current.progress<25||seconds<5)return;
+  const payload={route:'article',content_id:current.id,event_type:'article_read',progress_bucket:current.progress,duration_seconds:seconds,session_id:current.sessionId};
+  api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+}
+function startArticleEngagement(id){
+  if(!activeAnalyticsSession)return;
+  articleEngagement={id:Number(id),sessionId:activeAnalyticsSession,started:performance.now(),progress:0,onScroll:updateArticleProgress};
+  addEventListener('scroll',articleEngagement.onScroll,{passive:true});
+  updateArticleProgress();
+}
+addEventListener('pagehide',flushArticleEngagement);
 function route(){
+  flushArticleEngagement();
   setPageMeta();
   const[h,a]=location.hash.slice(2).split('/');
   trackPageView(h,a);
