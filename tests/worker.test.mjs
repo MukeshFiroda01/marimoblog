@@ -299,6 +299,8 @@ test('public monetization clicks are validated, rate-limited and aggregated with
     placement:'sponsor-page',status:'active'});
   const [bad]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'footer',route:'partners'});
   assert.equal(bad,400);
+  const [mismatch]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sidebar',route:'partners'});
+  assert.equal(mismatch,400);
   const [status]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
   assert.equal(status,202);
   const [analytics,data]=await bridge(x,{action:'monetization_analytics'});
