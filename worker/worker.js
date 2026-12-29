@@ -315,10 +315,10 @@ export default{async fetch(req,env,ctx){
       const routes=['partners','offers','article','anime','home','articles','news','season','trending','listen','social','community'];
       if(!/^[0-9a-f-]{36}$/i.test(id)||!placements.includes(placement)||!routes.includes(route)||
         (contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000)))return R({detail:'invalid click event'},400);
-      if(await hit(env,req,'monetization_click',30,60))return R({detail:'slow down'},429);
       const t=now(),offer=await env.DB.prepare("SELECT id,placement FROM monetization_offers WHERE id=? AND status='active' AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?)").bind(id,t,t).first();
       if(!offer)return R({detail:'offer unavailable'},404);
       if(offer.placement!==placement)return R({detail:'placement does not match offer'},400);
+      if(await hit(env,req,'monetization_click',30,60))return R({detail:'slow down'},429);
       await env.DB.prepare('INSERT INTO monetization_clicks(offer_id,placement,route,content_id,created_at) VALUES(?,?,?,?,?)').bind(id,placement,route,contentId,t).run();
       return R({ok:true},202);
     }
