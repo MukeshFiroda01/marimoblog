@@ -30,7 +30,8 @@ if css.count("{") != css.count("}"):
 privacy = (SITE / "privacy.html").read_text(encoding="utf-8").lower()
 for required in ("supabase", "email-and-password", "monthly rotating hmac",
                  "raw ip addresses and full referrer urls are not stored",
-                 "automatic retention period has not yet been configured"):
+                 "opportunistic cleanup targets events older than 90 days",
+                 "not a guaranteed deletion deadline"):
     if required not in privacy:
         raise SystemExit(f"Privacy notice is missing current data practice: {required}")
 if "does not offer reader accounts" in privacy or "before enabling accounts" in privacy:
