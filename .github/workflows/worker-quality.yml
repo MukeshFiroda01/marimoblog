@@ -5,8 +5,6 @@ on:
       - 'worker/**'
       - 'backend/**'
       - 'tests/matching.test.py'
-      - 'backend/**'
-      - 'tests/matching.test.py'
       - 'tests/worker.test.mjs'
       - 'tests/query-performance.test.mjs'
       - 'tests/site-admin.test.mjs'
@@ -50,6 +48,8 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'backend/**'
+      - 'tests/matching.test.py'
       - 'tests/publication-readiness.test.py'
       - 'tests/render-publication.test.py'
       - 'scripts/render_publication.py'
