@@ -25,9 +25,6 @@ nav{display:flex;gap:16px;font-size:14px;color:var(--dim);overflow-x:auto;white-
 nav a:first-child{color:var(--fg)}
 .menu-toggle{width:42px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--alt);color:var(--fg);cursor:pointer;flex:none}
 .menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .18s ease,opacity .18s ease}
-.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
-.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
-.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
 #primaryNav{position:absolute;top:calc(100% + 8px);right:max(20px,calc((100vw - 1280px)/2));width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 42px #0008;white-space:normal;overflow:visible;z-index:10}
 #primaryNav[hidden]{display:none}
 #primaryNav a{padding:10px 11px;border-radius:7px;color:var(--dim)}
@@ -201,7 +198,7 @@ body.sidebar-open .sidebar-scrim{display:block}
 @media(prefers-reduced-motion:reduce){.app-sidebar,body{transition:none}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header class="app-header"><div class="w"><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="true" aria-label="Collapse navigation"><span></span><span></span><span></span></button><a class="logo" href="#/">marimo<b>blog</b></a><span class="header-spacer"></span><a class="header-library" href="library/">My Library</a></div></header><aside class="app-sidebar" id="primaryNav" aria-label="Main navigation"><a class="side-new" href="#/articles"><span>＋</span><b>Explore articles</b></a><div class="side-label">Discover</div><a href="#/" data-side="home"><span>⌂</span><b>Home</b></a><a href="#/articles" data-side="articles"><span>▤</span><b>Articles</b></a><a href="#/news" data-side="news"><span>◉</span><b>News</b></a><a href="#/anime" data-side="anime"><span>▣</span><b>Anime</b></a><a href="#/season" data-side="season"><span>▦</span><b>Seasonal</b></a><a href="#/listen" data-side="listen"><span>♫</span><b>Listen</b></a><a href="#/quiz" data-side="quiz"><span>✳</span><b>Quizzes</b></a><div class="side-label">Community</div><a href="#/social" data-side="social"><span>◎</span><b>Social</b></a><a href="#/community" data-side="community"><span>♧</span><b>Community</b></a><div class="side-label">Your space</div><a href="library/"><span>▥</span><b>My Library</b></a><a href="media/"><span>▹</span><b>Media Hub</b></a><a href="#/account"><span>◉</span><b>Account</b></a><div class="side-bottom"><span class="side-avatar">M</span><span class="side-user"><b>MarimoBlog</b><small>Anime editorial</small></span></div></aside><div class="sidebar-scrim" id="sidebarScrim"></div>
+<header class="app-header"><div class="w"><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="true" aria-label="Toggle sidebar"><span></span><span></span><span></span></button><a class="logo" href="#/">marimo<b>blog</b></a><span class="header-spacer"></span><a class="header-library" href="library/">My Library</a></div></header><aside class="app-sidebar" id="primaryNav" aria-label="Main navigation"><a class="side-new" href="#/articles"><span>＋</span><b>Explore articles</b></a><div class="side-label">Discover</div><a href="#/" data-side="home"><span>⌂</span><b>Home</b></a><a href="#/articles" data-side="articles"><span>▤</span><b>Articles</b></a><a href="#/news" data-side="news"><span>◉</span><b>News</b></a><a href="#/anime" data-side="anime"><span>▣</span><b>Anime</b></a><a href="#/season" data-side="season"><span>▦</span><b>Seasonal</b></a><a href="#/listen" data-side="listen"><span>♫</span><b>Listen</b></a><a href="#/quiz" data-side="quiz"><span>✳</span><b>Quizzes</b></a><div class="side-label">Community</div><a href="#/social" data-side="social"><span>◎</span><b>Social</b></a><a href="#/community" data-side="community"><span>♧</span><b>Community</b></a><div class="side-label">Your space</div><a href="library/"><span>▥</span><b>My Library</b></a><a href="media/"><span>▹</span><b>Media Hub</b></a><a href="#/account"><span>◉</span><b>Account</b></a><div class="side-bottom"><span class="side-avatar">M</span><span class="side-user"><b>MarimoBlog</b><small>Anime editorial</small></span></div></aside><div class="sidebar-scrim" id="sidebarScrim"></div>
 <main class="w">
 <div id="home">
 
@@ -729,8 +726,10 @@ addEventListener('hashchange',route);
 const menuToggle=$('#menuToggle'),primaryNav=$('#primaryNav'),sidebarScrim=$('#sidebarScrim');
 const mobileSidebar=()=>matchMedia('(max-width:760px)').matches;
 function setMenu(open){
-  if(mobileSidebar()){document.body.classList.toggle('sidebar-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation')}
-  else{document.body.classList.toggle('sidebar-collapsed',!open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Collapse navigation':'Expand navigation')}
+if(mobileSidebar()){document.body.classList.remove('sidebar-open');menuToggle.setAttribute('aria-expanded','false')}else{document.body.classList.remove('sidebar-collapsed');menuToggle.setAttribute('aria-expanded','true')}
+
+  if(mobileSidebar()){document.body.classList.toggle('sidebar-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
+  else{document.body.classList.toggle('sidebar-collapsed',!open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
 }
 menuToggle.addEventListener('click',()=>setMenu(mobileSidebar()?!document.body.classList.contains('sidebar-open'):document.body.classList.contains('sidebar-collapsed')));
 sidebarScrim.addEventListener('click',()=>setMenu(false));
