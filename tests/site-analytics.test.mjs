@@ -11,6 +11,13 @@ test('SPA route changes send bounded page-view events only for supported public 
   assert.match(page, /lastTrackedPageView/);
   assert.match(page, /referrerHost=ref\.hostname\.toLowerCase\(\)/);
   assert.match(page, /content_id:contentId/);
+  assert.match(page, /session_id:activeAnalyticsSession/);
+  assert.match(page, /function startArticleEngagement\(id\)/);
+  assert.match(page, /function flushArticleEngagement\(\)/);
+  assert.match(page, /progress_bucket:current\.progress/);
+  assert.match(page, /duration_seconds:seconds/);
+  assert.match(page, /keepalive:true/);
+  assert.match(page, /id="articleContent"/);
   assert.match(page, /\['article','anime'\]\.includes\(route\)/);
   assert.match(page, /if\(!route\)return/);
   assert.match(page, /trackPageView\(h,a\)/);
