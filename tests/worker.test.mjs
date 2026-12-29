@@ -303,12 +303,18 @@ test('public monetization clicks are validated, rate-limited and aggregated with
   assert.equal(bad,400);
   const [mismatch]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sidebar',route:'partners'});
   assert.equal(mismatch,400);
-  const [status]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
-  assert.equal(status,202);
+  const validStatuses=[];
+  for(let i=0;i<30;i++){
+    const [status]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
+    validStatuses.push(status);
+  }
+  assert.ok(validStatuses.every(status=>status===202),'invalid attempts must not consume the valid click allowance');
+  const [limited]=await x.call('POST','/api/monetization/click',{offer_id:id,placement:'sponsor-page',route:'partners'});
+  assert.equal(limited,429);
   const [analytics,data]=await bridge(x,{action:'monetization_analytics'});
   assert.equal(analytics,200);
   assert.equal(data.offers[0].offer_id,id);
-  assert.equal(data.offers[0].clicks,1);
+  assert.equal(data.offers[0].clicks,30);
   const columns=x.db.prepare('PRAGMA table_info(monetization_clicks)').all().map(row=>row.name);
   assert.deepEqual(columns,['id','offer_id','placement','route','content_id','created_at']);
 });
