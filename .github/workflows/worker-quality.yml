@@ -83,6 +83,10 @@ on:
       - 'site/nx-shim.js'
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
+concurrency:
+  group: worker-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
   workflow_dispatch:
     inputs:
       run_staging_load_test:
