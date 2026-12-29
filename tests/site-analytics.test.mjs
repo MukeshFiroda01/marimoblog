@@ -27,7 +27,7 @@ test('SPA route changes send bounded page-view events only for supported public 
   assert.match(page, /if\(!route\)return/);
   assert.match(page, /trackPageView\(h,a\)/);
   assert.ok(page.includes('Analytics notice: a random 5% browser sample estimates page views, referring-site hostnames and coarse article-reading depth/time.'));
-  assert.match(page, /Estimates are scaled by 20/);
+  assert.match(page, /Counts are scaled by 20/);
   assert.match(page, /function shouldTrackAnalytics\(\)/);
   assert.match(page, /crypto\.getRandomValues\(bytes\)/);
   assert.match(page, /return Number\(sample\)<5/);
