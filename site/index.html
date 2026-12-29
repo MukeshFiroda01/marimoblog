@@ -188,7 +188,7 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 <nav aria-label="Publication information" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px">
 <a href="about.html">About</a><a href="editorial-policy.html">Editorial policy</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="disclosures.html">Disclosures</a><a href="contact.html">Contact</a>
 </nav>
-<p class="meta" style="font-size:11px;margin-top:8px">Analytics notice: a random 5% browser sample is used to estimate page views and referring-site hostnames. Estimates are scaled by 20; visitor estimates use a monthly rotating HMAC of the request IP. Raw IP addresses and full referrer URLs are not stored.</p></footer>
+<p class="meta" style="font-size:11px;margin-top:8px">Analytics notice: a random 5% browser sample estimates page views, referring-site hostnames and coarse article-reading depth/time. Counts are scaled by 20; visitor estimates use a monthly rotating HMAC of the request IP. Raw IP addresses and full referrer URLs are not stored.</p></footer>
 </main>
 <script id="boot" type="application/json">null</script><script src="config.js"></script><script src="nx-shim.js"></script><script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -625,7 +625,7 @@ async function trackPageView(h,a){
   let referrerHost='';
   try{const ref=new URL(document.referrer);if(ref.origin!==location.origin)referrerHost=ref.hostname.toLowerCase()}catch{}
   try{
-    if(!await LIVE)return;
+    if(!await LIVE){activeAnalyticsSession='';return}
     await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost,session_id:activeAnalyticsSession})});
   }catch{}
 }
@@ -638,19 +638,31 @@ function updateArticleProgress(){
   const bucket=[25,50,75,90,100].filter(value=>percent>=value).pop()||0;
   articleEngagement.progress=Math.max(articleEngagement.progress,bucket);
 }
+function updateArticleVisibility(){
+  const current=articleEngagement;if(!current)return;
+  const now=performance.now();
+  if(document.visibilityState==='hidden'){
+    if(current.visibleSince!==null){current.activeMs+=now-current.visibleSince;current.visibleSince=null}
+  }else if(current.visibleSince===null)current.visibleSince=now;
+}
 function flushArticleEngagement(){
   const current=articleEngagement;if(!current)return;
+  updateArticleVisibility();
   articleEngagement=null;
   removeEventListener('scroll',current.onScroll);
-  const seconds=Math.min(1800,Math.max(0,Math.round((performance.now()-current.started)/1000)));
+  removeEventListener('visibilitychange',current.onVisibility);
+  const activeMs=current.activeMs+(current.visibleSince===null?0:performance.now()-current.visibleSince);
+  const seconds=Math.min(1800,Math.max(0,Math.round(activeMs/1000)));
   if(current.progress<25||seconds<5)return;
   const payload={route:'article',content_id:current.id,event_type:'article_read',progress_bucket:current.progress,duration_seconds:seconds,session_id:current.sessionId};
   api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
 }
 function startArticleEngagement(id){
   if(!activeAnalyticsSession)return;
-  articleEngagement={id:Number(id),sessionId:activeAnalyticsSession,started:performance.now(),progress:0,onScroll:updateArticleProgress};
+  const now=performance.now();
+  articleEngagement={id:Number(id),sessionId:activeAnalyticsSession,started:now,activeMs:0,visibleSince:document.visibilityState==='visible'?now:null,progress:0,onScroll:updateArticleProgress,onVisibility:updateArticleVisibility};
   addEventListener('scroll',articleEngagement.onScroll,{passive:true});
+  addEventListener('visibilitychange',articleEngagement.onVisibility);
   updateArticleProgress();
 }
 addEventListener('pagehide',flushArticleEngagement);
