@@ -84,8 +84,8 @@ on:
       - 'site/admin.html'
       - '.github/workflows/worker-quality.yml'
 concurrency:
-  group: worker-quality-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: worker-quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
   workflow_dispatch:
     inputs:
