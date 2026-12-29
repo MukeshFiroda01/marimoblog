@@ -62,7 +62,12 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
   const engagement=fs.readFileSync(root+'worker/page-engagement-migration.sql','utf8');
-  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);db.exec(engagement);
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',7,'','legacy-network-hash',?)").run(nowS());
+  db.exec(engagement);
+  const migratedView=db.prepare('SELECT event_type,progress_bucket,duration_seconds,session_id FROM page_views').get();
+  assert.deepEqual(migratedView,{event_type:'page_view',progress_bucket:null,duration_seconds:null,session_id:null},
+    'existing page views remain page_view events after the additive migration');
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
