@@ -39,7 +39,14 @@ test('account route is reachable from primary navigation and SPA routing', () =>
 
 test('email sign-in and sign-up are wired to Supabase Auth', () => {
   assert.ok(page.includes('signInWithPassword({email,password})'));
-  assert.ok(page.includes('client.auth.signUp({email,password,options:{emailRedirectTo:redirect}})'));
+  assert.ok(page.includes('client.auth.signInWithPassword({email,password})'));
+  assert.ok(page.includes('data:{full_name:fullName,username:handle,date_of_birth:birth}'));
+  assert.ok(page.includes("const setMode=next=>{mode=next;const create=mode==='signup'"));
+  assert.ok(page.includes('accountName'));
+  assert.ok(page.includes('accountUsername'));
+  assert.ok(page.includes('accountDob'));
+  assert.ok(page.includes('client.auth.signUp({email,password,options:{emailRedirectTo:redirect,data:'));
+  assert.ok(page.includes('function authError(error)'));
   assert.ok(page.includes('client.auth.getSession()'));
   assert.ok(page.includes('client.auth.onAuthStateChange'));
 });
