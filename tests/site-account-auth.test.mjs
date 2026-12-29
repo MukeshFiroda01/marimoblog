@@ -194,3 +194,15 @@ test('standalone feature page scripts parse without escaped-newline syntax error
     assert.doesNotMatch(html, /\\\\n(?:const|function|let) /, relative + ' has no literal escaped newlines between statements');
   }
 });
+
+
+test('article Save to My Library action writes a deduplicated item to the shared browser library', () => {
+  assert.ok(page.includes("const READER_LIBRARY_KEY='marimoblog.reader-library.v1'"));
+  assert.ok(page.includes("event.target.closest('[data-save-article]')"));
+  assert.ok(page.includes("/^articles\\/([A-Za-z0-9_-]+)\\/?$/"));
+  assert.ok(page.includes("provider:'article'"));
+  assert.ok(page.includes("target.hash='/articles/'+id"));
+  assert.ok(page.includes("saved.url===item.url"));
+  assert.ok(page.includes("localStorage.setItem(READER_LIBRARY_KEY"));
+  assert.ok(page.includes("data-library-status"));
+});
