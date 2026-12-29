@@ -306,6 +306,7 @@ test('pageview endpoint validates route data and stores only a monthly network h
 
 test('article engagement events are bounded, deduplicated per session and reported separately from pageviews',async()=>{
   const x=make(),session='123e4567-e89b-42d3-a456-426614174000',ip='198.51.100.77';
+  x.db.prepare("INSERT INTO articles(id,kind,title,body) VALUES(42,'News','Test engagement article','Body')").run();
   let [status,data]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,session_id:session},{'CF-Connecting-IP':ip});
   assert.equal(status,202);assert.equal(data.duplicate,false);
   [status,data]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session},{'CF-Connecting-IP':ip});
@@ -323,6 +324,8 @@ test('article engagement events are bounded, deduplicated per session and report
   assert.equal(status,200);
   assert.equal(data.page_views_7d,20,'reading events must not inflate page-view totals');
   assert.equal(data.article_engagement_7d[0].content_id,42);
+  assert.equal(data.article_engagement_7d[0].title,'Test engagement article');
+  assert.equal(data.article_engagement_7d[0].kind,'News');
   assert.equal(data.article_engagement_7d[0].views,20);
   assert.equal(data.article_engagement_7d[0].reads_75,20);
   assert.equal(data.article_engagement_7d[0].reads_90,20);
