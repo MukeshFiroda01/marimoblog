@@ -23,6 +23,25 @@ test('search, sort and category changes reset pagination and retain bounded page
   assert.match(section, /L\.slice\(\(pg-1\)\*12,pg\*12\)/);
 });
 
+test('article list validates static export shape and falls back to the live Worker', () => {
+  const shim = fs.readFileSync(new URL('../site/nx-shim.js', import.meta.url), 'utf8');
+  assert.match(shim, /if\(B&&Array\.isArray\(B\.articles\)\)return B\.articles/);
+  assert.match(shim, /const cached=await artData\(\);if\(Array\.isArray\(cached&&cached\.list\)\)return cached\.list/);
+  assert.match(shim, /const rows=await worker\('\/articles'\)/);
+  assert.match(shim, /if\(!Array\.isArray\(rows\)\)throw new Error\('invalid article list response'\)/);
+});
+
+test('primary navigation is an accessible collapsible menu with all site destinations', () => {
+  assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(site, /id="primaryNav" aria-label="Primary" hidden/);
+  assert.match(site, /function setMenu\(open\)/);
+  assert.match(site, /aria-expanded/);
+  assert.match(site, /e\.key==='Escape'/);
+  for (const href of ['#\/articles','#\/news','#\/anime','#\/season','#\/listen','#\/quiz','#\/social','#\/community','media/','library/','#\/account']) {
+    assert.ok(site.includes('href="'+href+'"'), 'navigation contains '+href);
+  }
+});
+
 test('comment counts stay aligned with every article in the result list', () => {
   assert.match(section, /N=await Promise\.all\(A\.map\(cnt\)\)/);
   assert.doesNotMatch(section, /A\.slice\(0,12\)\.map\(cnt\)/);
