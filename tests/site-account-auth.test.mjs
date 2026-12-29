@@ -206,3 +206,16 @@ test('article Save to My Library action writes a deduplicated item to the shared
   assert.ok(page.includes("localStorage.setItem(READER_LIBRARY_KEY"));
   assert.ok(page.includes("data-library-status"));
 });
+
+
+test('main site renders a responsive persistent sidebar with desktop collapse and mobile overlay controls', () => {
+  assert.match(page, /class="app-sidebar" id="primaryNav"/);
+  assert.match(page, /id="sidebarScrim"/);
+  assert.match(page, /body\.sidebar-collapsed/);
+  assert.match(page, /body\.sidebar-open/);
+  assert.match(page, /matchMedia\('\(max-width:760px\)'\)/);
+  assert.match(page, /aria-label="Collapse navigation"/);
+  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', 'library/', 'media/', '#/account']) {
+    assert.ok(page.includes('href="'+href+'"'), 'sidebar contains '+href);
+  }
+});
