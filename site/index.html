@@ -783,6 +783,30 @@ const soft=async()=>{if(document.hidden||location.hash.slice(2)||!await LIVE)ret
   if(now-nstamp>=9e4){nstamp=now;homeNews()}
   if(now-stamp>=6e5){stamp=now;try{await loadHome()}catch(e){}}};
 setInterval(soft,3e4);document.addEventListener('visibilitychange',soft);homeNews();
+/* Save article links into the same browser-local library used by Media Hub. */
+const READER_LIBRARY_KEY='marimoblog.reader-library.v1';
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-save-article]');
+  if(!button)return;
+  const match=String(button.dataset.url||'').match(/^articles\/([A-Za-z0-9_-]+)\/?$/);
+  if(!match)return;
+  const id=match[1],title=String(button.dataset.title||'').trim().slice(0,240);
+  const target=new URL('index.html',location.href);target.hash='/articles/'+id;
+  const item={title,url:target.href,provider:'article',savedAt:new Date().toISOString()};
+  let items=[];try{const saved=JSON.parse(localStorage.getItem(READER_LIBRARY_KEY)||'[]');if(Array.isArray(saved))items=saved}catch(e){}
+  if(items.some(saved=>saved&&saved.url===item.url)){button.setAttribute('aria-pressed','true');button.textContent='Saved to My Library';return}
+  try{
+    items.unshift(item);localStorage.setItem(READER_LIBRARY_KEY,JSON.stringify(items.slice(0,500)));
+    button.setAttribute('aria-pressed','true');button.textContent='Saved to My Library';
+    let status=button.parentElement.querySelector('[data-library-status]');
+    if(!status){status=document.createElement('span');status.dataset.libraryStatus='true';status.className='meta';status.setAttribute('role','status');status.setAttribute('aria-live','polite');button.insertAdjacentElement('afterend',status)}
+    status.textContent='Saved on this browser. Find it in My Library.';
+  }catch(e){
+    let status=button.parentElement.querySelector('[data-library-status]');
+    if(!status){status=document.createElement('span');status.dataset.libraryStatus='true';status.className='meta';status.setAttribute('role','status');button.insertAdjacentElement('afterend',status)}
+    status.textContent='Could not save: browser storage is unavailable or full.';
+  }
+});
 route();
 </script>
 </body></html>
