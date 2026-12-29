@@ -23,6 +23,13 @@ header .w{display:flex;align-items:center;justify-content:space-between;gap:28px
 .logo{font-weight:700;letter-spacing:-.02em;flex:none;white-space:nowrap}.logo b{color:var(--accent)}
 nav{display:flex;gap:16px;font-size:14px;color:var(--dim);overflow-x:auto;white-space:nowrap}
 nav a:first-child{color:var(--fg)}
+.menu-toggle{width:42px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--alt);color:var(--fg);cursor:pointer;flex:none}
+.menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .18s ease,opacity .18s ease}
+#primaryNav{position:absolute;top:calc(100% + 8px);right:max(20px,calc((100vw - 1280px)/2));width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 42px #0008;white-space:normal;overflow:visible;z-index:10}
+#primaryNav[hidden]{display:none}
+#primaryNav a{padding:10px 11px;border-radius:7px;color:var(--dim)}
+#primaryNav a:hover,#primaryNav a[aria-current="page"]{background:var(--soft);color:var(--fg)}
+@media(max-width:420px){#primaryNav{grid-template-columns:1fr 1fr;right:12px;width:calc(100vw - 24px)}}
 h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:34px 0 12px;display:flex;justify-content:space-between}
 h2 a{color:var(--accent);letter-spacing:0}
 .hero{
@@ -91,8 +98,7 @@ a.card{display:block}.pair a{display:block}.anime li a:hover,.sch a:hover,.pair 
 .vp.on:before,.vp.on:after{display:none}.srcbox{margin-top:22px}.srcbox a{color:var(--accent)}
 /* phones: the name sits on its own row and all six links share the row below, so Community stays in view */
 @media(max-width:639px){
-  header .w{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:2px;gap:0}
-  nav{order:2;width:100%;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0 6px}
+  header .w{height:54px;gap:12px}
   .hero{
     min-height:260px;
     padding:26px 20px;
@@ -151,9 +157,48 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 .social-status.ready{color:var(--amber)}
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
+
+/* ChatGPT-inspired persistent navigation rail */
+.app-header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.app-header .w{height:58px;display:flex;align-items:center;gap:16px}
+.app-header .menu-toggle{order:0}
+.header-spacer{flex:1}
+.header-library{font-size:13px;color:var(--dim);padding:8px 11px;border:1px solid var(--line);border-radius:8px}
+.app-sidebar{position:fixed;z-index:40;left:0;top:58px;bottom:0;width:280px;padding:12px 10px 10px;background:#1d1d1d;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow-y:auto;transition:width .2s,transform .2s}
+.app-sidebar>a{min-height:42px;display:flex;align-items:center;gap:14px;padding:8px 11px;border-radius:8px;color:#e9e9e9;font-size:14px;white-space:nowrap}
+.app-sidebar>a:hover,.app-sidebar>a[aria-current=page]{background:#343434;color:#fff}
+.app-sidebar>a span{width:20px;flex:none;text-align:center;font-size:19px;color:#d5d5d5}
+.app-sidebar>a b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.app-sidebar .side-new{background:#343434;margin-bottom:14px}
+.app-sidebar .side-new span{font-size:23px}
+.side-label{margin:18px 10px 5px;color:#9b9b9b;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:13px 8px 5px;display:flex;align-items:center;gap:10px}
+.side-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#102019;font-weight:700}
+.side-user{display:grid;font-size:12px}.side-user small{color:var(--dim)}
+body{padding-left:280px;transition:padding-left .2s}
+body.sidebar-collapsed{padding-left:64px}
+body.sidebar-collapsed .app-sidebar{width:64px;padding-inline:8px}
+body.sidebar-collapsed .app-sidebar>a{justify-content:center;padding-inline:6px}
+body.sidebar-collapsed .app-sidebar>a b,body.sidebar-collapsed .side-label,body.sidebar-collapsed .side-user{display:none}
+body.sidebar-collapsed .side-bottom{justify-content:center;padding-inline:0}
+.sidebar-scrim{display:none}
+@media(max-width:760px){
+body,body.sidebar-collapsed{padding-left:0}
+.app-sidebar{top:0;bottom:0;width:min(300px,84vw);transform:translateX(-102%);padding-top:70px}
+body.sidebar-open .app-sidebar{transform:translateX(0)}
+body.sidebar-collapsed .app-sidebar{width:min(300px,84vw)}
+body.sidebar-collapsed .app-sidebar>a{justify-content:flex-start;padding-inline:11px}
+body.sidebar-collapsed .app-sidebar>a b,body.sidebar-collapsed .side-label,body.sidebar-collapsed .side-user{display:initial}
+body.sidebar-collapsed .side-label{display:block}
+body.sidebar-collapsed .side-bottom{justify-content:flex-start}
+.sidebar-scrim{position:fixed;inset:0;z-index:35;background:#0009}
+body.sidebar-open .sidebar-scrim{display:block}
+.app-header .w{height:54px}
+}
+@media(prefers-reduced-motion:reduce){.app-sidebar,body{transition:none}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav aria-label="Primary"><a href="#/">Home</a><a href="#/articles">Articles</a><a href="#/news">News</a><a href="#/anime">Anime</a><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/quiz">Quiz</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a></nav></div></header>
+<header class="app-header"><div class="w"><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="true" aria-label="Toggle sidebar"><span></span><span></span><span></span></button><a class="logo" href="#/">marimo<b>blog</b></a><span class="header-spacer"></span><a class="header-library" href="library/">My Library</a></div></header><aside class="app-sidebar" id="primaryNav" aria-label="Main navigation"><a class="side-new" href="#/articles"><span>＋</span><b>Explore articles</b></a><div class="side-label">Discover</div><a href="#/" data-side="home"><span>⌂</span><b>Home</b></a><a href="#/articles" data-side="articles"><span>▤</span><b>Articles</b></a><a href="#/news" data-side="news"><span>◉</span><b>News</b></a><a href="#/anime" data-side="anime"><span>▣</span><b>Anime</b></a><a href="#/season" data-side="season"><span>▦</span><b>Seasonal</b></a><a href="#/listen" data-side="listen"><span>♫</span><b>Listen</b></a><a href="#/quiz" data-side="quiz"><span>✳</span><b>Quizzes</b></a><div class="side-label">Community</div><a href="#/social" data-side="social"><span>◎</span><b>Social</b></a><a href="#/community" data-side="community"><span>♧</span><b>Community</b></a><div class="side-label">Your space</div><a href="library/"><span>▥</span><b>My Library</b></a><a href="media/"><span>▹</span><b>Media Hub</b></a><a href="#/account"><span>◉</span><b>Account</b></a><div class="side-bottom"><span class="side-avatar">M</span><span class="side-user"><b>MarimoBlog</b><small>Anime editorial</small></span></div></aside><div class="sidebar-scrim" id="sidebarScrim"></div>
 <main class="w">
 <div id="home">
 
@@ -231,7 +276,13 @@ return(p,o)=>{
 };
 const DEMO=(p,o)=>(DEMO.f||(DEMO.f=mkDemo()))(p,o);
 const LIVE=NX.live;
-const api=async(p,o)=>{if(!await LIVE)return DEMO(p,o);return NX.api(p,o)};
+const api=async(p,o)=>{
+  const path=new URL(p,'http://x').pathname;
+  // Articles have their own static JSON and Worker fallbacks; do not gate them on the homepage cache.
+  if(path==='/articles'||path.startsWith('/articles/'))return NX.api(p,o);
+  if(!await LIVE)return DEMO(p,o);
+  return NX.api(p,o);
+};
 const t=m=>m.title.english||m.title.romaji;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cover=u=>`background:url(${cssu(u)}) center/cover,#2a2e35`;
@@ -587,20 +638,63 @@ let authClientPromise=null,authClient=null,authSubscription=null;
 function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';s.async=true;s.onload=()=>{if(window.supabase?.createClient)resolve(window.supabase);else{authClientPromise=null;reject(new Error('Authentication library did not initialize.'))}};s.onerror=()=>{authClientPromise=null;reject(new Error('Could not load the sign-in service.'))};document.head.appendChild(s)});return authClientPromise}
 async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
 async function pgAccount(){
- const redirect=location.origin+location.pathname.replace(/\/?$/,'/')+'auth-callback.html';
- V.innerHTML=hd(['YOUR ACCOUNT'],'Sign in to MarimoBlog','Optional account access. Reading articles, commenting and using your browser-local library remain available to guests.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
+ const redirect=new URL('auth-callback.html',location.href).href;
+ V.innerHTML=hd(['YOUR ACCOUNT'],'Your MarimoBlog account','Create an account to keep your profile across devices. Guest reading and your browser-local library remain available without signing in.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
  const panel=$('#accountPanel'),status=$('#accountStatus');
  if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY){status.textContent='Guest mode is available. Account sign-in will appear after the authentication service is configured.';panel.innerHTML='<p class="meta">No sign-in provider is connected yet. Your local reading library and public-site features continue to work without an account.</p><p style="margin-top:16px"><a class="tag" href="#/">Continue as guest</a></p>';return}
- try{const client=await getAuthClient();
- const draw=session=>{if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';draw(null)}};return}
- panel.innerHTML='<form id="accountForm" class="f"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><div class="bar"><button type="submit">Sign in</button><button type="button" class="nm" id="accountCreate">Create account</button></div></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
- $('#accountForm').onsubmit=async e=>{e.preventDefault();const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;status.textContent='Signing in…';const {data,error}=await client.auth.signInWithPassword({email,password});if(error){status.textContent=error.message;return}status.textContent='Signed in successfully.';draw(data.session)};
- $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
- if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
- };
- const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);status.textContent=data.session?'Signed in.':'You are browsing as a guest.';
- if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
- }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+ try{
+  const client=await getAuthClient();
+  const draw=session=>{
+   if(session?.user){
+    const meta=session.user.user_metadata||{};
+    panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 4px">'+esc(meta.full_name||session.user.email||'Account')+'</p><p class="meta" style="margin:0 0 16px">'+(meta.username?'@'+esc(meta.username)+' · ':'')+esc(session.user.email||'')+'</p><button id="accountSignOut" class="nm">Sign out</button>';
+    $('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=authError(error);else{status.textContent='Signed out. Guest access remains available.';draw(null)}};
+    return;
+   }
+   panel.innerHTML='<div class="bar" style="margin-bottom:18px"><button type="button" id="accountTabLogin" aria-pressed="true">Sign in</button><button type="button" class="nm" id="accountTabCreate" aria-pressed="false">Create account</button></div><form id="accountForm" class="f" novalidate><div id="signupFields" hidden><label for="accountName">Full name</label><input id="accountName" type="text" autocomplete="name" maxlength="80" placeholder="Your name"><label for="accountUsername">Username</label><input id="accountUsername" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="3–24 letters, numbers or underscores"><p class="meta" style="margin:-5px 0 12px">Your public profile name. Usernames are unique and case-insensitive.</p><label for="accountDob">Date of birth <span class="meta">(optional)</span></label><input id="accountDob" type="date" autocomplete="bday" max="'+new Date().toISOString().slice(0,10)+'"></div><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><button type="submit" id="accountSubmit" style="margin-top:8px">Sign in</button></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
+   let mode='login';
+   const name=$('#accountName'),username=$('#accountUsername'),dob=$('#accountDob'),signupFields=$('#signupFields'),submit=$('#accountSubmit'),tabLogin=$('#accountTabLogin'),tabCreate=$('#accountTabCreate');
+   const setMode=next=>{mode=next;const create=mode==='signup';signupFields.hidden=!create;name.required=create;username.required=create;name.disabled=!create;username.disabled=!create;dob.disabled=!create;$('#accountPassword').autocomplete=create?'new-password':'current-password';submit.textContent=create?'Create account':'Sign in';tabLogin.setAttribute('aria-pressed',String(!create));tabCreate.setAttribute('aria-pressed',String(create));status.textContent=create?'Create your profile and confirm your email address.':'Sign in with your existing email and password.'};
+   tabLogin.onclick=()=>setMode('login');tabCreate.onclick=()=>setMode('signup');
+   $('#accountForm').onsubmit=async e=>{
+    e.preventDefault();
+    const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;
+    if(!$('#accountForm').reportValidity())return;
+    submit.disabled=true;
+    try{
+     if(mode==='login'){
+      status.textContent='Signing in…';
+      const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(error){status.textContent=authError(error);return}
+      status.textContent='Signed in successfully.';draw(data.session);return;
+     }
+     const fullName=name.value.trim(),handle=username.value.trim().toLowerCase(),birth=dob.value||null;
+     if(!fullName){status.textContent='Enter your full name.';name.focus();return}
+     if(!/^[a-z0-9_]{3,24}$/.test(handle)){status.textContent='Username must be 3–24 characters using letters, numbers or underscores.';username.focus();return}
+     status.textContent='Creating your account…';
+     const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect,data:{full_name:fullName,username:handle,date_of_birth:birth}}});
+     if(error){status.textContent=authError(error);return}
+     if(data.session){status.textContent='Account created and signed in.';draw(data.session)}
+     else status.textContent='Account created. Check your email to confirm it, then return and use the Sign in tab.';
+    }catch(error){status.textContent=authError(error)}
+    finally{submit.disabled=false}
+   };
+   if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=authError(error)};
+   setMode('login');
+  };
+  const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);status.textContent=data.session?'Signed in.':'You are browsing as a guest.';
+  if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
+ }catch(e){status.textContent=authError(e);panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+}
+function authError(error){
+ const message=String(error?.message||error||'Authentication is unavailable right now.');
+ if(/invalid login credentials/i.test(message))return 'Email or password is incorrect. If you are new here, choose Create account.';
+ if(/email not confirmed/i.test(message))return 'Please confirm your email using the link we sent before signing in.';
+ if(/user already registered|already been registered/i.test(message))return 'An account already exists for this email. Choose Sign in instead.';
+ if(/username_taken|duplicate key|profiles_username/i.test(message))return 'That username is already taken. Choose another username.';
+ if(/redirect.*(not allowed|allow list)/i.test(message))return 'Email confirmation redirect is not allowed in Supabase. Add this site’s auth-callback.html URL to Supabase Auth → URL Configuration.';
+ if(/rate limit|too many requests/i.test(message))return 'Too many attempts. Please wait a few minutes and try again.';
+ return message;
 }
 
 let lastTrackedPageView='';
@@ -637,7 +731,20 @@ function route(){
   ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
-$('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route()};
+const menuToggle=$('#menuToggle'),primaryNav=$('#primaryNav'),sidebarScrim=$('#sidebarScrim');
+const mobileSidebar=()=>matchMedia('(max-width:760px)').matches;
+function setMenu(open){
+if(mobileSidebar()){document.body.classList.remove('sidebar-open');menuToggle.setAttribute('aria-expanded','false')}else{document.body.classList.remove('sidebar-collapsed');menuToggle.setAttribute('aria-expanded','true')}
+
+  if(mobileSidebar()){document.body.classList.toggle('sidebar-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
+  else{document.body.classList.toggle('sidebar-collapsed',!open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
+}
+menuToggle.addEventListener('click',()=>setMenu(mobileSidebar()?!document.body.classList.contains('sidebar-open'):document.body.classList.contains('sidebar-collapsed')));
+sidebarScrim.addEventListener('click',()=>setMenu(false));
+primaryNav.addEventListener('click',e=>{if(e.target.closest('a')&&mobileSidebar())setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false)}});
+addEventListener('resize',()=>{if(!mobileSidebar())document.body.classList.remove('sidebar-open')});
+$('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route();setMenu(false)};
 /* news and podcasts from around the web: every item links back to its original source */
 const KIND={news:'News',blog:'Blog',podcast:'Podcast',video:'Video',wiki:'Wiki',social:'Social'};
 const safe=x=>/^https?:\/\//i.test(x||'')?x:'#';
@@ -724,6 +831,30 @@ const soft=async()=>{if(document.hidden||location.hash.slice(2)||!await LIVE)ret
   if(now-nstamp>=9e4){nstamp=now;homeNews()}
   if(now-stamp>=6e5){stamp=now;try{await loadHome()}catch(e){}}};
 setInterval(soft,3e4);document.addEventListener('visibilitychange',soft);homeNews();
+/* Save article links into the same browser-local library used by Media Hub. */
+const READER_LIBRARY_KEY='marimoblog.reader-library.v1';
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-save-article]');
+  if(!button)return;
+  const match=String(button.dataset.url||'').match(/^articles\/([A-Za-z0-9_-]+)\/?$/);
+  if(!match)return;
+  const id=match[1],title=String(button.dataset.title||'').trim().slice(0,240);
+  const target=new URL('index.html',location.href);target.hash='/articles/'+id;
+  const item={title,url:target.href,provider:'article',savedAt:new Date().toISOString()};
+  let items=[];try{const saved=JSON.parse(localStorage.getItem(READER_LIBRARY_KEY)||'[]');if(Array.isArray(saved))items=saved}catch(e){}
+  if(items.some(saved=>saved&&saved.url===item.url)){button.setAttribute('aria-pressed','true');button.textContent='Saved to My Library';return}
+  try{
+    items.unshift(item);localStorage.setItem(READER_LIBRARY_KEY,JSON.stringify(items.slice(0,500)));
+    button.setAttribute('aria-pressed','true');button.textContent='Saved to My Library';
+    let status=button.parentElement.querySelector('[data-library-status]');
+    if(!status){status=document.createElement('span');status.dataset.libraryStatus='true';status.className='meta';status.setAttribute('role','status');status.setAttribute('aria-live','polite');button.insertAdjacentElement('afterend',status)}
+    status.textContent='Saved on this browser. Find it in My Library.';
+  }catch(e){
+    let status=button.parentElement.querySelector('[data-library-status]');
+    if(!status){status=document.createElement('span');status.dataset.libraryStatus='true';status.className='meta';status.setAttribute('role','status');button.insertAdjacentElement('afterend',status)}
+    status.textContent='Could not save: browser storage is unavailable or full.';
+  }
+});
 route();
 </script>
 </body></html>
