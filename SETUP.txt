@@ -78,6 +78,10 @@ Before deploying, add a Worker secret named `ANALYTICS_HASH_SECRET` containing a
 
 For an existing public D1 database, apply worker/page-analytics-migration.sql once before deploying the analytics-enabled Worker. It is additive and repeatable. It creates the page_views table and indexes; it does not change article, comment, poll or community data. A fresh database receives the table from worker/schema.sql.
 
+For an existing database that already has page_views, apply worker/page-analytics-partners-migration.sql once before deploying the Partner media-kit Worker. This migration expands the route allowlist to include `partners` while preserving all existing pageview rows and indexes. Do not run it on a fresh database whose worker/schema.sql already includes the updated route check.
+
+If you are also enabling PR #89 article-reading signals on the same existing database, use this exact order: (1) apply page-analytics-migration.sql if page_views does not yet exist; (2) apply page-analytics-partners-migration.sql to rebuild the route constraint; (3) apply page-engagement-migration.sql to add event_type, progress_bucket, duration_seconds and session_id; (4) deploy the Worker containing both features. Never run the partners table-rebuild migration after the engagement migration: it would discard the four engagement columns and any article_read rows. Back up D1 and verify the target database before each one-time migration.
+
 The public site records only a fixed route category, an optional numeric article/anime ID, the external referrer hostname (not the full referrer URL), and a timestamp. It does not store raw IP addresses, full URLs, query strings or cookies for pageview analytics. A month-rotating HMAC-SHA-256 pseudonym of the Cloudflare network address is stored, keyed with ANALYTICS_HASH_SECRET; this can merge multiple readers behind the same network and is not a precise person count. Pageview records older than 90 days are eligible for cleanup. The endpoint is rate-limited.
 
 Studio analytics reports aggregate views and top routes/referrers. Do not treat network hashes as unique people or as an advertising billing metric.

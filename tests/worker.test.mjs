@@ -59,7 +59,13 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
+  const partners=fs.readFileSync(root+'worker/page-analytics-partners-migration.sql','utf8');
   db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('home',NULL,'','legacy-hash',?)").run(nowS());
+  db.exec(partners);
+  assert.equal(db.prepare('SELECT visitor_hash FROM page_views').get().visitor_hash,'legacy-hash',
+    'the route-allowlist migration preserves existing analytics rows');
+  db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('partners',NULL,'','partner-hash',?)").run(nowS());
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
@@ -359,4 +365,28 @@ test('bridge does not report success when an unrelated article update fails',asy
   const [status]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'News',title:'Should not be reported saved',body:'Write must fail.'});
   assert.equal(status,500);
   assert.equal(x.db.prepare('SELECT studio_draft_id FROM articles WHERE id=1').get().studio_draft_id,null);
+});
+
+test('public media-kit endpoint exposes aggregate, dated metrics without visitor identifiers',async()=>{
+  const x=make(),t=nowS();
+  x.db.prepare("INSERT INTO articles(kind,title,body) VALUES('Review','Fixture review','Original editorial body'),('Analysis','Fixture analysis','Another original body')").run();
+  x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',1,'example.test','hashed-visitor-a',?),('home',NULL,'','hashed-visitor-b',?),('partners',NULL,'','hashed-visitor-c',?)").run(t-3600,t-8*86400,t-40*86400);
+  const [status,data,headers]=await x.call('GET','/api/media-kit/metrics');
+  assert.equal(status,200);
+  assert.equal(data.page_views_7d,1);
+  assert.equal(data.page_views_30d,2);
+  assert.equal(data.published_articles,3);
+  assert.ok(data.measured_at>=t);
+  assert.match(data.measurement_note,/not unique people/i);
+  assert.equal(headers.get('cache-control'),'public, max-age=300, s-maxage=300');
+  assert.equal(Object.hasOwn(data,'visitor_hash'),false);
+  assert.equal(Object.hasOwn(data,'referrer_host'),false);
+});
+
+test('media-kit metrics fail safely when analytics schema is unavailable',async()=>{
+  const x=make();
+  x.db.exec('DROP TABLE page_views');
+  const [status,data]=await x.call('GET','/api/media-kit/metrics');
+  assert.equal(status,503);
+  assert.equal(data.detail,'metrics unavailable');
 });

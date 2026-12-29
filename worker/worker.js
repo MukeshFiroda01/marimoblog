@@ -229,7 +229,7 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/studio/bridge'&&M==='POST')return await studioBridge(req,env);
     if(p==='/api/analytics/pageview'&&M==='POST'){
       const d=await body(req,512);if(d===null)return R({detail:'too big'},413);
-      const allowed=new Set(['home','articles','article','news','anime','season','trending','listen','social','community']);
+      const allowed=new Set(['home','articles','article','news','anime','season','trending','listen','social','community','partners']);
       const route=String(d.route||'').trim().toLowerCase();
       const contentId=d.content_id==null?null:Number(d.content_id);
       const referrer=String(d.referrer_host||'').trim().toLowerCase();
@@ -248,6 +248,27 @@ export default{async fetch(req,env,ctx){
       await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
       if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
       return R({ok:true},202);
+    }
+    if(p==='/api/media-kit/metrics'&&M==='GET'){
+      try{
+        const [views7,views30,articles,contentMix]=await Promise.all([
+          env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-7*86400).first(),
+          env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
+          env.DB.prepare('SELECT count(*) n FROM articles').first(),
+          env.DB.prepare('SELECT kind,count(*) articles FROM articles GROUP BY kind ORDER BY articles DESC LIMIT 6').all()
+        ]);
+        return R({
+          page_views_7d:Number(views7?.n||0),
+          page_views_30d:Number(views30?.n||0),
+          published_articles:Number(articles?.n||0),
+          content_mix:contentMix.results||[],
+          measured_at:now(),
+          measurement_note:'First-party page-view events; page views are not unique people.'
+        },200,'public, max-age=300, s-maxage=300');
+      }catch(error){
+        console.error('media kit metrics unavailable:',error&&error.message||error);
+        return R({detail:'metrics unavailable'},503);
+      }
     }
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
