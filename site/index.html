@@ -606,6 +606,7 @@ async function pgAccount(){
 
 let lastTrackedPageView='';
 let activeAnalyticsSession='';
+let activeAnalyticsReady=false;
 let articleEngagement=null;
 function shouldTrackAnalytics(){
   try{
@@ -620,14 +621,17 @@ async function trackPageView(h,a){
   const key=location.hash||'#/';if(key===lastTrackedPageView)return;lastTrackedPageView=key;
   const contentId=['article','anime'].includes(route)?Number(a):null;
   if(contentId!==null&&(!Number.isSafeInteger(contentId)||contentId<1))return;
-  if(!shouldTrackAnalytics()){activeAnalyticsSession='';return}
+  if(!shouldTrackAnalytics()){activeAnalyticsSession='';activeAnalyticsReady=false;return}
   activeAnalyticsSession=crypto.randomUUID();
+  activeAnalyticsReady=false;
+  const sessionId=activeAnalyticsSession;
   let referrerHost='';
   try{const ref=new URL(document.referrer);if(ref.origin!==location.origin)referrerHost=ref.hostname.toLowerCase()}catch{}
   try{
-    if(!await LIVE){activeAnalyticsSession='';return}
-    await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost,session_id:activeAnalyticsSession})});
-  }catch{}
+    if(!await LIVE){if(activeAnalyticsSession===sessionId)activeAnalyticsSession='';return}
+    await api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,content_id:contentId,referrer_host:referrerHost,session_id:sessionId})});
+    if(activeAnalyticsSession===sessionId){activeAnalyticsReady=true;if(articleEngagement&&articleEngagement.sessionId===sessionId)articleEngagement.ready=true}
+  }catch{if(activeAnalyticsSession===sessionId){activeAnalyticsSession='';activeAnalyticsReady=false}}
 }
 function updateArticleProgress(){
   if(!articleEngagement)return;
@@ -653,14 +657,14 @@ function flushArticleEngagement(){
   removeEventListener('visibilitychange',current.onVisibility);
   const activeMs=current.activeMs+(current.visibleSince===null?0:performance.now()-current.visibleSince);
   const seconds=Math.min(1800,Math.max(0,Math.round(activeMs/1000)));
-  if(current.progress<25||seconds<5)return;
+  if(!current.ready||current.progress<25||seconds<5)return;
   const payload={route:'article',content_id:current.id,event_type:'article_read',progress_bucket:current.progress,duration_seconds:seconds,session_id:current.sessionId};
   api('/analytics/pageview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
 }
 function startArticleEngagement(id){
   if(!activeAnalyticsSession)return;
   const now=performance.now();
-  articleEngagement={id:Number(id),sessionId:activeAnalyticsSession,started:now,activeMs:0,visibleSince:document.visibilityState==='visible'?now:null,progress:0,onScroll:updateArticleProgress,onVisibility:updateArticleVisibility};
+  articleEngagement={id:Number(id),sessionId:activeAnalyticsSession,ready:activeAnalyticsReady,started:now,activeMs:0,visibleSince:document.visibilityState==='visible'?now:null,progress:0,onScroll:updateArticleProgress,onVisibility:updateArticleVisibility};
   addEventListener('scroll',articleEngagement.onScroll,{passive:true});
   addEventListener('visibilitychange',articleEngagement.onVisibility);
   updateArticleProgress();
