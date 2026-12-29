@@ -12,11 +12,17 @@ CREATE TABLE IF NOT EXISTS page_views (
   content_id INTEGER,
   referrer_host TEXT NOT NULL DEFAULT '',
   visitor_hash TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  event_type TEXT NOT NULL DEFAULT 'page_view' CHECK(event_type IN ('page_view','article_read')),
+  progress_bucket INTEGER CHECK(progress_bucket IS NULL OR progress_bucket IN (25,50,75,90,100)),
+  duration_seconds INTEGER CHECK(duration_seconds IS NULL OR (duration_seconds BETWEEN 0 AND 1800)),
+  session_id TEXT
 );
 CREATE INDEX IF NOT EXISTS page_views_created ON page_views(created_at);
 CREATE INDEX IF NOT EXISTS page_views_route_created ON page_views(route,content_id,created_at);
 CREATE INDEX IF NOT EXISTS page_views_referrer_created ON page_views(referrer_host,created_at);
+CREATE INDEX IF NOT EXISTS page_views_event_created ON page_views(event_type,created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS page_views_session_event ON page_views(session_id,event_type) WHERE session_id IS NOT NULL;
 insert or ignore into poll(option) values ('Monogatari: Off & Monster Season'),('Liberated from Paradise'),('Horror Collector');
 insert into articles(kind,title,body) select 'News','Welcome to marimoblog','Your first article. Delete it from /admin.html and publish your own.' where not exists(select 1 from articles);
 
