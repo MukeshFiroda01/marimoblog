@@ -603,19 +603,62 @@ function loadAuthSdk(){if(authClientPromise)return authClientPromise;authClientP
 async function getAuthClient(){if(authClient)return authClient;if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY)throw new Error('Account sign-in is not configured yet. You can continue using MarimoBlog as a guest.');const sdk=await loadAuthSdk();authClient=sdk.createClient(window.NX_AUTH_URL,window.NX_AUTH_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return authClient}
 async function pgAccount(){
  const redirect=location.origin+location.pathname.replace(/\/?$/,'/')+'auth-callback.html';
- V.innerHTML=hd(['YOUR ACCOUNT'],'Sign in to MarimoBlog','Optional account access. Reading articles, commenting and using your browser-local library remain available to guests.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
+ V.innerHTML=hd(['YOUR ACCOUNT'],'Your MarimoBlog account','Create an account to keep your profile across devices. Guest reading and your browser-local library remain available without signing in.')+'<div class="card" style="max-width:520px;margin:24px auto;padding:24px"><div id="accountStatus" class="meta" role="status" aria-live="polite" style="min-height:24px;margin-bottom:12px">Checking account configuration…</div><div id="accountPanel"></div></div>';
  const panel=$('#accountPanel'),status=$('#accountStatus');
  if(!window.NX_AUTH_URL||!window.NX_AUTH_KEY){status.textContent='Guest mode is available. Account sign-in will appear after the authentication service is configured.';panel.innerHTML='<p class="meta">No sign-in provider is connected yet. Your local reading library and public-site features continue to work without an account.</p><p style="margin-top:16px"><a class="tag" href="#/">Continue as guest</a></p>';return}
- try{const client=await getAuthClient();
- const draw=session=>{if(session?.user){panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 16px">'+esc(session.user.email||'Account')+'</p><button id="accountSignOut" class="nm">Sign out</button>';$('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=error.message;else{status.textContent='Signed out. Guest access remains available.';draw(null)}};return}
- panel.innerHTML='<form id="accountForm" class="f"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><div class="bar"><button type="submit">Sign in</button><button type="button" class="nm" id="accountCreate">Create account</button></div></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
- $('#accountForm').onsubmit=async e=>{e.preventDefault();const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;status.textContent='Signing in…';const {data,error}=await client.auth.signInWithPassword({email,password});if(error){status.textContent=error.message;return}status.textContent='Signed in successfully.';draw(data.session)};
- $('#accountCreate').onclick=async()=>{const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;if(!email||password.length<8){status.textContent='Enter a valid email and a password of at least 8 characters.';return}status.textContent='Creating account…';const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error){status.textContent=error.message;return}if(data.session){status.textContent='Account created and signed in.';draw(data.session)}else status.textContent='Check your email to confirm your account, then return here to sign in.'};
- if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=error.message};
- };
- const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);status.textContent=data.session?'Signed in.':'You are browsing as a guest.';
- if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
- }catch(e){status.textContent=e.message||'Account sign-in is unavailable right now.';panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+ try{
+  const client=await getAuthClient();
+  const draw=session=>{
+   if(session?.user){
+    const meta=session.user.user_metadata||{};
+    panel.innerHTML='<p><b>Signed in</b></p><p class="meta" style="margin:6px 0 4px">'+esc(meta.full_name||session.user.email||'Account')+'</p><p class="meta" style="margin:0 0 16px">'+(meta.username?'@'+esc(meta.username)+' · ':'')+esc(session.user.email||'')+'</p><button id="accountSignOut" class="nm">Sign out</button>';
+    $('#accountSignOut').onclick=async()=>{status.textContent='Signing out…';const {error}=await client.auth.signOut();if(error)status.textContent=authError(error);else{status.textContent='Signed out. Guest access remains available.';draw(null)}};
+    return;
+   }
+   panel.innerHTML='<div class="bar" style="margin-bottom:18px"><button type="button" id="accountTabLogin" aria-pressed="true">Sign in</button><button type="button" class="nm" id="accountTabCreate" aria-pressed="false">Create account</button></div><form id="accountForm" class="f" novalidate><div id="signupFields" hidden><label for="accountName">Full name</label><input id="accountName" type="text" autocomplete="name" maxlength="80" placeholder="Your name"><label for="accountUsername">Username</label><input id="accountUsername" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="3–24 letters, numbers or underscores"><p class="meta" style="margin:-5px 0 12px">Your public profile name. Usernames are unique and case-insensitive.</p><label for="accountDob">Date of birth <span class="meta">(optional)</span></label><input id="accountDob" type="date" autocomplete="bday" max="'+new Date().toISOString().slice(0,10)+'"></div><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"><button type="submit" id="accountSubmit" style="margin-top:8px">Sign in</button></form><button id="accountGoogle" class="nm" style="margin-top:12px" '+(window.NX_AUTH_GOOGLE?'':'hidden')+'>Continue with Google</button><p class="meta" style="margin-top:16px">You can keep browsing without signing in.</p>';
+   let mode='login';
+   const name=$('#accountName'),username=$('#accountUsername'),dob=$('#accountDob'),signupFields=$('#signupFields'),submit=$('#accountSubmit'),tabLogin=$('#accountTabLogin'),tabCreate=$('#accountTabCreate');
+   const setMode=next=>{mode=next;const create=mode==='signup';signupFields.hidden=!create;name.required=create;username.required=create;name.disabled=!create;username.disabled=!create;dob.disabled=!create;$('#accountPassword').autocomplete=create?'new-password':'current-password';submit.textContent=create?'Create account':'Sign in';tabLogin.setAttribute('aria-pressed',String(!create));tabCreate.setAttribute('aria-pressed',String(create));status.textContent=create?'Create your profile and confirm your email address.':'Sign in with your existing email and password.'};
+   tabLogin.onclick=()=>setMode('login');tabCreate.onclick=()=>setMode('signup');
+   $('#accountForm').onsubmit=async e=>{
+    e.preventDefault();
+    const email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;
+    if(!$('#accountForm').reportValidity())return;
+    submit.disabled=true;
+    try{
+     if(mode==='login'){
+      status.textContent='Signing in…';
+      const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(error){status.textContent=authError(error);return}
+      status.textContent='Signed in successfully.';draw(data.session);return;
+     }
+     const fullName=name.value.trim(),handle=username.value.trim().toLowerCase(),birth=dob.value||null;
+     if(!fullName){status.textContent='Enter your full name.';name.focus();return}
+     if(!/^[a-z0-9_]{3,24}$/.test(handle)){status.textContent='Username must be 3–24 characters using letters, numbers or underscores.';username.focus();return}
+     status.textContent='Creating your account…';
+     const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect,data:{full_name:fullName,username:handle,date_of_birth:birth}}});
+     if(error){status.textContent=authError(error);return}
+     if(data.session){status.textContent='Account created and signed in.';draw(data.session)}
+     else status.textContent='Account created. Check your email to confirm it, then return and use the Sign in tab.';
+    }catch(error){status.textContent=authError(error)}
+    finally{submit.disabled=false}
+   };
+   if(window.NX_AUTH_GOOGLE)$('#accountGoogle').onclick=async()=>{status.textContent='Redirecting to Google…';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status.textContent=authError(error)};
+   setMode('login');
+  };
+  const {data,error}=await client.auth.getSession();if(error)throw error;draw(data.session);status.textContent=data.session?'Signed in.':'You are browsing as a guest.';
+  if(!authSubscription)authSubscription=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')draw(session)}).data.subscription;
+ }catch(e){status.textContent=authError(e);panel.innerHTML='<p class="meta">You can continue using MarimoBlog as a guest.</p><p style="margin-top:14px"><a class="tag" href="#/">Continue as guest</a></p>'}
+}
+function authError(error){
+ const message=String(error?.message||error||'Authentication is unavailable right now.');
+ if(/invalid login credentials/i.test(message))return 'Email or password is incorrect. If you are new here, choose Create account.';
+ if(/email not confirmed/i.test(message))return 'Please confirm your email using the link we sent before signing in.';
+ if(/user already registered|already been registered/i.test(message))return 'An account already exists for this email. Choose Sign in instead.';
+ if(/username_taken|duplicate key|profiles_username/i.test(message))return 'That username is already taken. Choose another username.';
+ if(/redirect.*(not allowed|allow list)/i.test(message))return 'Email confirmation redirect is not allowed in Supabase. Add this site’s auth-callback.html URL to Supabase Auth → URL Configuration.';
+ if(/rate limit|too many requests/i.test(message))return 'Too many attempts. Please wait a few minutes and try again.';
+ return message;
 }
 
 let lastTrackedPageView='';
