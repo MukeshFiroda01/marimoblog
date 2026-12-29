@@ -153,3 +153,32 @@ test('account status resolves after session lookup for both signed-in and guest 
   assert.ok(page.includes("status.textContent=data.session?'Signed in.':'You are browsing as a guest.'"));
   assert.ok(page.includes('Checking account configuration…'));
 });
+
+
+test('standalone Library page uses the shared accessible hamburger navigation and consistent compact actions', () => {
+  const library = readFileSync(new URL('../site/library/index.html', import.meta.url), 'utf8');
+  assert.match(library, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(library, /id="primaryNav" aria-label="Primary" hidden/);
+  assert.match(library, /function setMenu\(open\)/);
+  assert.match(library, /id="export"[^>]*class="btn primary"/);
+  assert.match(library, /id="import-file"/);
+  assert.match(library, /class="btn" for="import-file"/);
+  assert.match(library, /id="clear"[^>]*class="btn danger"/);
+  assert.match(library, /prefers-reduced-motion:reduce/);
+  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', '../media/', './', '#/account']) {
+    assert.ok(library.includes('href="../index.html'+href+'"') || library.includes('href="'+href+'"'), 'Library navigation contains '+href);
+  }
+});
+
+test('Media Hub uses the same navigation destinations and collapsible-menu behavior', () => {
+  const media = readFileSync(new URL('../site/media/index.html', import.meta.url), 'utf8');
+  assert.match(media, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(media, /id="primaryNav" aria-label="Primary" hidden/);
+  assert.match(media, /function setMenu\(open\)/);
+  assert.match(media, /e.key==="Escape"/);
+  assert.match(media, /id="play"/);
+  assert.match(media, /id="save"/);
+  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', '../library/', '#/account']) {
+    assert.ok(media.includes('href="../index.html'+href+'"') || media.includes('href="'+href+'"'), 'Media Hub navigation contains '+href);
+  }
+});
