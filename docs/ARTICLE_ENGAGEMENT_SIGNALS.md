@@ -34,6 +34,8 @@ A random UUID is created for each page-view session. A partial unique index on `
 
 For an existing public D1 database, apply `worker/page-engagement-migration.sql` **once**, after the existing page analytics migration and before deploying the Worker code that writes engagement events. The migration is additive and preserves existing rows by assigning them the default `page_view` event type. Do not execute this one-time migration twice.
 
+**If PR #57's partner media-kit route migration is also being enabled on this database, apply the migrations in this order:** (1) `page-analytics-migration.sql` if the `page_views` table does not exist; (2) `page-analytics-partners-migration.sql` to rebuild the route constraint; (3) this `page-engagement-migration.sql` to add the four engagement columns; (4) deploy the Worker containing both features. Do not run the partners table-rebuild migration after this engagement migration, because that rebuild would drop `event_type`, `progress_bucket`, `duration_seconds`, `session_id` and any `article_read` events. Back up D1 and verify the database target before running either one-time migration.
+
 Fresh databases use the updated `worker/schema.sql` and do not need the one-time engagement migration.
 
 This pull request does not apply migrations, deploy Workers, change production secrets, or publish content. Review and approve those operational steps separately.
