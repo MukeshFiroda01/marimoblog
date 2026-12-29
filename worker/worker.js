@@ -131,17 +131,18 @@ async function studioBridge(req,env){
     if(d.action==='archive_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='archived',updated_at=? WHERE id=?").bind(now(),id).run();return out({ok:true});}
     if(d.action==='close_poll'){const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);await env.DB.prepare("UPDATE polls SET status='closed',ends_at=MIN(ends_at,?),updated_at=? WHERE id=?").bind(now(),now(),id).run();return out({ok:true});}
     if(d.action==='analytics'){
-      const [hits,articles,comments,votes,views24,views7,views30,networks30,topPages,topReferrers]=await Promise.all([
+      const [hits,articles,comments,votes,views24,views7,views30,networks30,topPages,topReferrers,articleEngagement]=await Promise.all([
         env.DB.prepare('SELECT count(*) n FROM hits WHERE t>?').bind(now()-3600).first(),
         env.DB.prepare('SELECT count(*) n FROM articles').first(),
         env.DB.prepare('SELECT count(*) n FROM comments').first(),
         env.DB.prepare('SELECT coalesce(sum(votes),0) n FROM poll_options').first(),
-        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-86400).first(),
-        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-7*86400).first(),
-        env.DB.prepare('SELECT count(*) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
-        env.DB.prepare('SELECT count(DISTINCT visitor_hash) n FROM page_views WHERE created_at>?').bind(now()-30*86400).first(),
-        env.DB.prepare('SELECT route,content_id,count(*) views FROM page_views WHERE created_at>? GROUP BY route,content_id ORDER BY views DESC LIMIT 10').bind(now()-7*86400).all(),
-        env.DB.prepare("SELECT referrer_host,count(*) views FROM page_views WHERE created_at>? AND referrer_host!='' GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all()
+        env.DB.prepare("SELECT count(*) n FROM page_views WHERE event_type='page_view' AND created_at>?").bind(now()-86400).first(),
+        env.DB.prepare("SELECT count(*) n FROM page_views WHERE event_type='page_view' AND created_at>?").bind(now()-7*86400).first(),
+        env.DB.prepare("SELECT count(*) n FROM page_views WHERE event_type='page_view' AND created_at>?").bind(now()-30*86400).first(),
+        env.DB.prepare("SELECT count(DISTINCT visitor_hash) n FROM page_views WHERE event_type='page_view' AND created_at>?").bind(now()-30*86400).first(),
+        env.DB.prepare("SELECT route,content_id,count(*) views FROM page_views WHERE event_type='page_view' AND created_at>? GROUP BY route,content_id ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all(),
+        env.DB.prepare("SELECT referrer_host,count(*) views FROM page_views WHERE event_type='page_view' AND created_at>? AND referrer_host!='' GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(now()-7*86400).all(),
+        env.DB.prepare("SELECT content_id,SUM(CASE WHEN event_type='page_view' THEN 1 ELSE 0 END) views,SUM(CASE WHEN event_type='article_read' AND progress_bucket>=75 THEN 1 ELSE 0 END) reads_75,SUM(CASE WHEN event_type='article_read' AND progress_bucket>=90 THEN 1 ELSE 0 END) reads_90,ROUND(AVG(CASE WHEN event_type='article_read' THEN duration_seconds END)) avg_read_seconds FROM page_views WHERE route='article' AND created_at>? GROUP BY content_id ORDER BY reads_75 DESC,views DESC LIMIT 20").bind(now()-7*86400).all()
       ]);
       // Public page-view tracking samples 5% of browsers to keep D1 writes and Worker
       // invocations bounded. Scale sampled counts for an approximate site-wide estimate.
@@ -151,6 +152,7 @@ async function studioBridge(req,env){
         distinct_network_hashes_30d:networks30.n,
         top_pages:topPages.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
         top_referrers:topReferrers.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
+        article_engagement_7d:articleEngagement.results.map(row=>{const views=Math.round(row.views*sampleMultiplier),reads75=Math.round(row.reads_75*sampleMultiplier),reads90=Math.round(row.reads_90*sampleMultiplier);return{content_id:row.content_id,views,reads_75:reads75,reads_90:reads90,completion_rate_75:views?Math.round(reads75/views*1000)/10:0,completion_rate_90:views?Math.round(reads90/views*1000)/10:0,avg_read_seconds:row.avg_read_seconds===null?null:Number(row.avg_read_seconds)}}),
         analytics_sample_rate:0.05,analytics_is_estimate:true});
     }
     if(d.action==='upsert_article'){
@@ -233,21 +235,31 @@ export default{async fetch(req,env,ctx){
       const route=String(d.route||'').trim().toLowerCase();
       const contentId=d.content_id==null?null:Number(d.content_id);
       const referrer=String(d.referrer_host||'').trim().toLowerCase();
-      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
+      const eventType=String(d.event_type||'page_view');
+      const sessionId=String(d.session_id||'').trim();
+      const progress=Number(d.progress_bucket),duration=Number(d.duration_seconds);
+      const validSession=!sessionId||/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId);
+      const validHost=!referrer||(referrer.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/.test(referrer));
       if(!allowed.has(route))return R({detail:'invalid route'},400);
       if(contentId!==null&&(!Number.isInteger(contentId)||contentId<1||contentId>2000000000))return R({detail:'invalid content id'},400);
       if(route==='article'&&contentId===null)return R({detail:'content id required'},400);
       if(contentId!==null&&!['article','anime'].includes(route))return R({detail:'content id not allowed for this route'},400);
       if(!validHost)return R({detail:'invalid referrer host'},400);
+      if(!validSession)return R({detail:'invalid session id'},400);
+      if(eventType==='article_read'){
+        if(route!=='article'||contentId===null||!sessionId||![25,50,75,90,100].includes(progress)||!Number.isInteger(duration)||duration<0||duration>1800)return R({detail:'invalid article engagement event'},400);
+      }else if(eventType!=='page_view')return R({detail:'invalid event type'},400);
       const analyticsSecret=String(env.ANALYTICS_HASH_SECRET||'');
       if(enc.encode(analyticsSecret).byteLength<32)return R({detail:'analytics unavailable'},503);
-      if(await hit(env,req,'pageview',30,60))return R({detail:'slow down'},429);
+      const limitKey=eventType==='article_read'?'article_read':'pageview';
+      if(await hit(env,req,limitKey,eventType==='article_read'?10:30,60))return R({detail:'slow down'},429);
       const ip=req.headers.get('CF-Connecting-IP')||'?';
       const month=new Date().toISOString().slice(0,7);
       const visitorHash=await hmacHex(analyticsSecret,ip+'|'+month+'|marimoblog-pageview');
-      await env.DB.prepare('INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES(?,?,?,?,?)').bind(route,contentId,referrer,visitorHash,now()).run();
+      const saved=await env.DB.prepare('INSERT OR IGNORE INTO page_views(route,content_id,referrer_host,visitor_hash,created_at,event_type,progress_bucket,duration_seconds,session_id) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(route,contentId,referrer,visitorHash,now(),eventType,eventType==='article_read'?progress:null,eventType==='article_read'?duration:null,sessionId||null).run();
       if(Math.random()<0.01)await env.DB.prepare('DELETE FROM page_views WHERE created_at<?').bind(now()-90*86400).run();
-      return R({ok:true},202);
+      return R({ok:true,duplicate:!saved.meta.changes},202);
     }
     if(p==='/api/gql'&&M==='POST'){ // fallback only: lets the page reach AniList through us if a visitor's browser cannot
       const b=await req.text();if(b.length>LIM.gql)return R({detail:'too big'},413);
