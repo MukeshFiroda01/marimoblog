@@ -281,6 +281,8 @@ test('only signed Studio bridge requests can publish validated monetization offe
     placement:'resource-card',status:'active',starts_at:null,ends_at:null};
   const [saved,result]=await bridge(x,offer);
   assert.equal(saved,200);assert.equal(result.ok,true);
+  const [otherSaved]=await bridge(x,{...offer,id:'123e4567-e89b-42d3-a456-426614174003',placement:'sponsor-page',title:'Sponsor-page placement'});
+  assert.equal(otherSaved,200);
   const [listed,items]=await x.call('GET','/api/monetization/offers?placement=resource-card');
   assert.equal(listed,200);assert.equal(items.offers.length,1);assert.equal(items.offers[0].id,id);
   assert.equal(items.offers[0].disclosure,offer.disclosure);
@@ -317,6 +319,7 @@ test('public recommendations page discloses commercial links and tracks clicks w
   assert.ok(page.includes('Some links may be affiliate links or paid placements.'));
   assert.ok(page.includes("link.rel='sponsored noopener noreferrer'"));
   assert.ok(page.includes("route:'offers'"));
+  assert.ok(page.includes("/api/monetization/offers?placement=resource-card"));
   assert.ok(page.includes('keepalive:true'));
   assert.ok(inline.length>0);
   assert.doesNotThrow(()=>new Script(inline.at(-1)));
