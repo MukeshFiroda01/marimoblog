@@ -31,7 +31,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 42px;color:var(--muted);f
  const showEmpty=(title,description)=>{root.textContent='';const box=document.createElement('div');box.className='empty';const strong=document.createElement('strong');strong.textContent=title;const p=document.createElement('span');p.textContent=description;box.append(strong,p);root.appendChild(box)};
  try{
   if(!api)throw new Error('Recommendations are unavailable.');
-  const response=await fetch(api+'/api/monetization/offers',{headers:{Accept:'application/json'}});
+  const response=await fetch(api+'/api/monetization/offers?placement=resource-card',{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('Recommendations are unavailable.');
   const data=await response.json(),offers=Array.isArray(data.offers)?data.offers:[];
   if(!offers.length){showEmpty('No current recommendations','New offers will appear here after editorial and disclosure review.');return}
