@@ -59,12 +59,15 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   const features=fs.readFileSync(root+'worker/studio-features-migration.sql','utf8');
   const idem=fs.readFileSync(root+'worker/studio-publication-idempotency-migration.sql','utf8');
   const analytics=fs.readFileSync(root+'worker/page-analytics-migration.sql','utf8');
-  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);
+  const engagement=fs.readFileSync(root+'worker/page-engagement-migration.sql','utf8');
+  db.exec(features);db.exec(features);db.exec(idem);db.exec(analytics);db.exec(analytics);db.exec(engagement);
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
     'the migration preserves the original poll vote counts in the archived poll');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
   for(const name of ['studio_nonces','site_rev','polls','poll_options','poll_votes','community_integrations','page_views'])assert.ok(tables.includes(name),name+' exists');
+  const analyticsColumns=db.prepare('PRAGMA table_info(page_views)').all().map(x=>x.name);
+  for(const name of ['event_type','progress_bucket','duration_seconds','session_id'])assert.ok(analyticsColumns.includes(name),name+' exists after engagement migration');
   assert.ok(db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
   const hitPlan=db.prepare('EXPLAIN QUERY PLAN SELECT count(*) FROM hits WHERE t>?').all(nowS()-3600).map(x=>x.detail).join(' ');
   const cleanupPlan=db.prepare('EXPLAIN QUERY PLAN DELETE FROM hits WHERE t<?').all(nowS()-3600).map(x=>x.detail).join(' ');
@@ -292,6 +295,32 @@ test('pageview endpoint validates route data and stores only a monthly network h
   [s]=await x.call('POST','/api/analytics/pageview',{route:'anime'});
   assert.equal(s,202,'anime browse route may omit a specific anime ID');
   assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+});
+
+test('article engagement events are bounded, deduplicated per session and reported separately from pageviews',async()=>{
+  const x=make(),session='123e4567-e89b-42d3-a456-426614174000',ip='198.51.100.77';
+  let [status,data]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,session_id:session},{'CF-Connecting-IP':ip});
+  assert.equal(status,202);assert.equal(data.duplicate,false);
+  [status,data]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session},{'CF-Connecting-IP':ip});
+  assert.equal(status,202);assert.equal(data.duplicate,false);
+  [status,data]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session},{'CF-Connecting-IP':ip});
+  assert.equal(status,202);assert.equal(data.duplicate,true);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
+  const row=x.db.prepare("SELECT event_type,progress_bucket,duration_seconds,session_id FROM page_views WHERE event_type='article_read'").get();
+  assert.deepEqual(row,{event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session});
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,event_type:'article_read',progress_bucket:35,duration_seconds:45,session_id:'223e4567-e89b-42d3-a456-426614174000'});
+  assert.equal(status,400,'only fixed progress buckets are accepted');
+  [status]=await x.call('POST','/api/analytics/pageview',{route:'home',event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:'323e4567-e89b-42d3-a456-426614174000'});
+  assert.equal(status,400,'article-read events cannot be attached to non-article routes');
+  [status,data]=await bridge(x,{action:'analytics'});
+  assert.equal(status,200);
+  assert.equal(data.page_views_7d,20,'reading events must not inflate page-view totals');
+  assert.equal(data.article_engagement_7d[0].content_id,42);
+  assert.equal(data.article_engagement_7d[0].views,20);
+  assert.equal(data.article_engagement_7d[0].reads_75,20);
+  assert.equal(data.article_engagement_7d[0].reads_90,20);
+  assert.equal(data.article_engagement_7d[0].completion_rate_90,100);
+  assert.equal(data.article_engagement_7d[0].avg_read_seconds,45);
 });
 
 test('pageview analytics fails closed without a dedicated secret',async()=>{
