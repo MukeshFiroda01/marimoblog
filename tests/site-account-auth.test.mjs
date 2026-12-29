@@ -108,6 +108,10 @@ test('Supabase SDK is pinned and loaded only when account auth is opened', () =>
 });
 
 
+test('email confirmation redirect resolves beside the current GitHub Pages index path', () => {
+  assert.ok(page.includes("new URL('auth-callback.html',location.href).href"));
+});
+
 test('confirmation callback restores a valid session and returns to the account route', async () => {
   const result = await executeConfirmationCallback();
   assert.equal(result.redirect, './#/account');
