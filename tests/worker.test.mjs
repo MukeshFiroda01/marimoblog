@@ -66,7 +66,7 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',7,'','legacy-network-hash',?)").run(nowS());
   db.exec(engagement);
   const migratedView=db.prepare('SELECT event_type,progress_bucket,duration_seconds,session_id FROM page_views').get();
-  assert.deepEqual(migratedView,{event_type:'page_view',progress_bucket:null,duration_seconds:null,session_id:null},
+  assert.deepEqual({...migratedView},{event_type:'page_view',progress_bucket:null,duration_seconds:null,session_id:null},
     'existing page views remain page_view events after the additive migration');
   const legacy=db.prepare("SELECT label,votes FROM poll_options WHERE poll_id=(SELECT id FROM polls WHERE category='Legacy' ORDER BY id LIMIT 1) ORDER BY votes DESC").all();
   assert.deepEqual(legacy.map(x=>x.votes),[10,5,3],
@@ -314,7 +314,7 @@ test('article engagement events are bounded, deduplicated per session and report
   assert.equal(status,202);assert.equal(data.duplicate,true);
   assert.equal(x.db.prepare('SELECT count(*) n FROM page_views').get().n,2);
   const row=x.db.prepare("SELECT event_type,progress_bucket,duration_seconds,session_id FROM page_views WHERE event_type='article_read'").get();
-  assert.deepEqual(row,{event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session});
+  assert.deepEqual({...row},{event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:session});
   [status]=await x.call('POST','/api/analytics/pageview',{route:'article',content_id:42,event_type:'article_read',progress_bucket:35,duration_seconds:45,session_id:'223e4567-e89b-42d3-a456-426614174000'});
   assert.equal(status,400,'only fixed progress buckets are accepted');
   [status]=await x.call('POST','/api/analytics/pageview',{route:'home',event_type:'article_read',progress_bucket:90,duration_seconds:45,session_id:'323e4567-e89b-42d3-a456-426614174000'});
