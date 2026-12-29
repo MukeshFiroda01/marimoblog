@@ -40,3 +40,18 @@ test('article routes bypass the homepage-data health gate and use the static/API
     'article routes must be dispatched before the generic demo fallback'
   );
 });
+
+
+test('an incomplete or stale static article cache falls back to the published Worker record', () => {
+  const shim = fs.readFileSync(new URL('../site/nx-shim.js', import.meta.url), 'utf8');
+  const start = shim.indexOf('async function article(id){');
+  const end = shim.indexOf('\nconst mine=', start);
+  assert.ok(start >= 0 && end > start, 'article resolver is present');
+  const resolver = shim.slice(start, end);
+  assert.match(resolver, /const cached=await aFile\(id\),value=cached&&cached\.article/);
+  assert.match(resolver, /Number\(value\.id\)===Number\(id\)/);
+  assert.match(resolver, /typeof value\.title==='string'/);
+  assert.match(resolver, /typeof value\.body==='string'&&value\.body\.trim\(\)/);
+  assert.match(resolver, /return worker\('\/articles\/'\+id\)/);
+  assert.match(shim, /if\(\(m=path\.match\(\/\^\\\/articles\\\/\(\\d\+\)\$\/\)\)\&\&isGet\(o\)\)return article\(m\[1\]\)/);
+});
