@@ -37,6 +37,19 @@ test('account route is reachable from primary navigation and SPA routing', () =>
   assert.ok(page.includes('href="#/quiz"'));
 });
 
+test('hamburger navigation is accessible and closes after selection or Escape', () => {
+  assert.ok(page.includes('id="menuToggle"'));
+  assert.ok(page.includes('aria-controls="primaryNav"'));
+  assert.ok(page.includes('aria-expanded="false"'));
+  assert.ok(page.includes('id="primaryNav"'));
+  assert.ok(page.includes("primaryNav.hidden=!open"));
+  assert.ok(page.includes("e.key==='Escape'"));
+  assert.ok(page.includes("primaryNav.addEventListener('click'"));
+  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', 'media/', 'library/', '#/account']) {
+    assert.ok(page.includes('href="'+href+'"'), 'missing navigation destination: '+href);
+  }
+});
+ 
 test('email sign-in and sign-up are wired to Supabase Auth', () => {
   assert.ok(page.includes('signInWithPassword({email,password})'));
   assert.ok(page.includes('client.auth.signInWithPassword({email,password})'));
@@ -59,7 +72,7 @@ test('session persistence and sign-out are enabled', () => {
 
 
 test('email confirmation uses a dedicated callback that avoids the SPA hash route', () => {
-  assert.ok(page.includes("+'auth-callback.html'"));
+  assert.ok(page.includes("new URL('auth-callback.html',location.href).href"));
   assert.ok(callback.includes('detectSessionInUrl:true'));
   assert.ok(callback.includes('client.auth.getSession()'));
   assert.ok(callback.includes("location.replace('./#/account')"));
