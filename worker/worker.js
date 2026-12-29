@@ -152,7 +152,7 @@ async function studioBridge(req,env){
         distinct_network_hashes_30d:networks30.n,
         top_pages:topPages.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
         top_referrers:topReferrers.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
-        article_engagement_7d:articleEngagement.results.map(row=>{const views=Math.round(row.views*sampleMultiplier),reads75=Math.round(row.reads_75*sampleMultiplier),reads90=Math.round(row.reads_90*sampleMultiplier);return{content_id:row.content_id,views,reads_75:reads75,reads_90:reads90,completion_rate_75:views?Math.round(reads75/views*1000)/10:0,completion_rate_90:views?Math.round(reads90/views*1000)/10:0,avg_read_seconds:row.avg_read_seconds===null?null:Number(row.avg_read_seconds)}}),
+        article_engagement_7d:articleEngagement.results.map(row=>{const views=Math.round(row.views*sampleMultiplier),reads75=Math.round(row.reads_75*sampleMultiplier),reads90=Math.round(row.reads_90*sampleMultiplier);return{content_id:row.content_id,title:row.title,kind:row.kind,views,reads_75:reads75,reads_90:reads90,completion_rate_75:views?Math.round(reads75/views*1000)/10:0,completion_rate_90:views?Math.round(reads90/views*1000)/10:0,avg_read_seconds:row.avg_read_seconds===null?null:Number(row.avg_read_seconds)}}),
         analytics_sample_rate:0.05,analytics_is_estimate:true});
     }
     if(d.action==='upsert_article'){
