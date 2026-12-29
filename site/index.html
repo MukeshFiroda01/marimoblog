@@ -671,8 +671,8 @@ function startArticleEngagement(id){
 }
 addEventListener('pagehide',flushArticleEngagement);
 function route(){
-  flushArticleEngagement();
   setPageMeta();
+  flushArticleEngagement();
   const[h,a]=location.hash.slice(2).split('/');
   trackPageView(h,a);
   document.documentElement.classList.remove('deep');
