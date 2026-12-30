@@ -208,14 +208,13 @@ test('article Save to My Library action writes a deduplicated item to the shared
 });
 
 
-test('main site renders a responsive persistent sidebar with desktop collapse and mobile overlay controls', () => {
-  assert.match(page, /class="app-sidebar" id="primaryNav"/);
-  assert.match(page, /id="sidebarScrim"/);
-  assert.match(page, /body\.sidebar-collapsed/);
-  assert.match(page, /body\.sidebar-open/);
-  assert.match(page, /matchMedia\('\(max-width:760px\)'\)/);
-  assert.match(page, /aria-label="Collapse navigation"/);
-  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', 'library/', 'media/', '#/account']) {
-    assert.ok(page.includes('href="'+href+'"'), 'sidebar contains '+href);
+test('main site renders the requested horizontal primary row and vertical secondary menu', () => {
+  assert.match(page, /<nav class="primary-links" aria-label="Primary navigation">/);
+  assert.match(page, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(page, /id="primaryNav" aria-label="Secondary navigation" hidden/);
+  assert.match(page, /#primaryNav\\{[^}]*display:flex;flex-direction:column/);
+  assert.doesNotMatch(page, /class="app-sidebar"|body\\.sidebar-collapsed|body\\.sidebar-open/);
+  for (const label of ['Home', 'Articles', 'Anime', 'News', 'Quiz', 'Seasonal', 'Listen', 'Social', 'Community', 'Media Hub', 'My Library', 'My Universe', 'Play &amp; Challenge', 'Account', 'Settings']) {
+    assert.ok(page.includes('>'+label+'</a>') || page.includes('>'+label+'<'), 'navigation contains '+label);
   }
 });
