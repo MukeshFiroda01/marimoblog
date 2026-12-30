@@ -44,6 +44,12 @@ test('primary navigation has five horizontal destinations followed by the hambur
   assert.doesNotMatch(site, /body\.sidebar-collapsed|body\.sidebar-open/);
 });
 
+
+test('route navigation updates all primary and secondary links safely', () => {
+  assert.match(site, /\$\$\('\.primary-links a, #primaryNav a'\)\.forEach/);
+  assert.doesNotMatch(site, /(?<!\$)\$\('\.primary-links a, #primaryNav a'\)\.forEach/);
+});
+
 test('hamburger menu contains the ten secondary destinations in one vertical column', () => {
   const start = site.indexOf('<div class="app-menu" id="primaryNav"');
   const end = site.indexOf('</div>', start);
