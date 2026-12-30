@@ -33,11 +33,12 @@ test('article list validates static export shape and falls back to the live Work
 
 test('primary navigation is an accessible collapsible menu with all site destinations', () => {
   assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
-  assert.match(site, /id="primaryNav" aria-label="Primary" hidden/);
+  assert.match(site,/class="app-sidebar" id="primaryNav"/);
+  assert.match(site,/id="sidebarScrim"/);
   assert.match(site, /function setMenu\(open\)/);
   assert.match(site, /aria-expanded/);
   assert.match(site, /e\.key==='Escape'/);
-  for (const href of ['#\/articles','#\/news','#\/anime','#\/season','#\/listen','#\/quiz','#\/social','#\/community','media/','library/','#\/account']) {
+  for (const href of ['#/articles','#/news','#/anime','#/season','#/listen','#/quiz','#/social','#/community','library/','media/','#/account']) {
     assert.ok(site.includes('href="'+href+'"'), 'navigation contains '+href);
   }
 });
