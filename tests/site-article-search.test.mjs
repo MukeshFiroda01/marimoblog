@@ -31,13 +31,16 @@ test('article list validates static export shape and falls back to the live Work
   assert.match(shim, /if\(!Array\.isArray\(rows\)\)throw new Error\('invalid article list response'\)/);
 });
 
-test('primary navigation is an accessible collapsible menu with all site destinations', () => {
+test('primary navigation stays horizontal and the hamburger opens the secondary menu', () => {
   assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(site, /<nav class="primary-links" aria-label="Primary navigation">[\s\S]*href="#\/"[\s\S]*href="#\/articles"[\s\S]*href="#\/anime"[\s\S]*href="#\/news"/);
   assert.match(site, /id="primaryNav" aria-label="Primary" hidden/);
   assert.match(site, /function setMenu\(open\)/);
+  assert.match(site, /primaryNav\.hidden=!open/);
   assert.match(site, /aria-expanded/);
   assert.match(site, /e\.key==='Escape'/);
-  for (const href of ['#\/articles','#\/news','#\/anime','#\/season','#\/listen','#\/quiz','#\/social','#\/community','media/','library/','#\/account']) {
+  assert.doesNotMatch(site, /class="app-sidebar"/);
+  for (const href of ['#/season','#/listen','#/trending','#/quiz','#/social','#/community','media/','library/','#/account']) {
     assert.ok(site.includes('href="'+href+'"'), 'navigation contains '+href);
   }
 });
