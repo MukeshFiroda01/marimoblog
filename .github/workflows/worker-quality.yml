@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'worker/**'
+      - 'backend/**'
+      - 'tests/matching.test.py'
       - 'tests/worker.test.mjs'
       - 'tests/query-performance.test.mjs'
       - 'tests/site-admin.test.mjs'
@@ -46,6 +48,8 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'backend/**'
+      - 'tests/matching.test.py'
       - 'tests/publication-readiness.test.py'
       - 'tests/render-publication.test.py'
       - 'scripts/render_publication.py'
@@ -109,6 +113,10 @@ jobs:
         run: node --test tests/worker.test.mjs tests/site-admin.test.mjs tests/site-comments.test.mjs tests/site-account-auth.test.mjs tests/site-analytics.test.mjs tests/site-article-search.test.mjs tests/site-markdown.test.mjs tests/media-library.test.mjs tests/query-performance.test.mjs tests/staging-load-test.test.mjs
       - name: Static builder Python syntax check
         run: python3 -m py_compile scripts/build_data.py scripts/article_export.py scripts/article_file_state.py scripts/render_publication.py
+      - name: Backend Python syntax check
+        run: python3 -m py_compile backend/main.py
+      - name: Cross-language anime matching regression test
+        run: python3 tests/matching.test.py
       - name: Static article export cache-repair regression tests
         run: python3 tests/article_file_state.test.py
       - name: Static article export cleanup regression tests
