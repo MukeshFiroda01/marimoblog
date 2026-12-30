@@ -132,6 +132,14 @@ function makeMediaHarness(initial='[]') {
   const handlers={};
   const values=new Map([['marimoblog.reader-library.v1',initial]]);
   const elements={
+    menuToggle:{
+      attributes:{'aria-expanded':'false'},
+      addEventListener(type,fn){handlers.menu=fn},
+      setAttribute(name,value){this.attributes[name]=value},
+      getAttribute(name){return this.attributes[name]},
+      focus(){}
+    },
+    primaryNav:{hidden:true,addEventListener(type,fn){handlers.nav=fn}},
     provider:{value:'youtube'},
     'media-url':{value:'https://youtu.be/dQw4w9WgXcQ'},
     'media-title':{value:'Saved test video'},
@@ -143,7 +151,7 @@ function makeMediaHarness(initial='[]') {
   const context={
     URL,Date,
     location:{hostname:'mukeshfiroda01.github.io'},
-    document:{getElementById(id){return elements[id]},createElement(){return {}}},
+    document:{getElementById(id){return elements[id]},createElement(){return {}},addEventListener(){}},
     localStorage:{getItem(k){return values.get(k)??null},setItem(k,v){values.set(k,v)}}
   };
   const start=media.indexOf('<script>');
