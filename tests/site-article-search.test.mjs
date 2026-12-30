@@ -31,18 +31,24 @@ test('article list validates static export shape and falls back to the live Work
   assert.match(shim, /if\(!Array\.isArray\(rows\)\)throw new Error\('invalid article list response'\)/);
 });
 
-test('primary navigation stays horizontal and the hamburger opens the secondary menu', () => {
-  assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
-  assert.match(site, /<nav class="primary-links" aria-label="Primary navigation">[\s\S]*href="#\/"[\s\S]*href="#\/articles"[\s\S]*href="#\/anime"[\s\S]*href="#\/news"/);
-  assert.match(site, /id="primaryNav" aria-label="Primary" hidden/);
-  assert.match(site, /function setMenu\(open\)/);
-  assert.match(site, /primaryNav\.hidden=!open/);
-  assert.match(site, /aria-expanded/);
-  assert.match(site, /e\.key==='Escape'/);
+test('primary navigation has five horizontal destinations followed by the hamburger', () => {
+  const row = site.match(/<nav class="primary-links" aria-label="Primary navigation">([\\s\\S]*?)<\\/nav>/)?.[1] || '';
+  const labels = [...row.matchAll(/<a[^>]*>([^<]+)<\\/a>/g)].map(x => x[1]);
+  assert.deepEqual(labels, ['Home', 'Articles', 'Anime', 'News', 'Quiz']);
+  assert.match(row, /<a href="#\\/quiz"[^>]*>Quiz<\\/a>\\s*<button class="menu-toggle" id="menuToggle"/);
+  assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"[^>]*aria-expanded="false"/);
   assert.doesNotMatch(site, /class="app-sidebar"/);
-  for (const href of ['#/season','#/listen','#/trending','#/quiz','#/social','#/community','media/','library/','#/account']) {
-    assert.ok(site.includes('href="'+href+'"'), 'navigation contains '+href);
-  }
+  assert.doesNotMatch(site, /body\\.sidebar-collapsed|body\\.sidebar-open/);
+});
+
+test('hamburger menu contains the ten secondary destinations in one vertical column', () => {
+  const menu = site.match(/<div class="app-menu" id="primaryNav"[^>]*>([\\s\\S]*?)<\\/div>/)?.[1] || '';
+  const labels = [...menu.matchAll(/<a[^>]*>([^<]+)<\\/a>/g)].map(x => x[1].trim());
+  assert.deepEqual(labels, ['Seasonal','Listen','Social','Community','Media Hub','My Library','My Universe','Play & Challenge','Account','Settings']);
+  assert.match(site, /#primaryNav\\{[^}]*display:flex;flex-direction:column/);
+  assert.doesNotMatch(menu, /href="#\\/quiz"/);
+  assert.match(site, /primaryNav\\.hidden=!open/);
+  assert.match(site, /e\\.key==='Escape'/);
 });
 
 test('comment counts stay aligned with every article in the result list', () => {
