@@ -59,8 +59,10 @@ test('Article save buttons use delegated events and only same-origin HTTPS URLs'
 });
 
 test('Media Hub and My Library are discoverable and described in the privacy notice', () => {
-  assert.match(index,/href="media\/">Media Hub/);
-  assert.match(index,/href="library\/">My Library/);
+  assert.match(index,/href="media\/"/);
+  assert.match(index,/>Media Hub<\/b>/);
+  assert.match(index,/href="library\/"/);
+  assert.match(index,/>My Library<\/b>/);
   assert.match(privacy,/[Ii]tems saved to My Library/);
   assert.match(privacy,/browser then connects directly to that provider/);
   assert.match(sitemap,/\/media\//);
@@ -138,12 +140,14 @@ function makeMediaHarness(initial='[]') {
     status:{textContent:''},
     player:{replaceChildren(){},append(){}},
     play:{addEventListener(type,fn){handlers.play=fn}},
-    save:{addEventListener(type,fn){handlers.save=fn}}
+    save:{addEventListener(type,fn){handlers.save=fn}},
+    menuToggle:{addEventListener(){},setAttribute(){}},
+    primaryNav:{addEventListener(){},hidden:true}
   };
   const context={
     URL,Date,
     location:{hostname:'mukeshfiroda01.github.io'},
-    document:{getElementById(id){return elements[id]},createElement(){return {}}},
+    document:{getElementById(id){return elements[id]},createElement(){return {}},addEventListener(){}},
     localStorage:{getItem(k){return values.get(k)??null},setItem(k,v){values.set(k,v)}}
   };
   const start=media.indexOf('<script>');
