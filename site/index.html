@@ -158,36 +158,41 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 
-/* Compact horizontal primary navigation with a secondary menu panel */
-.app-header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
-.app-header .w{min-height:62px;display:flex;align-items:center;gap:18px}
-.menu-toggle{flex:none}
-.header-spacer{flex:1}
-.primary-links{display:flex;align-items:center;gap:clamp(12px,2vw,26px);white-space:nowrap}
-.primary-links a{font-size:14px;color:var(--dim);font-weight:600;padding:8px 0}
-.primary-links a:hover,.primary-links a[aria-current=page]{color:var(--accent)}
-.header-library{font-size:13px;color:var(--dim);padding:8px 11px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
-.app-menu{position:absolute;top:calc(100% + 8px);left:max(16px,calc((100vw - 1180px)/2));z-index:45;width:min(520px,calc(100vw - 32px));padding:14px;background:var(--panel,#1d1d1d);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 42px #0007;display:none}
-body.menu-open .app-menu{display:block}
-.app-menu .menu-group{margin:2px 0 12px}
-.app-menu .menu-label{margin:0 0 8px 4px;color:var(--dim);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.app-menu .menu-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.app-menu a{display:flex;align-items:center;min-height:42px;padding:9px 12px;border-radius:9px;color:var(--text,#eee);font-size:14px}
-.app-menu a:hover,.app-menu a[aria-current=page]{background:var(--surface,#303333);color:var(--accent)}
+/* Primary links stay in one row; secondary destinations form one vertical menu. */
+.app-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+.app-header .w{min-height:62px;display:flex;align-items:center;gap:clamp(12px,2vw,24px)}
+.app-header .logo{flex:none}
+.primary-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(10px,1.7vw,24px);flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.primary-links::-webkit-scrollbar{display:none}
+.primary-links>a{flex:none;font-size:14px;font-weight:600;color:var(--dim);padding:8px 0}
+.primary-links>a:hover,.primary-links>a[aria-current=page]{color:var(--accent)}
+.primary-links .menu-toggle{margin-left:clamp(2px,0.5vw,8px)}
+.menu-toggle{width:40px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--alt);color:var(--fg);cursor:pointer;flex:none}
+.menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+#primaryNav{position:absolute;top:calc(100% + 8px);right:max(20px,calc((100vw - 1280px)/2));z-index:45;width:min(320px,calc(100vw - 32px));max-height:min(72vh,620px);overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 42px #0008;white-space:normal}
+#primaryNav[hidden]{display:none}
+#primaryNav a{display:flex;align-items:center;min-height:42px;padding:9px 12px;border-radius:7px;color:var(--dim);font-size:14px}
+#primaryNav a:hover,#primaryNav a[aria-current=page]{background:var(--soft);color:var(--fg)}
 .menu-scrim{display:none;position:fixed;inset:0;z-index:39;background:#0005}
 body.menu-open .menu-scrim{display:block}
 @media(max-width:760px){
  .app-header .w{min-height:56px;gap:10px}
- .primary-links{gap:clamp(9px,3vw,16px)}
- .primary-links a{font-size:12px}
- .header-library{display:none}
- .app-menu{left:12px;top:calc(100% + 6px);width:calc(100vw - 24px)}
+ .app-header .logo{font-size:14px}
+ .primary-links{gap:clamp(8px,2.4vw,14px)}
+ .primary-links>a{font-size:12px}
+ #primaryNav{right:12px;top:calc(100% + 6px);width:min(320px,calc(100vw - 24px))}
 }
-@media(max-width:360px){.app-header .w{gap:7px}.primary-links{gap:8px}.primary-links a{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.app-menu{transition:none}}
+@media(max-width:390px){
+ .app-header .w{gap:7px}
+ .app-header .logo{font-size:13px}
+ .primary-links{gap:7px}
+ .primary-links>a{font-size:11px}
+ .primary-links .menu-toggle{width:34px;height:34px;margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.menu-toggle span{transition:none}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header class="app-header"><div class="w"><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button><a class="logo" href="#/">marimo<b>blog</b></a><nav class="primary-links" aria-label="Primary navigation"><a href="#/" data-primary="home">Home</a><a href="#/articles" data-primary="articles">Articles</a><a href="#/anime" data-primary="anime">Anime</a><a href="#/news" data-primary="news">News</a></nav><span class="header-spacer"></span><a class="header-library" href="library/">My Library</a></div><div class="app-menu" id="primaryNav" aria-label="Primary" hidden><div class="menu-group"><div class="menu-label">Discover</div><div class="menu-links"><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/trending">Trending</a><a href="#/quiz">Quizzes</a></div></div><div class="menu-group"><div class="menu-label">Community</div><div class="menu-links"><a href="#/social">Social</a><a href="#/community">Community</a></div></div><div class="menu-group"><div class="menu-label">Your space</div><div class="menu-links"><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/account">Account</a><a href="#/account" aria-label="Settings in Account">Settings</a></div></div></div></header><div class="menu-scrim" id="sidebarScrim"></div>
+<header class="app-header"><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav class="primary-links" aria-label="Primary navigation"><a href="#/" data-primary="home">Home</a><a href="#/articles" data-primary="articles">Articles</a><a href="#/anime" data-primary="anime">Anime</a><a href="#/news" data-primary="news">News</a><a href="#/quiz" data-primary="quiz">Quiz</a><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button></nav><div class="app-menu" id="primaryNav" aria-label="Secondary navigation" hidden><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/universe">My Universe</a><a href="#/play">Play &amp; Challenge</a><a href="#/account">Account</a><a href="#/settings">Settings</a></div></div></header><div class="menu-scrim" id="sidebarScrim"></div>
 <main class="w">
 <div id="home">
 
@@ -714,7 +719,7 @@ function route(){
   trackPageView(h,a);
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
-  $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  $('.primary-links a, #primaryNav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
   ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
