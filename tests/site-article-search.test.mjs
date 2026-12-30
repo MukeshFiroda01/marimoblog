@@ -55,6 +55,7 @@ test('hamburger menu contains the ten secondary destinations in one vertical col
   assert.doesNotMatch(menu, /href="#\/quiz"/);
   assert.match(site, /primaryNav\.hidden=!open/);
   assert.match(site, /e\.key==='Escape'/);
+  assert.match(site, /document\.addEventListener\('click',e=>\{if\(!document\.body\.classList\.contains\('menu-open'\)\)return/);
 });
 
 test('comment counts stay aligned with every article in the result list', () => {
