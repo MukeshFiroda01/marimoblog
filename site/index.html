@@ -158,47 +158,41 @@ i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:
 @media(max-width:720px){.social-layout{grid-template-columns:1fr}.social-form{grid-template-columns:1fr 110px}.social-form button{grid-column:1/-1}.social-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.social-platforms{grid-template-columns:1fr}.social-form{grid-template-columns:1fr}}
 
-/* ChatGPT-inspired persistent navigation rail */
-.app-header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
-.app-header .w{height:58px;display:flex;align-items:center;gap:16px}
-.app-header .menu-toggle{order:0}
-.header-spacer{flex:1}
-.header-library{font-size:13px;color:var(--dim);padding:8px 11px;border:1px solid var(--line);border-radius:8px}
-.app-sidebar{position:fixed;z-index:40;left:0;top:58px;bottom:0;width:280px;padding:12px 10px 10px;background:#1d1d1d;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow-y:auto;transition:width .2s,transform .2s}
-.app-sidebar>a{min-height:42px;display:flex;align-items:center;gap:14px;padding:8px 11px;border-radius:8px;color:#e9e9e9;font-size:14px;white-space:nowrap}
-.app-sidebar>a:hover,.app-sidebar>a[aria-current=page]{background:#343434;color:#fff}
-.app-sidebar>a span{width:20px;flex:none;text-align:center;font-size:19px;color:#d5d5d5}
-.app-sidebar>a b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
-.app-sidebar .side-new{background:#343434;margin-bottom:14px}
-.app-sidebar .side-new span{font-size:23px}
-.side-label{margin:18px 10px 5px;color:#9b9b9b;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:13px 8px 5px;display:flex;align-items:center;gap:10px}
-.side-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#102019;font-weight:700}
-.side-user{display:grid;font-size:12px}.side-user small{color:var(--dim)}
-body{padding-left:280px;transition:padding-left .2s}
-body.sidebar-collapsed{padding-left:64px}
-body.sidebar-collapsed .app-sidebar{width:64px;padding-inline:8px}
-body.sidebar-collapsed .app-sidebar>a{justify-content:center;padding-inline:6px}
-body.sidebar-collapsed .app-sidebar>a b,body.sidebar-collapsed .side-label,body.sidebar-collapsed .side-user{display:none}
-body.sidebar-collapsed .side-bottom{justify-content:center;padding-inline:0}
-.sidebar-scrim{display:none}
+/* Primary links stay in one row; secondary destinations form one vertical menu. */
+.app-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+.app-header .w{min-height:62px;display:flex;align-items:center;gap:clamp(12px,2vw,24px)}
+.app-header .logo{flex:none}
+.primary-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(10px,1.7vw,24px);flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.primary-links::-webkit-scrollbar{display:none}
+.primary-links>a{flex:none;font-size:14px;font-weight:600;color:var(--dim);padding:8px 0}
+.primary-links>a:hover,.primary-links>a[aria-current=page]{color:var(--accent)}
+.primary-links .menu-toggle{margin-left:clamp(2px,0.5vw,8px);position:sticky;right:0;z-index:1}
+.menu-toggle{width:40px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--alt);color:var(--fg);cursor:pointer;flex:none}
+.menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+#primaryNav{position:absolute;top:calc(100% + 8px);right:max(20px,calc((100vw - 1280px)/2));z-index:45;width:min(320px,calc(100vw - 32px));max-height:min(72vh,620px);overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 42px #0008;white-space:normal}
+#primaryNav[hidden]{display:none}
+#primaryNav a{display:flex;align-items:center;min-height:42px;padding:9px 12px;border-radius:7px;color:var(--dim);font-size:14px}
+#primaryNav a:hover,#primaryNav a[aria-current=page]{background:var(--soft);color:var(--fg)}
+.menu-scrim{display:none;position:fixed;inset:0;z-index:39;background:#0005}
+body.menu-open .menu-scrim{display:block}
 @media(max-width:760px){
-body,body.sidebar-collapsed{padding-left:0}
-.app-sidebar{top:0;bottom:0;width:min(300px,84vw);transform:translateX(-102%);padding-top:70px}
-body.sidebar-open .app-sidebar{transform:translateX(0)}
-body.sidebar-collapsed .app-sidebar{width:min(300px,84vw)}
-body.sidebar-collapsed .app-sidebar>a{justify-content:flex-start;padding-inline:11px}
-body.sidebar-collapsed .app-sidebar>a b,body.sidebar-collapsed .side-label,body.sidebar-collapsed .side-user{display:initial}
-body.sidebar-collapsed .side-label{display:block}
-body.sidebar-collapsed .side-bottom{justify-content:flex-start}
-.sidebar-scrim{position:fixed;inset:0;z-index:35;background:#0009}
-body.sidebar-open .sidebar-scrim{display:block}
-.app-header .w{height:54px}
+ .app-header .w{min-height:56px;gap:10px}
+ .app-header .logo{font-size:14px}
+ .primary-links{gap:clamp(8px,2.4vw,14px)}
+ .primary-links>a{font-size:12px}
+ #primaryNav{right:12px;top:calc(100% + 6px);width:min(320px,calc(100vw - 24px))}
 }
-@media(prefers-reduced-motion:reduce){.app-sidebar,body{transition:none}}
+@media(max-width:390px){
+ .app-header .w{gap:7px}
+ .app-header .logo{font-size:13px}
+ .primary-links{gap:7px}
+ .primary-links>a{font-size:11px}
+ .primary-links .menu-toggle{width:34px;height:34px;margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.menu-toggle span{transition:none}}
 </style><script defer src="save-article.js"></script>
 </head><body>
-<header class="app-header"><div class="w"><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="true" aria-label="Toggle sidebar"><span></span><span></span><span></span></button><a class="logo" href="#/">marimo<b>blog</b></a><span class="header-spacer"></span><a class="header-library" href="library/">My Library</a></div></header><aside class="app-sidebar" id="primaryNav" aria-label="Main navigation"><a class="side-new" href="#/articles"><span>＋</span><b>Explore articles</b></a><div class="side-label">Discover</div><a href="#/" data-side="home"><span>⌂</span><b>Home</b></a><a href="#/articles" data-side="articles"><span>▤</span><b>Articles</b></a><a href="#/news" data-side="news"><span>◉</span><b>News</b></a><a href="#/anime" data-side="anime"><span>▣</span><b>Anime</b></a><a href="#/season" data-side="season"><span>▦</span><b>Seasonal</b></a><a href="#/listen" data-side="listen"><span>♫</span><b>Listen</b></a><a href="#/quiz" data-side="quiz"><span>✳</span><b>Quizzes</b></a><div class="side-label">Community</div><a href="#/social" data-side="social"><span>◎</span><b>Social</b></a><a href="#/community" data-side="community"><span>♧</span><b>Community</b></a><div class="side-label">Your space</div><a href="library/"><span>▥</span><b>My Library</b></a><a href="media/"><span>▹</span><b>Media Hub</b></a><a href="#/account"><span>◉</span><b>Account</b></a><div class="side-bottom"><span class="side-avatar">M</span><span class="side-user"><b>MarimoBlog</b><small>Anime editorial</small></span></div></aside><div class="sidebar-scrim" id="sidebarScrim"></div>
+<header class="app-header"><div class="w"><a class="logo" href="#/">marimo<b>blog</b></a><nav class="primary-links" aria-label="Primary navigation"><a href="#/" data-primary="home">Home</a><a href="#/articles" data-primary="articles">Articles</a><a href="#/anime" data-primary="anime">Anime</a><a href="#/news" data-primary="news">News</a><a href="#/quiz" data-primary="quiz">Quiz</a><button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button></nav><div class="app-menu" id="primaryNav" aria-label="Secondary navigation" hidden><a href="#/season">Seasonal</a><a href="#/listen">Listen</a><a href="#/social">Social</a><a href="#/community">Community</a><a href="media/">Media Hub</a><a href="library/">My Library</a><a href="#/universe">My Universe</a><a href="#/play">Play &amp; Challenge</a><a href="#/account">Account</a><a href="#/settings">Settings</a></div></div></header><div class="menu-scrim" id="sidebarScrim"></div>
 <main class="w">
 <div id="home">
 
@@ -392,7 +386,7 @@ async function pgArticles(){
       +sec('Sources and podcasts',0,'<div id="ns"></div>');
     const draw=(pg=1)=>{
       $('#tb').innerHTML=kinds.map(x=>`<a class="tag${x===k?' on':''}" data-k="${esc(x)}" role="button" tabindex="0" aria-pressed="${x===k}">${esc(x)}</a>`).join('');
-      $('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
+      $$('#tb a').forEach(e=>{e.onclick=()=>{k=e.dataset.k;draw(1)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.click()}}});
       let L=A.map((a,i)=>[a,N[i]]).filter(([a])=>(k==='All'||a.kind===k)&&(`${a.title} ${a.excerpt||''} ${a.kind}`).toLowerCase().includes(q));
       if(sort==='discussed')L.sort((x,y)=>y[1]-x[1]||String(y[0].created||'').localeCompare(String(x[0].created||'')));
       if(sort==='az')L.sort((x,y)=>String(x[0].title).localeCompare(String(y[0].title)));
@@ -725,25 +719,23 @@ function route(){
   trackPageView(h,a);
   document.documentElement.classList.remove('deep');
   home.hidden=!!h;V.hidden=!h;
-  $$('nav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');x.style.color=on?'var(--fg)':'var(--dim)';if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  $$('.primary-links a, #primaryNav a').forEach(x=>{const on=x.getAttribute('href')==='#/'+(h||'');if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(!h){if(!loaded){loaded=true;loadHome()}return}
   scrollTo(0,0);
   ({articles:pgArticles,article:()=>pgArticle(a),anime:()=>a?pgAnime(a):pgBrowse(),season:pgSeason,community:pgCommunity,trending:pgTrending,news:()=>a?pgNews(a):pgNewsList(),listen:pgListen,social:pgSocial,quiz:pgQuiz,account:pgAccount}[h]||pgArticles)();
 }
 addEventListener('hashchange',route);
 const menuToggle=$('#menuToggle'),primaryNav=$('#primaryNav'),sidebarScrim=$('#sidebarScrim');
-const mobileSidebar=()=>matchMedia('(max-width:760px)').matches;
 function setMenu(open){
-if(mobileSidebar()){document.body.classList.remove('sidebar-open');menuToggle.setAttribute('aria-expanded','false')}else{document.body.classList.remove('sidebar-collapsed');menuToggle.setAttribute('aria-expanded','true')}
-
-  if(mobileSidebar()){document.body.classList.toggle('sidebar-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
-  else{document.body.classList.toggle('sidebar-collapsed',!open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label','Toggle sidebar')}
+document.body.classList.toggle('menu-open',open);
+primaryNav.hidden=!open;
+menuToggle.setAttribute('aria-expanded',String(open));
+menuToggle.setAttribute('aria-label',open?'Close menu':'Open menu');
 }
-menuToggle.addEventListener('click',()=>setMenu(mobileSidebar()?!document.body.classList.contains('sidebar-open'):document.body.classList.contains('sidebar-collapsed')));
-sidebarScrim.addEventListener('click',()=>setMenu(false));
-primaryNav.addEventListener('click',e=>{if(e.target.closest('a')&&mobileSidebar())setMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false)}});
-addEventListener('resize',()=>{if(!mobileSidebar())document.body.classList.remove('sidebar-open')});
+menuToggle.addEventListener('click',()=>setMenu(!document.body.classList.contains('menu-open')));
+document.addEventListener('click',e=>{if(!document.body.classList.contains('menu-open'))return;if(e.target.closest('#primaryNav,#menuToggle'))return;setMenu(false)});
+primaryNav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 $('.logo').onclick=e=>{e.preventDefault();location.hash='#/';route();setMenu(false)};
 /* news and podcasts from around the web: every item links back to its original source */
 const KIND={news:'News',blog:'Blog',podcast:'Podcast',video:'Video',wiki:'Wiki',social:'Social'};

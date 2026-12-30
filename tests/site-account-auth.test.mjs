@@ -160,7 +160,7 @@ test('standalone Library page uses the shared accessible hamburger navigation an
   assert.match(library, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
   assert.match(library, /id="primaryNav" aria-label="Primary" hidden/);
   assert.match(library, /function setMenu\(open\)/);
-  assert.match(library, /id="export"[^>]*class="btn primary"/);
+  assert.match(library, /class="btn primary"[^>]*id="export"|id="export"[^>]*class="btn primary"/);
   assert.match(library, /id="import-file"/);
   assert.match(library, /class="btn" for="import-file"/);
   assert.match(library, /id="clear"[^>]*class="btn danger"/);
@@ -187,7 +187,7 @@ test('Media Hub uses the same navigation destinations and collapsible-menu behav
 test('standalone feature page scripts parse without escaped-newline syntax errors', () => {
   for (const relative of ['../site/library/index.html', '../site/media/index.html']) {
     const html = readFileSync(new URL(relative, import.meta.url), 'utf8');
-    const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)]
+    const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
       .map(match => match[1]).filter(Boolean);
     assert.ok(scripts.length > 0, relative + ' contains an inline script');
     for (const source of scripts) assert.doesNotThrow(() => new Script(source), relative + ' inline script parses');
@@ -208,14 +208,13 @@ test('article Save to My Library action writes a deduplicated item to the shared
 });
 
 
-test('main site renders a responsive persistent sidebar with desktop collapse and mobile overlay controls', () => {
-  assert.match(page, /class="app-sidebar" id="primaryNav"/);
-  assert.match(page, /id="sidebarScrim"/);
-  assert.match(page, /body\.sidebar-collapsed/);
-  assert.match(page, /body\.sidebar-open/);
-  assert.match(page, /matchMedia\('\(max-width:760px\)'\)/);
-  assert.match(page, /aria-label="Collapse navigation"/);
-  for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', 'library/', 'media/', '#/account']) {
-    assert.ok(page.includes('href="'+href+'"'), 'sidebar contains '+href);
+test('main site renders the requested horizontal primary row and vertical secondary menu', () => {
+  assert.match(page, /<nav class="primary-links" aria-label="Primary navigation">/);
+  assert.match(page, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
+  assert.match(page, /id="primaryNav" aria-label="Secondary navigation" hidden/);
+  assert.match(page, /#primaryNav\\{[^}]*display:flex;flex-direction:column/);
+  assert.doesNotMatch(page, /class="app-sidebar"|body\\.sidebar-collapsed|body\\.sidebar-open/);
+  for (const label of ['Home', 'Articles', 'Anime', 'News', 'Quiz', 'Seasonal', 'Listen', 'Social', 'Community', 'Media Hub', 'My Library', 'My Universe', 'Play &amp; Challenge', 'Account', 'Settings']) {
+    assert.ok(page.includes('>'+label+'</a>') || page.includes('>'+label+'<'), 'navigation contains '+label);
   }
 });

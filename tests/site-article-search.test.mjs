@@ -23,6 +23,11 @@ test('search, sort and category changes reset pagination and retain bounded page
   assert.match(section, /L\.slice\(\(pg-1\)\*12,pg\*12\)/);
 });
 
+test('article category tabs bind all matching anchors with querySelectorAll', () => {
+  assert.match(section, /\\$\\$\\('#tb a'\\)\\.forEach/);
+  assert.doesNotMatch(section, /(?<!\\$)\\$\\('#tb a'\\)\\.forEach/);
+});
+
 test('article list validates static export shape and falls back to the live Worker', () => {
   const shim = fs.readFileSync(new URL('../site/nx-shim.js', import.meta.url), 'utf8');
   assert.match(shim, /if\(B&&Array\.isArray\(B\.articles\)\)return B\.articles/);
@@ -31,15 +36,38 @@ test('article list validates static export shape and falls back to the live Work
   assert.match(shim, /if\(!Array\.isArray\(rows\)\)throw new Error\('invalid article list response'\)/);
 });
 
-test('primary navigation is an accessible collapsible menu with all site destinations', () => {
-  assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
-  assert.match(site, /id="primaryNav" aria-label="Primary" hidden/);
-  assert.match(site, /function setMenu\(open\)/);
-  assert.match(site, /aria-expanded/);
+test('primary navigation has five horizontal destinations followed by the hamburger', () => {
+  const start = site.indexOf('<nav class="primary-links" aria-label="Primary navigation">');
+  const end = site.indexOf('</nav>', start);
+  assert.ok(start >= 0 && end > start, 'primary navigation row exists');
+  const row = site.slice(start, end);
+  const labels = row.split('<a ').slice(1).map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</a>')));
+  assert.deepEqual(labels, ['Home', 'Articles', 'Anime', 'News', 'Quiz']);
+  assert.ok(row.indexOf('>Quiz</a>') < row.indexOf('<button class="menu-toggle" id="menuToggle"'), 'hamburger follows Quiz');
+  assert.match(site, /\.primary-links \.menu-toggle\{[^}]*position:sticky;right:0/);
+  assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(site, /class="app-sidebar"/);
+  assert.doesNotMatch(site, /body\.sidebar-collapsed|body\.sidebar-open/);
+});
+
+
+test('route navigation updates all primary and secondary links safely', () => {
+  assert.match(site, /\$\$\('\.primary-links a, #primaryNav a'\)\.forEach/);
+  assert.doesNotMatch(site, /(?<!\$)\$\('\.primary-links a, #primaryNav a'\)\.forEach/);
+});
+
+test('hamburger menu contains the ten secondary destinations in one vertical column', () => {
+  const start = site.indexOf('<div class="app-menu" id="primaryNav"');
+  const end = site.indexOf('</div>', start);
+  assert.ok(start >= 0 && end > start, 'secondary menu exists');
+  const menu = site.slice(start, end);
+  const labels = menu.split('<a ').slice(1).map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</a>')).replaceAll('&amp;', '&'));
+  assert.deepEqual(labels, ['Seasonal','Listen','Social','Community','Media Hub','My Library','My Universe','Play & Challenge','Account','Settings']);
+  assert.match(site, /#primaryNav\{[^}]*display:flex;flex-direction:column/);
+  assert.doesNotMatch(menu, /href="#\/quiz"/);
+  assert.match(site, /primaryNav\.hidden=!open/);
   assert.match(site, /e\.key==='Escape'/);
-  for (const href of ['#\/articles','#\/news','#\/anime','#\/season','#\/listen','#\/quiz','#\/social','#\/community','media/','library/','#\/account']) {
-    assert.ok(site.includes('href="'+href+'"'), 'navigation contains '+href);
-  }
+  assert.match(site, /document\.addEventListener\('click',e=>\{if\(!document\.body\.classList\.contains\('menu-open'\)\)return/);
 });
 
 test('comment counts stay aligned with every article in the result list', () => {
