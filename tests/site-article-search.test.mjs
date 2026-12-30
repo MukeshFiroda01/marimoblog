@@ -32,23 +32,29 @@ test('article list validates static export shape and falls back to the live Work
 });
 
 test('primary navigation has five horizontal destinations followed by the hamburger', () => {
-  const row = site.match(/<nav class="primary-links" aria-label="Primary navigation">([\\s\\S]*?)<\\/nav>/)?.[1] || '';
-  const labels = [...row.matchAll(/<a[^>]*>([^<]+)<\\/a>/g)].map(x => x[1]);
+  const start = site.indexOf('<nav class="primary-links" aria-label="Primary navigation">');
+  const end = site.indexOf('</nav>', start);
+  assert.ok(start >= 0 && end > start, 'primary navigation row exists');
+  const row = site.slice(start, end);
+  const labels = row.split('<a ').slice(1).map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</a>')));
   assert.deepEqual(labels, ['Home', 'Articles', 'Anime', 'News', 'Quiz']);
-  assert.match(row, /<a href="#\\/quiz"[^>]*>Quiz<\\/a>\\s*<button class="menu-toggle" id="menuToggle"/);
+  assert.ok(row.indexOf('>Quiz</a>') < row.indexOf('<button class="menu-toggle" id="menuToggle"'), 'hamburger follows Quiz');
   assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"[^>]*aria-expanded="false"/);
   assert.doesNotMatch(site, /class="app-sidebar"/);
-  assert.doesNotMatch(site, /body\\.sidebar-collapsed|body\\.sidebar-open/);
+  assert.doesNotMatch(site, /body\.sidebar-collapsed|body\.sidebar-open/);
 });
 
 test('hamburger menu contains the ten secondary destinations in one vertical column', () => {
-  const menu = site.match(/<div class="app-menu" id="primaryNav"[^>]*>([\\s\\S]*?)<\\/div>/)?.[1] || '';
-  const labels = [...menu.matchAll(/<a[^>]*>([^<]+)<\\/a>/g)].map(x => x[1].trim());
+  const start = site.indexOf('<div class="app-menu" id="primaryNav"');
+  const end = site.indexOf('</div>', start);
+  assert.ok(start >= 0 && end > start, 'secondary menu exists');
+  const menu = site.slice(start, end);
+  const labels = menu.split('<a ').slice(1).map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</a>')).replaceAll('&amp;', '&'));
   assert.deepEqual(labels, ['Seasonal','Listen','Social','Community','Media Hub','My Library','My Universe','Play & Challenge','Account','Settings']);
-  assert.match(site, /#primaryNav\\{[^}]*display:flex;flex-direction:column/);
-  assert.doesNotMatch(menu, /href="#\\/quiz"/);
-  assert.match(site, /primaryNav\\.hidden=!open/);
-  assert.match(site, /e\\.key==='Escape'/);
+  assert.match(site, /#primaryNav\{[^}]*display:flex;flex-direction:column/);
+  assert.doesNotMatch(menu, /href="#\/quiz"/);
+  assert.match(site, /primaryNav\.hidden=!open/);
+  assert.match(site, /e\.key==='Escape'/);
 });
 
 test('comment counts stay aligned with every article in the result list', () => {
