@@ -23,6 +23,11 @@ test('search, sort and category changes reset pagination and retain bounded page
   assert.match(section, /L\.slice\(\(pg-1\)\*12,pg\*12\)/);
 });
 
+test('article category tabs bind all matching anchors with querySelectorAll', () => {
+  assert.match(section, /\$\$\('#tb a'\)\.forEach/);
+  assert.doesNotMatch(section, /(?<!\$)\$\('#tb a'\)\.forEach/);
+});
+
 test('article list validates static export shape and falls back to the live Worker', () => {
   const shim = fs.readFileSync(new URL('../site/nx-shim.js', import.meta.url), 'utf8');
   assert.match(shim, /if\(B&&Array\.isArray\(B\.articles\)\)return B\.articles/);
