@@ -187,11 +187,11 @@ test('Media Hub uses the same navigation destinations and collapsible-menu behav
 test('standalone feature page scripts parse without escaped-newline syntax errors', () => {
   for (const relative of ['../site/library/index.html', '../site/media/index.html']) {
     const html = readFileSync(new URL(relative, import.meta.url), 'utf8');
-    const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)]
+    const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
       .map(match => match[1]).filter(Boolean);
     assert.ok(scripts.length > 0, relative + ' contains an inline script');
     for (const source of scripts) assert.doesNotThrow(() => new Script(source), relative + ' inline script parses');
-    assert.doesNotMatch(html, /\\\\n(?:const|function|let) /, relative + ' has no literal escaped newlines between statements');
+    assert.doesNotMatch(html, /\\n(?:const|function|let) /, relative + ' has no literal escaped newlines between statements');
   }
 });
 
