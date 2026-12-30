@@ -160,7 +160,7 @@ test('standalone Library page uses the shared accessible hamburger navigation an
   assert.match(library, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
   assert.match(library, /id="primaryNav" aria-label="Primary" hidden/);
   assert.match(library, /function setMenu\(open\)/);
-  assert.match(library, /id="export"[^>]*class="btn primary"/);
+  assert.match(library, /class="btn primary"[^>]*id="export"|id="export"[^>]*class="btn primary"/);
   assert.match(library, /id="import-file"/);
   assert.match(library, /class="btn" for="import-file"/);
   assert.match(library, /id="clear"[^>]*class="btn danger"/);
