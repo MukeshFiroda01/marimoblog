@@ -39,6 +39,7 @@ test('primary navigation has five horizontal destinations followed by the hambur
   const labels = row.split('<a ').slice(1).map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</a>')));
   assert.deepEqual(labels, ['Home', 'Articles', 'Anime', 'News', 'Quiz']);
   assert.ok(row.indexOf('>Quiz</a>') < row.indexOf('<button class="menu-toggle" id="menuToggle"'), 'hamburger follows Quiz');
+  assert.match(site, /\.primary-links \.menu-toggle\{[^}]*position:sticky;right:0/);
   assert.match(site, /id="menuToggle"[^>]*aria-controls="primaryNav"[^>]*aria-expanded="false"/);
   assert.doesNotMatch(site, /class="app-sidebar"/);
   assert.doesNotMatch(site, /body\.sidebar-collapsed|body\.sidebar-open/);
