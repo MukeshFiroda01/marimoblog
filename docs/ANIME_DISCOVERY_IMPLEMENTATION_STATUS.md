@@ -9,7 +9,7 @@ This status distinguishes code paths that are implemented from datasets and depl
 - AniList-powered Detective clue helper, character cast map, related-media browser, manga catalogue lookup and portable fan challenge creation.
 - Server-verified Free/Premium/Creator/Verified membership view.
 
-### Community and knowledge APIs (PR #94)
+### Community and knowledge APIs (consolidated PR #95)
 - Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions.
 - Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation.
 - Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard.
@@ -37,7 +37,7 @@ Until records are reviewed and published, these pages correctly show empty or un
 
 ## Still required before production completion
 
-1. Merge the prerequisite account/social PR stack in dependency order, then PR #93 and PR #94; merge Studio PR #92 after its public API dependency is available.
+1. Merge the prerequisite account/social PR stack in dependency order, then PR #93 and PR #95; merge Studio PR #92 after its public API dependency is available.
 2. Apply worker/community-editorial-migration.sql to the existing public D1 database.
 3. Deploy the matching public Worker and private Studio Worker only after CI passes and the migration is reviewed.
 4. Populate and independently verify initial Detective, character, manga and timeline datasets.
