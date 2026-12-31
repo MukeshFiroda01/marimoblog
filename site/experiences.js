@@ -79,6 +79,7 @@ async function graphLive(){
     };
     ['mbx-rel-type','mbx-rel-season','mbx-rel-confidence'].forEach(id=>$('#'+id).addEventListener('change',render));
     render();
+    $('#mbx-spoiler').onchange=async()=>{try{rel=await liveApi('/anime/relationships?anime_id='+id+'&spoiler='+$('#mbx-spoiler').value);render()}catch(e){$('#mbx-graph-edges').innerHTML=status(e.message)}};
     const saved=$('#mbx-saved-paths'),loadPaths=async()=>{
       try{const rows=await liveApi('/anime/graph/paths?anime_id='+id);saved.innerHTML='<h5>Saved paths</h5>'+(rows.map(x=>{let nodes=[];try{nodes=JSON.parse(x.path_json)}catch{}return '<div class="mbx-row"><div class="grow"><b>'+esc(x.title)+'</b><small>Character path: '+esc(nodes.join(' → '))+'</small></div><button class="mbx-btn" data-delete-path="'+x.id+'">Delete</button></div>'}).join('')||status('No saved paths in this Premium workspace yet.'))}
       catch(e){saved.innerHTML=status(e.message)}
