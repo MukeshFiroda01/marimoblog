@@ -287,6 +287,21 @@ async function studioBridge(req,env){
       const result=await env.DB.prepare('UPDATE '+table+' SET status=? WHERE id=?').bind(status,id).run();
       return out({ok:true,updated:Number(result.meta?.changes||0)});
     }
+    if(d.action==='list_creator_submissions'){
+      const rows=(await env.DB.prepare("SELECT id,user_id,kind,title,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE status IN ('SUBMITTED','IN_REVIEW','APPROVED') ORDER BY created_at ASC LIMIT 100").all()).results;
+      return out({submissions:rows});
+    }
+    if(d.action==='get_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'valid submission id required'},400);
+      const row=await env.DB.prepare('SELECT id,user_id,kind,title,body,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE id=?').bind(id).first();
+      return row?out({submission:row}):out({error:'submission not found'},404);
+    }
+    if(d.action==='update_creator_submission'){
+      const id=Number(d.id),status=String(d.status||''),draft=typeof d.studio_draft_id==='string'?d.studio_draft_id:null,article=d.public_article_id==null?null:Number(d.public_article_id);
+      if(!Number.isSafeInteger(id)||id<1||!['IN_REVIEW','APPROVED','REJECTED','PUBLISHED'].includes(status)||(article!==null&&(!Number.isSafeInteger(article)||article<1)))return out({error:'invalid creator submission update'},400);
+      const r=await env.DB.prepare('UPDATE creator_submissions SET status=?,studio_draft_id=COALESCE(?,studio_draft_id),public_article_id=COALESCE(?,public_article_id),updated_at=? WHERE id=?').bind(status,draft,article,now(),id).run();
+      return out({ok:true,updated:Number(r.meta?.changes||0)});
+    }
     if(d.action==='set_entitlement'){
       const userId=typeof d.user_id==='string'?d.user_id.trim():'';
       const entitlement=String(d.entitlement||''),status=String(d.status||''),source=String(d.source||'manual');
@@ -732,6 +747,32 @@ export default{async fetch(req,env,ctx){
       const id=Number(u.searchParams.get('id'));if(!Number.isSafeInteger(id)||id<1)return R({detail:'valid workspace id required'},400);
       const r=await env.DB.prepare('DELETE FROM reader_graph_workspaces WHERE id=? AND user_id=?').bind(id,user.id).run();
       return R({ok:true,deleted:Number(r.meta.changes||0)});
+    }
+    if(p==='/api/creator/submissions'&&(M==='GET'||M==='POST')){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to access Creator tools'},401);
+      const entitlement=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();
+      if(!entitlement)return R({detail:'Creator access is required'},403);
+      if(M==='GET'){
+        const rows=(await env.DB.prepare('SELECT id,kind,title,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE user_id=? ORDER BY updated_at DESC LIMIT 100').bind(user.id).all()).results;
+        return R({submissions:rows},200,'private, no-store');
+      }
+      if(await hit(env,req,'creator_submission_write',5,3600))return R({detail:'submission limit reached'},429);
+      const d=await body(req,64000);if(d===null)return R({detail:'too big'},413);
+      const title=String(d.title||'').trim(),content=String(d.body||'').trim(),kind=String(d.kind||'News').trim(),animeId=d.anime_id==null||d.anime_id===''?null:Number(d.anime_id);
+      if(!title||title.length>200||!content||content.length>60000||!kind||kind.length>30||(animeId!==null&&(!Number.isSafeInteger(animeId)||animeId<1||animeId>=2e9)))return R({detail:'invalid creator submission fields'},400);
+      const r=await env.DB.prepare("INSERT INTO creator_submissions(user_id,kind,title,body,anime_id,status,created_at,updated_at) VALUES(?,?,?,?,?,'SUBMITTED',?,?)").bind(user.id,kind,title,content,animeId,now(),now()).run();
+      return R({ok:true,id:Number(r.meta.last_row_id),status:'SUBMITTED'},201,'private, no-store');
+    }
+    if(p==='/api/creator/analytics'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view Creator analytics'},401);
+      const entitlement=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();
+      if(!entitlement)return R({detail:'Creator access is required'},403);
+      if(await hit(env,req,'creator_analytics_read',20,60))return R({detail:'slow down'},429);
+      const since7=now()-7*86400,since30=now()-30*86400;
+      const totals=await env.DB.prepare("SELECT count(*) total_views,count(DISTINCT visitor_hash) unique_readers_30d,sum(CASE WHEN created_at>=? THEN 1 ELSE 0 END) views_7d,sum(CASE WHEN created_at>=? THEN 1 ELSE 0 END) views_30d FROM page_views WHERE route='article' AND created_at>=? AND content_id IN (SELECT public_article_id FROM creator_submissions WHERE user_id=? AND status='PUBLISHED' AND public_article_id IS NOT NULL)").bind(since7,since30,since30,user.id).first();
+      const comments=await env.DB.prepare("SELECT count(*) n FROM comments WHERE article_id IN (SELECT public_article_id FROM creator_submissions WHERE user_id=? AND status='PUBLISHED' AND public_article_id IS NOT NULL) AND created>=datetime(?,'unixepoch')").bind(user.id,since30).first();
+      const articles=(await env.DB.prepare("SELECT s.id,s.title,s.public_article_id,s.updated_at,(SELECT count(*) FROM page_views v WHERE v.route='article' AND v.content_id=s.public_article_id AND v.created_at>=?) views_30d,(SELECT count(*) FROM comments c WHERE c.article_id=s.public_article_id AND c.created>=datetime(?,'unixepoch')) comments_30d FROM creator_submissions s WHERE s.user_id=? AND s.status='PUBLISHED' AND s.public_article_id IS NOT NULL ORDER BY s.updated_at DESC LIMIT 100").bind(since30,since30,user.id).all()).results;
+      return R({articles_published:articles.length,views_7d:Number(totals.views_7d||0),views_30d:Number(totals.views_30d||0),unique_readers_30d:Number(totals.unique_readers_30d||0),comments_30d:Number(comments.n||0),articles},200,'private, no-store');
     }
     if(p==='/api/entitlements'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to check membership'},401);
