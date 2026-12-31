@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS detective_daily_cases (
   answer_media_id INTEGER NOT NULL CHECK(answer_media_id BETWEEN 1 AND 2147483647),
   answer_title TEXT NOT NULL CHECK(length(answer_title) BETWEEN 1 AND 180),
   explanation TEXT NOT NULL CHECK(length(explanation) BETWEEN 10 AND 1500),
+  source_title TEXT NOT NULL CHECK(length(source_title) BETWEEN 1 AND 180),
+  source_url TEXT NOT NULL CHECK(length(source_url) BETWEEN 12 AND 2048),
   status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','archived')),
   created_at INTEGER NOT NULL
 );
