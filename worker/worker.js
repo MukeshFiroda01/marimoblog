@@ -286,6 +286,11 @@ async function studioBridge(req,env){
       const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['draft','published','hidden'].includes(status))return out({error:'invalid tier-list status'},400);
       await env.DB.prepare('UPDATE community_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
     }
+    if(d.action==='get_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const row=await env.DB.prepare('SELECT id,user_id,title,kind,body,status,article_id,created_at,updated_at FROM creator_submissions WHERE id=?').bind(id).first();
+      return row?out(row):out({error:'submission not found'},404);
+    }
     if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT s.id,s.user_id,s.title,s.kind,s.status,s.article_id,s.created_at,s.updated_at,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article') views_total,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article' AND v.created_at>?) views_7d FROM creator_submissions s ORDER BY s.created_at DESC LIMIT 300").bind(now()-7*86400).all()).results});
     if(d.action==='publish_creator_submission'){
       const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
