@@ -930,122 +930,109 @@ test('membership entitlements migration is additive, repeatable and present in t
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
-test('debates are pending until moderation, allow one vote per reader, support replies and report queues',async()=>{
-  const x=make();let status,data;
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/debates',{topic:'Was the final arc narratively earned?',series:'Example series',context:'Discuss the writing choices.',spoiler_scope:'SEASON'},quizAuth);
-    assert.equal(status,201);assert.equal(data.status,'PENDING');
-    [status,data]=await x.call('GET','/api/debates');assert.equal(status,200);assert.equal(data.debates.length,0);
-  });
-  await bridge(x,{action:'moderate_ugc',content_type:'DEBATE',content_id:1,status:'PUBLISHED'});
-  [status,data]=await x.call('GET','/api/debates');assert.equal(status,200);assert.equal(data.debates.length,1);
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/debates/1/vote',{side:'FOR'},quizAuth);assert.equal(status,403);
-    [status,data]=await x.call('POST','/api/debates/1/replies',{body:'I disagree because the setup was insufficient.',spoiler:true},quizAuth);assert.equal(status,201);
-    [status,data]=await x.call('POST','/api/debates/1/report',{reason:'SPOILERS',details:'Spoiler warning is unclear.'},quizAuth);assert.equal(status,200);
-  });
-  const other={id:'reader-debate-voter'};
-  await withQuizAuth(other,async()=>{
-    [status,data]=await x.call('POST','/api/debates/1/vote',{side:'AGAINST'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('POST','/api/debates/1/vote',{side:'FOR'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);\n    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
-  });
-  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports').get().n,2);
-  await bridge(x,{action:'moderate_ugc',content_type:'DEBATE_REPLY',content_id:1,status:'HIDDEN'});
-  [status,data]=await x.call('GET','/api/debates/1');assert.equal(data.replies.length,0);
+test('community debates support arguments, replies, voting and moderation',async()=>{
+ const x=make();let s,d;
+ await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/community/debates',{title:'Is the original ending better?',anime_title:'Anime X'},quizAuth);assert.equal(s,201);const id=d.id;
+  [s,d]=await x.call('POST','/api/community/debates/'+id+'/posts',{side:'PRO',body:'The original ending has stronger character development and thematic closure.'},quizAuth);assert.equal(s,200);const post=d.id;
+  [s,d]=await x.call('POST','/api/community/debates/'+id+'/vote',{side:'PRO'},quizAuth);assert.equal(s,200);
+  [s,d]=await x.call('POST','/api/community/debate-posts/'+post+'/replies',{body:'I agree with the character arc argument and its final decision.'},quizAuth);assert.equal(s,201);const reply=d.id;
+  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'user_id'),false);
+  [s,d]=await x.call('POST','/api/community/reports',{target_type:'DEBATE_REPLY',target_id:reply,reason:'SPOILERS'},quizAuth);assert.equal(s,201);
+  [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
+ });
+ [s,d]=await bridge(x,{action:'list_community_reports'});assert.equal(s,200);assert.equal(d.reports.length,1);
+ [s]=await bridge(x,{action:'moderate_debate',id:1,status:'locked'});assert.equal(s,200);
+ await withQuizAuth(quizUser,async()=>{[s]=await x.call('POST','/api/community/debates/1/posts',{side:'CON',body:'A valid counterargument with enough text to pass validation.'},quizAuth);assert.equal(s,404)});
 });
 
-test('tier lists stay private until approved and community voting is unique and owner-safe',async()=>{
-  const x=make();let status,data;
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/tier-lists',{title:'Best opening arcs',description:'My ranking',items:[{media_id:10,media_title:'Series A',tier:'S'},{media_id:11,media_title:'Series B',tier:'A'}]},quizAuth);
-    assert.equal(status,201);assert.equal(data.status,'PENDING');
-    [status,data]=await x.call('GET','/api/tier-lists');assert.equal(data.tier_lists.length,0);
-  });
-  await bridge(x,{action:'moderate_ugc',content_type:'TIER_LIST',content_id:1,status:'PUBLISHED'});
-  const other={id:'reader-tier-voter'};
-  await withQuizAuth(other,async()=>{
-    [status,data]=await x.call('POST','/api/tier-lists/1/vote',{},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('POST','/api/tier-lists/1/vote',{},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/tier-lists/1');assert.equal(status,200);assert.equal(data.votes,1);assert.equal(data.items.length,2);
-    [status,data]=await x.call('POST','/api/tier-lists/1/report',{reason:'OTHER',details:'Needs review'},quizAuth);assert.equal(status,200);
-  });
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/tier-lists/1/vote',{},quizAuth);assert.equal(status,403);
-  });
-  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports WHERE content_type=\'TIER_LIST\'').get().n,1);
+test('public tier lists support ranked items, one vote per reader and moderation',async()=>{
+ const x=make();let s,d,id;
+ await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/community/tier-lists',{title:'My starter anime tiers',description:'Personal picks',items:[{media_id:101,title:'Anime A',tier:'S'},{media_id:102,title:'Anime B',tier:'A'}]},quizAuth);assert.equal(s,201);id=d.id;
+  [s,d]=await x.call('GET','/api/community/tier-lists');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
+  [s,d]=await x.call('GET','/api/community/tier-lists/'+id+'/items');assert.equal(d.length,2);assert.equal(d[0].tier,'S');
+  [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(s,200);assert.equal(d.votes,1);
+  [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(d.votes,1);
+  [s]=await x.call('POST','/api/community/reports',{target_type:'TIER_LIST',target_id:id,reason:'OTHER'},quizAuth);assert.equal(s,201);
+ });
+ [s]=await bridge(x,{action:'moderate_tier_list',id,status:'hidden'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/community/tier-lists');assert.equal(d.length,0);
 });
 
-test('daily Detective serves spoiler-safe clues, limits hints and attempts, and never returns answer hashes',async()=>{
-  const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const seeded=await bridge(x,{action:'upsert_detective_case',day_key:day,title:'The masked clue',prompt:'Identify the anime from the following clues.',clues:['The protagonist has a distinctive dream.','A mentor gives them a difficult test.'],hints:['Think about the main character’s hometown.','The series began as a manga.'],answer:'example anime',explanation:'The answer is Example Anime.',source_url:'https://example.com/official-guide'});
-  assert.equal(seeded[0],200);
-  await withQuizAuth(quizUser,async()=>{
-    let [status,data]=await x.call('GET','/api/detective/daily',undefined,quizAuth);assert.equal(status,200);assert.equal(data.hints_available,2);assert.equal(data.answer_hash,undefined);
-    [status,data]=await x.call('POST','/api/detective/daily/hint',{},quizAuth);assert.equal(status,200);assert.match(data.hint,/hometown/);
-    [status,data]=await x.call('POST','/api/detective/daily/answer',{answer:'not it'},quizAuth);assert.equal(status,200);assert.equal(data.correct,false);assert.equal(data.attempts_remaining,9);
-    [status,data]=await x.call('POST','/api/detective/daily/answer',{answer:'Example Anime'},quizAuth);assert.equal(status,200);assert.equal(data.correct,true);assert.match(data.explanation,/Example Anime/);
-    [status,data]=await x.call('POST','/api/detective/daily/hint',{},quizAuth);assert.equal(status,409);
-  });
+test('daily Detective cases keep answers private, reveal progressive hints and rank solved readers',async()=>{
+ const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());let s,d;
+ [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,false);
+ [s]=await bridge(x,{action:'publish_detective_case',day_key:day,title:'The Missing Symbol',clues:['The protagonist carries a straw hat.','The crew searches for a legendary treasure.'],hints:['Think of a pirate crew.','The answer is a long-running shonen series.'],answer_media_id:21,answer_title:'One Piece',explanation:'The clues point to the Straw Hat crew and their search for the One Piece.'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,true);assert.equal(Object.hasOwn(d,'answer_title'),false);
+ await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(s,200);assert.equal(d.hints_used,1);
+  [s,d]=await x.call('POST','/api/detective/answer',{media_id:22},quizAuth);assert.equal(d.correct,false);
+  [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(d.hints_used,2);
+  [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);
+  [s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,0);x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
+ });
 });
 
-test('story edges, manga mappings and timelines require evidence and explicit publication before public display',async()=>{
-  const x=make();let status,data;
-  let [bridgeStatus,bridgeData]=await bridge(x,{action:'create_story_edge',source_media_id:21,from_character_id:101,to_character_id:102,relation:'RIVAL',evidence:'The official character guide describes their repeated rivalry across the tournament arc.',source_title:'Official character guide',source_url:'https://example.com/characters',confidence:0.92,spoiler_level:'SEASON',spoiler_scope:'Season 2'});
-  assert.equal(bridgeStatus,200);const edgeId=bridgeData.id;
-  [status,data]=await x.call('GET','/api/discovery/relationships?media_id=21');assert.equal(status,200);assert.equal(data.relationships.length,0);
-  await bridge(x,{action:'publish_discovery_record',record_type:'STORY_EDGE',id:edgeId,status:'PUBLISHED'});
-  [status,data]=await x.call('GET','/api/discovery/relationships?media_id=21');assert.equal(data.relationships.length,0);
-  [status,data]=await x.call('GET','/api/discovery/relationships?media_id=21&spoiler=SEASON');assert.equal(data.relationships.length,1);assert.equal(data.relationships[0].source_url,'https://example.com/characters');
-  const [,mapping]=await bridge(x,{action:'create_manga_mapping',manga_id:31,anime_id:32,chapter_start:10,chapter_end:12,episode_start:4,episode_end:5,mapping_type:'PARTIAL',evidence:'A published episode guide explicitly links these chapters to the scenes adapted in the episode.',source_title:'Episode guide',source_url:'https://example.com/episode-guide',confidence:0.8,spoiler_level:'NONE'});
-  await bridge(x,{action:'publish_discovery_record',record_type:'MANGA_MAPPING',id:mapping.id,status:'PUBLISHED'});
-  [status,data]=await x.call('GET','/api/discovery/manga-mappings?manga_id=31&anime_id=32');assert.equal(status,200);assert.equal(data.mappings.length,1);
-  const [,timeline]=await bridge(x,{action:'create_timeline_entry',franchise_key:'sample-franchise',media_id:41,media_title:'Prequel',order_type:'WATCH_ORDER',position:1,notes:'Start here for the curated watch order.',source_title:'Official franchise site',source_url:'https://example.com/franchise',spoiler_level:'NONE'});
-  await bridge(x,{action:'publish_discovery_record',record_type:'TIMELINE',id:timeline.id,status:'PUBLISHED'});
-  [status,data]=await x.call('GET','/api/discovery/timeline?franchise_key=sample-franchise&order_type=WATCH_ORDER');assert.equal(status,200);assert.equal(data.entries.length,1);
+test('curated character relationships enforce provenance and spoiler filters',async()=>{
+ const x=make();let s,d;
+ [s]=await bridge(x,{action:'upsert_character_relationships',items:[{anime_id:200,character_a_id:1,character_a_name:'A',character_b_id:2,character_b_name:'B',relation_type:'rivalry',notes:'A documented rivalry.',source_title:'Official episode guide',source_url:'https://example.com/episode-guide',spoiler_level:'major',season_number:2,episode_number:4,confidence:0.95,status:'published'}]});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/anime/relationships?anime_id=200&spoiler=none');assert.equal(d.length,0);
+ [s,d]=await x.call('GET','/api/anime/relationships?anime_id=200&spoiler=major');assert.equal(d.length,1);assert.equal(d[0].relation_type,'rivalry');
+ [s]=await bridge(x,{action:'upsert_character_relationships',items:[{anime_id:200,character_a_id:1,character_a_name:'A',character_b_id:1,character_b_name:'A',relation_type:'friendship',source_title:'Guide',source_url:'https://example.com',spoiler_level:'none',confidence:1,status:'published'}]});assert.equal(s,400);
 });
 
-test('Premium graph workspaces are private, server-entitled, bounded and owner-scoped',async()=>{
-  const x=make();let status,data;
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/graph/workspaces',{title:'My character path',filters:{relation:'RIVAL'},path:[1,2,3]},quizAuth);assert.equal(status,403);
-  });
-  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',source:'manual'});
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/graph/workspaces',{title:'My character path',filters:{relation:'RIVAL'},path:[1,2,3]},quizAuth);assert.equal(status,201);
-    [status,data]=await x.call('GET','/api/graph/workspaces',undefined,quizAuth);assert.equal(status,200);assert.equal(data.workspaces.length,1);assert.deepEqual(data.workspaces[0].path,[1,2,3]);
-    [status,data]=await x.call('DELETE','/api/graph/workspaces?id=1',undefined,quizAuth);assert.equal(status,200);assert.equal(data.deleted,1);
-  });
+test('manga chapter/episode mappings and scene differences are sourced and spoiler-filtered',async()=>{
+ const x=make();let s,d;
+ [s]=await bridge(x,{action:'upsert_manga_mapping',manga_id:300,anime_id:301,chapter_start:1,chapter_end:3,episode_start:1,episode_end:2,mapping_type:'approximate',source_title:'Publisher guide',source_url:'https://example.com/mapping',spoiler_level:'mild',confidence:0.7,status:'published'});assert.equal(s,200);
+ [s]=await bridge(x,{action:'upsert_manga_difference',manga_id:300,anime_id:301,chapter_number:2,episode_number:2,difference_type:'omitted',summary:'A short scene from the chapter is omitted from the adaptation.',source_title:'Episode comparison',source_url:'https://example.com/difference',spoiler_level:'major',status:'published'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/manga/adaptations?manga_id=300&spoiler=none');assert.equal(d.mappings.length,0);assert.equal(d.differences.length,0);
+ [s,d]=await x.call('GET','/api/manga/adaptations?manga_id=300&spoiler=major');assert.equal(d.mappings.length,1);assert.equal(d.mappings[0].mapping_type,'approximate');assert.equal(d.differences.length,1);
 });
 
-test('discovery migration is additive and repeatable against the legacy schema',()=>{
-  const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
-  const migration=fs.readFileSync(root+'worker/discovery-community-migration.sql','utf8');db.exec(migration);db.exec(migration);
-  for(const table of ['reader_debates','reader_debate_votes','reader_debate_replies','reader_tier_lists','reader_tier_list_items','reader_tier_list_votes','reader_ugc_reports','detective_daily_cases','detective_daily_attempts','anime_story_edges','manga_episode_mappings','anime_timeline_entries','reader_graph_workspaces'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
-  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+test('curated franchise timelines distinguish watch order from release dates',async()=>{
+ const x=make();let s,d;
+ [s]=await bridge(x,{action:'upsert_anime_timeline',franchise_id:400,franchise_title:'Example Saga',items:[{media_id:401,media_title:'Prequel',media_type:'MOVIE',release_date:'2020',watch_order:1,chronology_note:'Chronologically first; release order differs.',source_title:'Official watch guide',source_url:'https://example.com/watch-order',spoiler_level:'none',status:'published'},{media_id:402,media_title:'Main Series',media_type:'ANIME',release_date:'2018',watch_order:2,chronology_note:'Main story.',source_title:'Official watch guide',source_url:'https://example.com/watch-order',spoiler_level:'mild',status:'published'}]});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/anime/timeline?franchise_id=400&spoiler=none');assert.equal(d.items.length,1);assert.equal(d.items[0].watch_order,1);
+ [s,d]=await x.call('GET','/api/anime/timeline?franchise_id=400&spoiler=mild');assert.equal(d.items.length,2);assert.equal(d.items[0].release_date,'2020');
 });
 
-test('Creator submissions require Creator entitlement and audience analytics are private and publication-scoped',async()=>{
-  const x=make();let status,data;
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/creator/submissions',{title:'Creator draft',body:'A complete draft body with original reporting.'},quizAuth);assert.equal(status,403);
-  });
-  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'creator_tools',status:'active',source:'creator_approval'});
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('POST','/api/creator/submissions',{title:'Creator draft',body:'A complete draft body with original reporting.',kind:'Feature',anime_id:77},quizAuth);assert.equal(status,201);assert.equal(data.status,'SUBMITTED');
-    [status,data]=await x.call('GET','/api/creator/submissions',undefined,quizAuth);assert.equal(status,200);assert.equal(data.submissions.length,1);assert.equal(data.submissions[0].title,'Creator draft');
-    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,200);assert.equal(data.articles_published,0);assert.equal(data.views_30d,0);
-  });
-  const listed=await bridge(x,{action:'list_creator_submissions'});assert.equal(listed[0],200);assert.equal(listed[1].submissions.length,1);
-  const article=x.db.prepare("INSERT INTO articles(kind,title,body) VALUES('Feature','Creator draft','Published body')").run();
-  const articleId=Number(article.lastInsertRowid),stamp=nowS();
-  x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',?,'example.com','visitor-a',?),('article',?,'example.com','visitor-b',?)").run(articleId,stamp,articleId,stamp);
-  x.db.prepare('INSERT INTO comments(article_id,name,text) VALUES(?,?,?)').run(articleId,'Reader','Good article');
-  await bridge(x,{action:'update_creator_submission',id:1,status:'PUBLISHED',studio_draft_id:'draft-123',public_article_id:articleId});
-  await withQuizAuth(quizUser,async()=>{
-    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,200);assert.equal(data.articles_published,1);assert.equal(data.views_7d,2);assert.equal(data.views_30d,2);assert.equal(data.unique_readers_30d,2);assert.equal(data.comments_30d,1);
-  });
-  await withQuizAuth({id:'another-creator'},async()=>{
-    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,403);
-  });
+test('Premium graph paths and comparisons are denied to Free users and scoped to their owner',async()=>{
+ const x=make();let s,d;
+ await withQuizAuth(quizUser,async()=>{[s]=await x.call('GET','/api/anime/graph/paths?anime_id=200',undefined,quizAuth);assert.equal(s,403)});
+ [s]=await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',source:'manual'});assert.equal(s,200);
+ [s]=await bridge(x,{action:'upsert_character_relationships',items:[{anime_id:200,character_a_id:1,character_a_name:'A',character_b_id:2,character_b_name:'B',relation_type:'friendship',source_title:'Guide',source_url:'https://example.com/ab',spoiler_level:'none',confidence:0.8,status:'published'},{anime_id:200,character_a_id:2,character_a_name:'B',character_b_id:3,character_b_name:'C',relation_type:'rivalry',source_title:'Guide',source_url:'https://example.com/bc',spoiler_level:'none',confidence:0.9,status:'published'}]});assert.equal(s,200);
+ await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'Broken path',nodes:[1,99]},quizAuth);assert.equal(s,400);
+  [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'A to C',nodes:[1,2,3]},quizAuth);assert.equal(s,200);
+  [s,d]=await x.call('GET','/api/anime/graph/paths?anime_id=200',undefined,quizAuth);assert.equal(d.length,1);assert.deepEqual(JSON.parse(d[0].path_json),[1,2,3]);const pathId=d[0].id;
+  [s,d]=await x.call('GET','/api/anime/graph/compare?anime_ids=200,201',undefined,quizAuth);assert.equal(d.length,2);assert.equal(d[0].relationships,2);
+  [s,d]=await x.call('DELETE','/api/anime/graph/paths/'+pathId,undefined,quizAuth);assert.equal(s,200);
+ });
+});
+
+test('Creator submissions require Creator access and publish only through Studio with analytics ownership',async()=>{
+ const x=make();let s,d,id;
+ await withQuizAuth(quizUser,async()=>{[s]=await x.call('POST','/api/creator/submissions',{title:'A careful anime analysis',kind:'Analysis',body:'This is a source-backed draft for editorial review. '.repeat(4)},quizAuth);assert.equal(s,403)});
+ [s]=await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'creator_tools',status:'active',source:'creator_approval'});assert.equal(s,200);
+ await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/creator/submissions',{title:'A careful anime analysis',kind:'Analysis',body:'This is a source-backed draft for editorial review. '.repeat(4)},quizAuth);assert.equal(s,201);id=d.id;
+  [s,d]=await x.call('GET','/api/creator/submissions',undefined,quizAuth);assert.equal(d.length,1);assert.equal(d[0].status,'submitted');
+  [s]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(s,200);
+ });
+ [s,d]=await bridge(x,{action:'list_creator_submissions'});assert.equal(s,200);assert.equal(d.submissions.length,1);
+ [s,d]=await bridge(x,{action:'publish_creator_submission',id});assert.equal(s,400);
+ const review_checks={factuality:true,sources:true,originality:true,rights:true,safety:true};
+ [s,d]=await bridge(x,{action:'publish_creator_submission',id,review_checks});assert.equal(s,201);const articleId=d.article_id;
+ [s,d]=await bridge(x,{action:'publish_creator_submission',id,review_checks});assert.equal(s,200);assert.equal(d.article_id,articleId);assert.equal(d.already_published,true);
+ x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',?,'example.com','visitor-hash',?)").run(articleId,nowS());
+ await withQuizAuth(quizUser,async()=>{[s,d]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(s,200);assert.equal(d.articles,1);assert.equal(d.views_total,1);assert.equal(d.views_7d,1)});
+});
+
+test('community editorial migration is additive and repeatable',()=>{
+ const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+ const migration=fs.readFileSync(root+'worker/community-editorial-migration.sql','utf8');db.exec(migration);db.exec(migration);
+ const names=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
+ for(const name of ['community_debates','community_debate_posts','community_debate_replies','community_debate_votes','community_reports','community_tier_lists','community_tier_list_items','community_tier_list_votes','detective_daily_cases','detective_daily_scores','anime_character_relationships','manga_episode_mappings','manga_scene_differences','anime_franchise_timelines','anime_timeline_entries','reader_graph_paths','creator_submissions','creator_article_owners'])assert.ok(names.includes(name),name);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
