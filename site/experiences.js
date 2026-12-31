@@ -26,9 +26,12 @@ async function premium(){view.innerHTML=frame('Membership','Free access stays us
 async function creator(){let e;try{e=await api('/entitlements')}catch{}if(!e?.creator){view.innerHTML=frame('Creator workspace','Creator access is separately approved',status('Creator tools are not enabled for this account. A Premium membership alone does not grant Creator privileges.'));return}view.innerHTML=frame('Creator workspace','Creator entitlement verified', '<div class="mbx-card"><h3>Creator access active</h3><p>Publishing and audience analytics remain in the private Studio workflow. This page does not expose publishing credentials or publish content.</p><p><a href="https://github.com/MukeshFiroda01/marimoblog-studio">Open the private Studio repository ↗</a></p></div>')}
 
 async function liveApi(path,method='GET',payload){
-  if(!window.NX_API||typeof window.watchSession!=='function')throw Error('Sign in to MarimoBlog to use this community feature.');
-  const session=await window.watchSession(),headers={Authorization:'Bearer '+session.accessToken};
-  const options={method,headers,cache:'no-store'};
+  if(!window.NX_API)throw Error('MarimoBlog API is not configured.');
+  const headers={},options={method,headers,cache:'no-store'};
+  if(typeof window.watchSession==='function'){
+    try{const session=await window.watchSession();headers.Authorization='Bearer '+session.accessToken}
+    catch(error){if(method!=='GET')throw error}
+  }else if(method!=='GET')throw Error('Sign in to MarimoBlog to use this feature.');
   if(payload!==undefined){headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}
   const response=await fetch(window.NX_API.replace(/\/$/,'')+'/api'+path,options);
   let data={};try{data=await response.json()}catch{}
