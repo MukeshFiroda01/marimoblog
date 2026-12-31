@@ -612,7 +612,8 @@ export default{async fetch(req,env,ctx){
         const side=String(d.side||''),text=String(d.body||'').trim(),spoiler=d.spoiler?1:0;
         if(!['PRO','CON'].includes(side)||text.length<20||text.length>3000)return R({detail:'choose PRO or CON and write 20–3,000 characters'},400);
         const debate=await env.DB.prepare("SELECT id FROM community_debates WHERE id=? AND status='open'").bind(id).first();if(!debate)return R({detail:'debate is closed or unavailable'},404);
-        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,spoiler,status,created_at,updated_at) VALUES(?,?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,spoiler=excluded.spoiler,status='visible',updated_at=excluded.updated_at RETURNING id").bind(id,user.id,side,text,spoiler,now(),now()).first();
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,spoiler,status,created_at,updated_at) VALUES(?,?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,spoiler=excluded.spoiler,updated_at=excluded.updated_at WHERE community_debate_posts.status='visible' RETURNING id").bind(id,user.id,side,text,spoiler,now(),now()).first();
+        if(!r)return R({detail:'this argument was hidden by moderation and cannot be restored by editing'},409);
         await env.DB.prepare('UPDATE community_debates SET updated_at=? WHERE id=?').bind(now(),id).run();
         return R({ok:true,id:Number(r.id)});
       }
