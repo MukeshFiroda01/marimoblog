@@ -10,13 +10,13 @@ This status distinguishes code paths that are implemented from datasets and depl
 - Server-verified Free/Premium/Creator/Verified membership view.
 
 ### Community and knowledge APIs (consolidated PR #95)
-- Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions.
+- Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions. Spoiler-marked bodies are withheld server-side until each item is explicitly revealed.
 - Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation.
-- Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard.
+- Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard. Editorial source links are withheld until a correct solve.
 - Character relationships: source URL/title, confidence, relation type, episode scope and spoiler severity; only reviewed published records are public.
 - Manga adaptation ranges and scene differences: source metadata, confidence, mapping type and spoiler filtering.
 - Franchise timelines: curated in-universe order stored separately from release dates.
-- Premium graph tools: saved paths must follow actual published relationship edges; comparisons and saved paths require server-verified Premium or Creator entitlement.
+- Premium graph tools: filtered relationship exploration, saved-path listing/creation/deletion and 2–5-franchise comparisons; saved paths must follow actual published relationship edges and all private workspace operations require server-verified Premium or Creator entitlement.
 - Creator: Creator-only draft submission, private draft retrieval, total/7-day article views and top-article analytics. Publication requires all five editorial attestations and an explicit signed Studio action; retries are idempotent.
 - Public responses use reader display names rather than exposing raw account IDs. Detective leaderboard visibility requires opt-in.
 
