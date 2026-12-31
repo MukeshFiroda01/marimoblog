@@ -278,6 +278,10 @@ async function studioBridge(req,env){
       const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['visible','hidden'].includes(status))return out({error:'invalid post status'},400);
       await env.DB.prepare('UPDATE community_debate_posts SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
     }
+    if(d.action==='moderate_debate_reply'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['visible','hidden'].includes(status))return out({error:'invalid reply status'},400);
+      await env.DB.prepare('UPDATE community_debate_replies SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
     if(d.action==='moderate_tier_list'){
       const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['draft','published','hidden'].includes(status))return out({error:'invalid tier-list status'},400);
       await env.DB.prepare('UPDATE community_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
@@ -285,7 +289,7 @@ async function studioBridge(req,env){
     if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT id,user_id,title,kind,status,created_at,updated_at FROM creator_submissions ORDER BY created_at DESC LIMIT 300").all()).results});
     if(d.action==='publish_creator_submission'){
       const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
-      const sub=await env.DB.prepare("SELECT * FROM creator_submissions WHERE id=? AND status IN ('submitted','in_review')").bind(id).first();if(!sub)return out({error:'submission not found or already processed'},404);
+      const sub=await env.DB.prepare('SELECT * FROM creator_submissions WHERE id=?').bind(id).first();if(!sub)return out({error:'submission not found'},404);if(sub.status==='published'&&sub.article_id)return out({ok:true,article_id:Number(sub.article_id),already_published:true});if(!['submitted','in_review'].includes(sub.status))return out({error:'submission is not publishable'},409);
       const draftId='creator-submission:'+id;
       const existing=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
       let articleId;
@@ -590,13 +594,25 @@ export default{async fetch(req,env,ctx){
       const counts=await env.DB.prepare("SELECT side,count(*) votes FROM community_debate_votes WHERE debate_id=? GROUP BY side").bind(id).all();
       return R({ok:true,votes:counts.results});
     }
+    if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
+      const postId=Number(m[1]);
+      if(M==='GET')return R((await env.DB.prepare("SELECT id,user_id,body,created_at,updated_at FROM community_debate_replies WHERE post_id=? AND status='visible' ORDER BY created_at ASC LIMIT 100").bind(postId).all()).results);
+      if(M==='POST'){
+        const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
+        if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
+        const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);const text=String(d.body||'').trim();
+        if(text.length<10||text.length>1500)return R({detail:'reply must be 10–1,500 characters'},400);
+        const post=await env.DB.prepare("SELECT p.id FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id WHERE p.id=? AND p.status='visible' AND d.status='open'").bind(postId).first();if(!post)return R({detail:'debate post unavailable'},404);
+        const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,status,created_at,updated_at) VALUES(?,?,?,'visible',?,?)").bind(postId,user.id,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
+      }
+    }
     if(p==='/api/community/reports'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report content'},401);
       if(await hit(env,req,'community_report',8,3600))return R({detail:'report limit reached'},429);
       const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
       const type=String(d.target_type||''),id=Number(d.target_id),reason=String(d.reason||''),details=String(d.details||'').trim();
       if(!['DEBATE','DEBATE_POST','TIER_LIST'].includes(type)||!Number.isSafeInteger(id)||id<1||!['SPAM','HARASSMENT','HATE','MISINFORMATION','SPOILERS','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
-      const table=type==='DEBATE'?'community_debates':type==='DEBATE_POST'?'community_debate_posts':'community_tier_lists';
+      const table=type==='DEBATE'?'community_debates':type==='DEBATE_POST'?'community_debate_posts':type==='DEBATE_REPLY'?'community_debate_replies':'community_tier_lists';
       const target=await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(id).first();if(!target)return R({detail:'content not found'},404);
       try{const r=await env.DB.prepare("INSERT INTO community_reports(reporter_id,target_type,target_id,reason,details,status,created_at) VALUES(?,?,?,?,?,'OPEN',?)").bind(user.id,type,id,reason,details,now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201)}catch(e){if(/UNIQUE constraint/.test(String(e.message)))return R({detail:'you have already reported this content'},409);throw e}
     }
@@ -634,7 +650,7 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/detective/hint'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to request hints'},401);
       const day=istDayKey(),c=await env.DB.prepare("SELECT hints_json FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
-      const hints=JSON.parse(c.hints_json);await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
+      const hints=JSON.parse(c.hints_json);await ensureQuizProfile(env,user);await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
       const row=await env.DB.prepare('SELECT hints_used,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({detail:'case already solved'},409);if(row.hints_used>=hints.length)return R({detail:'no more hints available'},409);
       const index=Number(row.hints_used);await env.DB.prepare('UPDATE detective_daily_scores SET hints_used=hints_used+1,updated_at=? WHERE day_key=? AND user_id=?').bind(now(),day,user.id).run();return R({hint:hints[index],hints_used:index+1,total_hints:hints.length});
     }
@@ -642,7 +658,7 @@ export default{async fetch(req,env,ctx){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to submit an answer'},401);
       if(await hit(env,req,'detective_answer',20,3600))return R({detail:'too many attempts; try again later'},429);
       const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);const id=Number(d.media_id),day=istDayKey();if(!Number.isSafeInteger(id)||id<1)return R({detail:'submit a valid anime catalogue ID'},400);
-      const c=await env.DB.prepare("SELECT answer_media_id,answer_title,explanation FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
+      await ensureQuizProfile(env,user);const c=await env.DB.prepare("SELECT answer_media_id,answer_title,explanation FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
       await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
       const row=await env.DB.prepare('SELECT attempts,hints_used,points,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({solved:true,points:Number(row.points),answer:c.answer_title,explanation:c.explanation});
       if(row.attempts>=20)return R({detail:'daily attempt limit reached'},429);
