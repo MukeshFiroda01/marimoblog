@@ -552,9 +552,9 @@ export default{async fetch(req,env,ctx){
       return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
     if(p==='/api/debates'&&M==='GET'){
-      const limit=Math.min(30,Math.max(1,Number(u.searchParams.get('limit'))||20)),before=Number(u.searchParams.get('before')||0);
-      if(!Number.isSafeInteger(before)||before<0)return R({detail:'invalid cursor'},400);
-      const rows=(await env.DB.prepare("SELECT d.id,d.user_id,d.topic,d.series,d.context,d.for_label,d.against_label,d.spoiler_scope,d.created_at,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='FOR') votes_for,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='AGAINST') votes_against,(SELECT count(*) FROM reader_debate_replies r WHERE r.debate_id=d.id AND r.status='PUBLISHED') replies FROM reader_debates d WHERE d.status='PUBLISHED' AND (?=0 OR d.id<?) ORDER BY d.id DESC LIMIT ?").bind(before,before,limit).all()).results;
+      const limit=Math.min(30,Math.max(1,Number(u.searchParams.get('limit'))||20)),before=Number(u.searchParams.get('before')||0),spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),rank={NONE:0,SEASON:1,SERIES:2}[spoiler];
+      if(!Number.isSafeInteger(before)||before<0||rank===undefined)return R({detail:'invalid cursor or spoiler scope'},400);
+      const rows=(await env.DB.prepare("SELECT d.id,d.user_id,d.topic,d.series,CASE WHEN CASE d.spoiler_scope WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? THEN d.context ELSE '' END context,d.for_label,d.against_label,d.spoiler_scope,d.created_at,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='FOR') votes_for,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='AGAINST') votes_against,(SELECT count(*) FROM reader_debate_replies r WHERE r.debate_id=d.id AND r.status='PUBLISHED') replies FROM reader_debates d WHERE d.status='PUBLISHED' AND (?=0 OR d.id<?) ORDER BY d.id DESC LIMIT ?").bind(rank,before,before,limit).all()).results;
       return R({debates:rows},200,'public, max-age=15, s-maxage=30');
     }
     if(p==='/api/debates'&&M==='POST'){
@@ -568,14 +568,15 @@ export default{async fetch(req,env,ctx){
     }
     const debateMatch=p.match(/^\/api\/debates\/(\d+)(?:\/(vote|replies|report))?$/);
     if(debateMatch){
-      const id=Number(debateMatch[1]),action=debateMatch[2]||'detail';
-      if(!Number.isSafeInteger(id)||id<1)return R({detail:'invalid debate id'},400);
+      const id=Number(debateMatch[1]),action=debateMatch[2]||'detail',spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),rank={NONE:0,SEASON:1,SERIES:2}[spoiler];
+      if(!Number.isSafeInteger(id)||id<1||rank===undefined)return R({detail:'invalid debate id or spoiler scope'},400);
       const debate=await env.DB.prepare("SELECT id,user_id,topic,series,context,for_label,against_label,spoiler_scope,created_at FROM reader_debates WHERE id=? AND status='PUBLISHED'").bind(id).first();
       if(!debate)return R({detail:'debate not found'},404);
       if(M==='GET'&&action==='detail'){
         const replies=(await env.DB.prepare("SELECT id,user_id,body,spoiler,created_at FROM reader_debate_replies WHERE debate_id=? AND status='PUBLISHED' ORDER BY id DESC LIMIT 50").bind(id).all()).results;
         const counts=await env.DB.prepare("SELECT sum(side='FOR') votes_for,sum(side='AGAINST') votes_against FROM reader_debate_votes WHERE debate_id=?").bind(id).first();
-        return R({...debate,votes_for:Number(counts.votes_for||0),votes_against:Number(counts.votes_against||0),replies:replies.map(x=>({...x,spoiler:!!x.spoiler}))},200,'public, max-age=10');
+        const reveal=({NONE:0,SEASON:1,SERIES:2}[debate.spoiler_scope]||0)<=rank;
+        return R({...debate,context:reveal?debate.context:'',spoiler_hidden:!reveal,votes_for:Number(counts.votes_for||0),votes_against:Number(counts.votes_against||0),replies:replies.map(x=>({...x,spoiler:!!x.spoiler}))},200,'public, max-age=10');
       }
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to participate'},401);
       if(M==='POST'&&action==='vote'){
@@ -600,6 +601,17 @@ export default{async fetch(req,env,ctx){
         await env.DB.prepare("INSERT OR IGNORE INTO reader_ugc_reports(reporter_id,content_type,content_id,reason,details,status,created_at) VALUES(?,'DEBATE',?,?,?,'OPEN',?)").bind(user.id,id,reason,details,now()).run();
         return R({ok:true,received:true});
       }
+    }
+    const replyReport=p.match(/^\/api\/debate-replies\/(\d+)\/report$/);
+    if(replyReport&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report a reply'},401);
+      const id=Number(replyReport[1]),reply=await env.DB.prepare("SELECT id FROM reader_debate_replies WHERE id=? AND status='PUBLISHED'").bind(id).first();
+      if(!reply)return R({detail:'reply not found'},404);
+      const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
+      const reason=String(d.reason||'OTHER'),details=String(d.details||'').trim();
+      if(!['SPAM','HARASSMENT','HATE','SPOILERS','MISINFORMATION','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
+      await env.DB.prepare("INSERT OR IGNORE INTO reader_ugc_reports(reporter_id,content_type,content_id,reason,details,status,created_at) VALUES(?,'DEBATE_REPLY',?,?,?,'OPEN',?)").bind(user.id,id,reason,details,now()).run();
+      return R({ok:true,received:true});
     }
     if(p==='/api/tier-lists'&&M==='GET'){
       const limit=Math.min(30,Math.max(1,Number(u.searchParams.get('limit'))||20)),before=Number(u.searchParams.get('before')||0);
