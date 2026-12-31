@@ -1023,11 +1023,12 @@ test('Creator submissions require Creator access and publish only through Studio
  });
  [s,d]=await bridge(x,{action:'list_creator_submissions'});assert.equal(s,200);assert.equal(d.submissions.length,1);
  [s,d]=await bridge(x,{action:'publish_creator_submission',id,review_checks:{factuality:true,sources:true,originality:true,rights:true,safety:true}});assert.equal(s,409);
- [s,d]=await bridge(x,{action:'mark_creator_submission_in_review',id});assert.equal(s,200);assert.equal(d.updated,1);
- const article=x.db.prepare("INSERT INTO articles(kind,title,body) VALUES('Analysis','A careful anime analysis','Reviewed and published by the private Studio editorial workflow.')").run();
+ [s,d]=await bridge(x,{action:'mark_creator_submission_in_review',id,studio_draft_id:'123e4567-e89b-12d3-a456-426614174000'});assert.equal(s,200);assert.equal(d.updated,1);
+ const article=x.db.prepare("INSERT INTO articles(kind,title,body,studio_draft_id) VALUES('Analysis','A careful anime analysis','Reviewed and published by the private Studio editorial workflow.','123e4567-e89b-12d3-a456-426614174000')").run();
  const articleId=Number(article.lastInsertRowid);
- [s,d]=await bridge(x,{action:'complete_creator_publication',submission_id:id,article_id:articleId});assert.equal(s,200);assert.equal(d.article_id,articleId);
- [s,d]=await bridge(x,{action:'complete_creator_publication',submission_id:id,article_id:articleId});assert.equal(s,200);assert.equal(d.already_published,true);
+ [s,d]=await bridge(x,{action:'complete_creator_publication',submission_id:id,article_id:articleId,studio_draft_id:'123e4567-e89b-12d3-a456-426614174000'});assert.equal(s,200);assert.equal(d.article_id,articleId);
+ [s,d]=await bridge(x,{action:'complete_creator_publication',submission_id:id,article_id:articleId,studio_draft_id:'123e4567-e89b-12d3-a456-426614174000'});assert.equal(s,200);assert.equal(d.already_published,true);
+ [s,d]=await bridge(x,{action:'complete_creator_publication',submission_id:id,article_id:articleId,studio_draft_id:'123e4567-e89b-12d3-a456-426614174999'});assert.equal(s,409);
  x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',?,'example.com','visitor-hash',?)").run(articleId,nowS());
  await withQuizAuth(quizUser,async()=>{[s,d]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(s,200);assert.equal(d.articles,1);assert.equal(d.views_total,1);assert.equal(d.views_7d,1)});
 });
