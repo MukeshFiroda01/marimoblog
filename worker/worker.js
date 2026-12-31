@@ -222,7 +222,7 @@ async function studioBridge(req,env){
     if(d.action==='publish_detective_case'){
       const day=String(d.day_key||''),title=String(d.title||'').trim(),clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
       const answerId=Number(d.answer_media_id),answerTitle=String(d.answer_title||'').trim(),explanation=String(d.explanation||'').trim();
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500)return out({error:'invalid Detective case'},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500)return out({error:'invalid Detective case'},400);
       await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,status,created_at) VALUES(?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,now()).run();
       return out({ok:true,day_key:day});
     }
@@ -258,7 +258,7 @@ async function studioBridge(req,env){
       await env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now()).run();
       const statements=[];
       for(const x of items){const mid=Number(x.media_id),mt=String(x.media_title||'').trim(),type=String(x.media_type||''),date=String(x.release_date||''),order=Number(x.watch_order),note=String(x.chronology_note||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');let parsed;try{parsed=new URL(url)}catch{return out({error:'timeline source URL must be HTTPS'},400)}
-        if(!Number.isSafeInteger(mid)||mid<1||!mt||mt.length>180||!['ANIME','MANGA','MOVIE','OVA','SPECIAL','OTHER'].includes(type)||date&&!/^\\d{4}(-\\d{2}(-\\d{2})?)?$/.test(date)||!Number.isInteger(order)||order<1||order>500||note.length>800||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid timeline entry'},400);
+        if(!Number.isSafeInteger(mid)||mid<1||!mt||mt.length>180||!['ANIME','MANGA','MOVIE','OVA','SPECIAL','OTHER'].includes(type)||date&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(date)||!Number.isInteger(order)||order<1||order>500||note.length>800||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid timeline entry'},400);
         statements.push(env.DB.prepare('INSERT INTO anime_timeline_entries(franchise_id,media_id,media_title,media_type,release_date,watch_order,chronology_note,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(franchise_id,media_id) DO UPDATE SET media_title=excluded.media_title,media_type=excluded.media_type,release_date=excluded.release_date,watch_order=excluded.watch_order,chronology_note=excluded.chronology_note,source_title=excluded.source_title,source_url=excluded.source_url,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at').bind(id,mid,mt,type,date,order,note,source,url,spoiler,status,now()));
       }
       await env.DB.batch(statements);return out({ok:true,received:items.length});
@@ -563,7 +563,7 @@ export default{async fetch(req,env,ctx){
       const r=await env.DB.prepare("INSERT INTO community_debates(creator_id,title,anime_title,status,created_at,updated_at) VALUES(?,?,?,'open',?,?)").bind(user.id,title,anime,now(),now()).run();
       return R({ok:true,id:Number(r.meta.last_row_id)},201);
     }
-    if(m=p.match(/^\\/api\\/community\\/debates\\/(\\d+)\\/posts$/)){
+    if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
         const rows=(await env.DB.prepare("SELECT id,user_id,side,body,created_at,updated_at FROM community_debate_posts WHERE debate_id=? AND status='visible' ORDER BY created_at ASC LIMIT 200").bind(id).all()).results;
@@ -581,7 +581,7 @@ export default{async fetch(req,env,ctx){
         return R({ok:true,id:Number(r.id)});
       }
     }
-    if(m=p.match(/^\\/api\\/community\\/debates\\/(\\d+)\\/vote$/)&&M==='POST'){
+    if(m=p.match(/^\/api\/community\/debates\/(\d+)\/vote$/)&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
       const id=Number(m[1]),d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
       const side=String(d.side||'');if(!['PRO','CON'].includes(side))return R({detail:'vote for PRO or CON'},400);
@@ -616,11 +616,11 @@ export default{async fetch(req,env,ctx){
       await env.DB.batch(clean.map(x=>env.DB.prepare('INSERT INTO community_tier_list_items(list_id,media_id,title,tier,position,note) VALUES(?,?,?,?,?,?)').bind(listId,x.id,x.name,x.tier,x.position,x.note)));
       return R({ok:true,id:listId},201);
     }
-    if(m=p.match(/^\\/api\\/community\\/tier-lists\\/(\\d+)\\/items$/)&&M==='GET'){
+    if(m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/items$/)&&M==='GET'){
       const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
       return R((await env.DB.prepare('SELECT media_id,title,tier,position,note FROM community_tier_list_items WHERE list_id=? ORDER BY position').bind(id).all()).results);
     }
-    if(m=p.match(/^\\/api\\/community\\/tier-lists\\/(\\d+)\\/vote$/)&&M==='POST'){
+    if(m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/vote$/)&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
       const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
       await env.DB.prepare('INSERT OR IGNORE INTO community_tier_list_votes(list_id,user_id,value,created_at) VALUES(?,?,1,?)').bind(id,user.id,now()).run();
@@ -682,7 +682,7 @@ export default{async fetch(req,env,ctx){
       if(!Number.isSafeInteger(anime)||anime<1||title.length<1||title.length>100||nodes.length<2||nodes.length>30||nodes.some(x=>!Number.isSafeInteger(Number(x))||Number(x)<1))return R({detail:'invalid graph path'},400);
       const r=await env.DB.prepare('INSERT INTO reader_graph_paths(user_id,anime_id,title,path_json,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,anime_id,title) DO UPDATE SET path_json=excluded.path_json,updated_at=excluded.updated_at RETURNING id').bind(user.id,anime,title,JSON.stringify(nodes.map(Number)),now(),now()).first();return R({ok:true,id:Number(r.id)});
     }
-    if(m=p.match(/^\\/api\\/anime\\/graph\\/paths\\/(\\d+)$/)&&M==='DELETE'){
+    if(m=p.match(/^\/api\/anime\/graph\/paths\/(\d+)$/)&&M==='DELETE'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
       const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
       const r=await env.DB.prepare('DELETE FROM reader_graph_paths WHERE id=? AND user_id=?').bind(Number(m[1]),user.id).run();return R({ok:true,removed:Number(r.meta.changes||0)});
