@@ -957,7 +957,14 @@ test('community debates support arguments, replies, voting and moderation',async
  });
  [s,d]=await bridge(x,{action:'list_community_reports'});assert.equal(s,200);assert.equal(d.reports.length,1);
  [s]=await bridge(x,{action:'moderate_debate',id:1,status:'locked'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/community/debates/1/posts');assert.equal(d.length,1,'locked debates remain readable');
  await withQuizAuth(quizUser,async()=>{[s]=await x.call('POST','/api/community/debates/1/posts',{side:'CON',body:'A valid counterargument with enough text to pass validation.'},quizAuth);assert.equal(s,404)});
+ [s]=await bridge(x,{action:'moderate_debate',id:1,status:'hidden'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/community/debates/1/posts');assert.equal(d.length,0,'hidden debate posts must not be retrievable by direct URL');
+ [s,d]=await x.call('GET','/api/community/debate-posts/1/replies');assert.equal(d.length,0,'replies under a hidden debate must not be retrievable');
+ [s]=await bridge(x,{action:'moderate_debate',id:1,status:'open'});assert.equal(s,200);
+ [s]=await bridge(x,{action:'moderate_debate_post',id:1,status:'hidden'});assert.equal(s,200);
+ [s,d]=await x.call('GET','/api/community/debate-posts/1/replies');assert.equal(d.length,0,'replies under a hidden post must not be retrievable');
 });
 
 test('public tier lists support ranked items, one vote per reader and moderation',async()=>{
