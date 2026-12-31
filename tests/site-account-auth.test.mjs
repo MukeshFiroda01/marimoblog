@@ -219,20 +219,20 @@ test('main site renders the requested horizontal primary row and vertical second
   }
 });
 
-test('daily anime quiz assigns disjoint five-question sets across the seven-day cycle', () => {
+test('daily anime quiz assigns disjoint five-question sets across the 13-day cycle', () => {
   const start = page.indexOf('const QUIZ_DAILY_SETS=');
   const end = page.indexOf('async function pgQuiz()', start);
   assert.ok(start >= 0 && end > start, 'daily quiz bank exists');
   const block = page.slice(start, end);
   assert.match(block, /timeZone:'Asia\\/Kolkata'/);
-  assert.match(block, /const QUIZ_DAY_IN_WEEK=/);
-  assert.match(block, /quizShuffled\\.slice\\(QUIZ_DAY_IN_WEEK\\*5,QUIZ_DAY_IN_WEEK\\*5\\+5\\)/);
+  assert.match(block, /const QUIZ_DAY_IN_CYCLE=/);
+  assert.match(block, /quizShuffled\\.slice\\(QUIZ_DAY_IN_CYCLE\\*5,QUIZ_DAY_IN_CYCLE\\*5\\+5\\)/);
   const match = /const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/.exec(block);
   assert.ok(match, 'daily question bank is parseable');
   const sets = JSON.parse(match[1]);
-  assert.equal(sets.length, 7);
+  assert.equal(sets.length, 13);
   const pool = sets.flat();
-  assert.equal(pool.length, 35);
+  assert.equal(pool.length, 65);
   assert.equal(new Set(pool.map(q => q.q)).size, 35, 'question wording is unique');
   for (const q of pool) {
     assert.equal(q.o.length, 4);
