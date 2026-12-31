@@ -589,7 +589,7 @@ export default{async fetch(req,env,ctx){
       return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
     if(p==='/api/community/debates'&&M==='GET'){
-      const rows=(await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.created_at,d.updated_at,(SELECT count(*) FROM community_debate_posts p WHERE p.debate_id=d.id AND p.status='visible') post_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id) vote_count FROM community_debates d WHERE d.status='open' ORDER BY d.updated_at DESC LIMIT 12").all()).results;
+      const rows=(await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.created_at,d.updated_at,(SELECT count(*) FROM community_debate_posts p WHERE p.debate_id=d.id AND p.status='visible') post_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id) vote_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id AND v.side='PRO') pro_votes,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id AND v.side='CON') con_votes FROM community_debates d WHERE d.status='open' ORDER BY d.updated_at DESC LIMIT 12").all()).results;
       return R(rows);
     }
     if(p==='/api/community/debates'&&M==='POST'){
