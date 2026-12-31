@@ -862,3 +862,70 @@ test('anime and manga reviews are public, account-owned, editable and independen
     [status]=await x.call('POST','/api/reviews',{type:'ANIME',media_id:43,title:'Bad cover',cover:'https://evil.example/a.jpg',rating:8},quizAuth);assert.equal(status,400);
   });
 });
+
+test('membership entitlements default to free, are server-owned, expire correctly and keep verification separate',async()=>{
+  const x=make();
+  let [status,data]=await x.call('GET','/api/entitlements');
+  assert.equal(status,401);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.equal(status,200);assert.deepEqual(data,{plan:'free',premium:false,creator:false,verified:false});
+  });
+  const grant=await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',source:'manual'});
+  assert.equal(grant[0],200);
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.deepEqual(data,{plan:'premium',premium:true,creator:false,verified:false});
+  });
+  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'creator_tools',status:'active',source:'creator_approval'});
+  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'verified_badge',status:'active',source:'identity_review'});
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.deepEqual(data,{plan:'creator',premium:true,creator:true,verified:true});
+  });
+  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'verified_badge',status:'revoked',source:'identity_review'});
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.deepEqual(data,{plan:'creator',premium:true,creator:true,verified:false});
+  });
+  const other={id:'another-entitlement-user'};
+  await withQuizAuth(other,async()=>{
+    [status,data]=await x.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.deepEqual(data,{plan:'free',premium:false,creator:false,verified:false});
+  });
+  const expired=make();
+  expired.db.prepare("INSERT INTO reader_entitlements(user_id,entitlement,status,source,starts_at,expires_at,updated_at) VALUES(?,?,?,?,?,?,?)").run(quizUser.id,'premium','active','manual',nowS()-7200,nowS()-3600,nowS());
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await expired.call('GET','/api/entitlements',undefined,quizAuth);
+    assert.deepEqual(data,{plan:'free',premium:false,creator:false,verified:false});
+  });
+});
+
+test('membership entitlement grants require the signed private Studio bridge and reject invalid claims',async()=>{
+  const x=make();
+  const raw=JSON.stringify({action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active'});
+  let [status]=await x.call('POST','/api/studio/bridge',undefined,{},raw);
+  assert.equal(status,401);
+  for(const payload of [
+    {action:'set_entitlement',user_id:'',entitlement:'premium',status:'active'},
+    {action:'set_entitlement',user_id:quizUser.id,entitlement:'root',status:'active'},
+    {action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',source:'browser'},
+    {action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',starts_at:'yesterday'},
+    {action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',starts_at:nowS(),expires_at:nowS()-1}
+  ]){
+    const result=await bridge(x,payload);
+    assert.equal(result[0],400);
+  }
+});
+
+test('membership entitlements migration is additive, repeatable and present in the fresh schema',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(root+'tests/fixtures/original-schema.sql','utf8'));
+  const migration=fs.readFileSync(root+'worker/membership-entitlements-migration.sql','utf8');
+  db.exec(migration);db.exec(migration);
+  const cols=db.prepare('PRAGMA table_info(reader_entitlements)').all().map(x=>x.name);
+  assert.deepEqual(cols,['user_id','entitlement','status','source','starts_at','expires_at','updated_at']);
+  const fresh=make();
+  assert.ok(fresh.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='reader_entitlements'").get());
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
