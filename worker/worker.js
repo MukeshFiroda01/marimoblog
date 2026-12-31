@@ -637,7 +637,7 @@ export default{async fetch(req,env,ctx){
       if(await hit(env,req,'community_report',8,3600))return R({detail:'report limit reached'},429);
       const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
       const type=String(d.target_type||''),id=Number(d.target_id),reason=String(d.reason||''),details=String(d.details||'').trim();
-      if(!['DEBATE','DEBATE_POST','TIER_LIST'].includes(type)||!Number.isSafeInteger(id)||id<1||!['SPAM','HARASSMENT','HATE','MISINFORMATION','SPOILERS','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
+      if(!['DEBATE','DEBATE_POST','DEBATE_REPLY','TIER_LIST'].includes(type)||!Number.isSafeInteger(id)||id<1||!['SPAM','HARASSMENT','HATE','MISINFORMATION','SPOILERS','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
       const table=type==='DEBATE'?'community_debates':type==='DEBATE_POST'?'community_debate_posts':type==='DEBATE_REPLY'?'community_debate_replies':'community_tier_lists';
       const target=await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(id).first();if(!target)return R({detail:'content not found'},404);
       try{const r=await env.DB.prepare("INSERT INTO community_reports(reporter_id,target_type,target_id,reason,details,status,created_at) VALUES(?,?,?,?,?,'OPEN',?)").bind(user.id,type,id,reason,details,now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201)}catch(e){if(/UNIQUE constraint/.test(String(e.message)))return R({detail:'you have already reported this content'},409);throw e}
