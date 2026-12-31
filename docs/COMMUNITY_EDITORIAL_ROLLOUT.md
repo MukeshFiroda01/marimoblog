@@ -13,7 +13,7 @@ This change adds the public Worker APIs and D1 tables for community debates, tie
 
 ## D1 migration
 
-For an existing public D1 database, apply the membership migration from PR #93 first if it has not already been applied, then apply worker/community-editorial-migration.sql in Cloudflare Dashboard → Workers & Pages → D1 → marimoblog → Console. Apply each additive migration once; both are repeatable.
+For an existing public D1 database, apply the membership migration from PR #93 first if it has not already been applied, then apply worker/community-editorial-migration.sql in Cloudflare Dashboard → Workers & Pages → D1 → marimoblog → Console. Apply each additive migration once; both are repeatable. If this database already has the community tables from an earlier branch, also apply worker/character-relationship-source-license-migration.sql exactly once to add source_license/source_credit; skip that one-time ALTER migration on a fresh database created from the updated worker/schema.sql.
 
 The script is additive and repeatable. It creates new tables and indexes; it does not drop or rewrite existing reader, article, comment or watchlist data.
 
@@ -35,7 +35,7 @@ Use the private Studio Anime Knowledge Editor to submit records:
 - Start with **Bulk relationship discovery**. It imports structured Wikidata (CC0) relationship claims, resolves AniList character IDs and shared anime IDs, and deduplicates reciprocal edges in batches. The importer covers explicitly modeled family/partner/significant-person properties; it does not invent friendship, rivalry, mentorship or other unrecorded relationships.
 - For broader relationship coverage, use **ACDB relationship harvest** in Studio. It seeds an ACDB-character-ID → AniList-ID crosswalk from Wikidata, then harvests ACDB's machine-readable per-character relationship graphs at the site's documented one-request-per-second limit. It preserves exact relation labels (friend, rival, wife, student, sibling, etc.) and maps them into the site's graph categories.
 - Imported candidates are always `pending`, carry a Wikidata claim/source URL, conservative `major` spoiler level and moderate confidence, and must be checked against the linked claim/reference before publication. No imported record is auto-published.
-- ACDB-derived records are marked `source_license=ODbL-1.0`, carry ACDB attribution and remain pending. The public endpoint `/api/anime/relationships/odbl-export` exposes the ACDB-derived dataset under ODbL; do not strip its attribution or relicense those rows.
+- ACDB-derived records are marked `source_license=ODbL-1.0`, carry ACDB attribution and remain pending. The public endpoint `/api/anime/relationships/odbl-export` exposes the ACDB-derived dataset under ODbL; do not strip its attribution or relicense those rows. The export response includes the canonical ODbL license URL.
 - Re-run is idempotent; the database upserts matching source records rather than creating a second copy.
 - Character relationships require both canonical character IDs, relationship type, source title/URL, confidence, spoiler level and optional season/episode.
 - Manga mappings require chapter and episode ranges, mapping type (exact, approximate, or partial), source and confidence. An approximate range is never presented as an exact equivalence.
