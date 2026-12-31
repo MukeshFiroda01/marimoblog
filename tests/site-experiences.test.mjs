@@ -38,7 +38,7 @@ test('tier lists support public ranked sharing, community votes and reporting', 
   assert.ok(source.includes("const sharedId=Number(location.hash.slice(2).split('/')[1]||0)"));
   assert.ok(source.includes("liveApi('/community/tier-lists/'+sharedId)"));
   assert.ok(source.includes('Copy share link'));
-  assert.ok(source.includes('shareUrl(id)'));
+  assert.ok(source.includes('shareUrl(sharedId)'));
 });
 
 test('Daily Detective uses server-side answers, progressive hints and an opt-in leaderboard', () => {
