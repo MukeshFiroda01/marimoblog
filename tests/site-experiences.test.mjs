@@ -41,3 +41,13 @@ test('membership and creator views use the authenticated entitlement API', () =>
   assert.match(source, /if\(!e\?\.creator\)/);
   assert.match(source, /Verification is independent of paid membership/);
 });
+
+test('public discovery reads do not force authentication; write and private routes still require it', () => {
+  assert.match(source, /needsAuth=method!=='GET'/);
+  assert.match(source, /window\.watchSession\(\)/);
+  assert.match(source, /api\/community\/debates/);
+  assert.match(source, /api\/detective\/daily/);
+  assert.match(source, /api\/anime\/relationships/);
+  assert.match(source, /api\/manga\/adaptations/);
+  assert.match(source, /api\/creator\/submissions/);
+});
