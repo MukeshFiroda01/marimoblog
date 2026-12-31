@@ -564,13 +564,13 @@ export default{async fetch(req,env,ctx){
       const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);
       const title=String(d.title||'').trim(),anime=String(d.anime_title||'').trim();
       if(title.length<8||title.length>180||anime.length>120)return R({detail:'title must be 8–180 characters; anime title max 120'},400);
-      const r=await env.DB.prepare("INSERT INTO community_debates(creator_id,title,anime_title,status,created_at,updated_at) VALUES(?,?,?,'open',?,?)").bind(user.id,title,anime,now(),now()).run();
+      await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debates(creator_id,title,anime_title,status,created_at,updated_at) VALUES(?,?,?,'open',?,?)").bind(user.id,title,anime,now(),now()).run();
       return R({ok:true,id:Number(r.meta.last_row_id)},201);
     }
     if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
-        const rows=(await env.DB.prepare("SELECT id,user_id,side,body,created_at,updated_at FROM community_debate_posts WHERE debate_id=? AND status='visible' ORDER BY created_at ASC LIMIT 200").bind(id).all()).results;
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 200").bind(id).all()).results;
         return R(rows);
       }
       if(M==='POST'){
@@ -580,7 +580,7 @@ export default{async fetch(req,env,ctx){
         const side=String(d.side||''),text=String(d.body||'').trim();
         if(!['PRO','CON'].includes(side)||text.length<20||text.length>3000)return R({detail:'choose PRO or CON and write 20–3,000 characters'},400);
         const debate=await env.DB.prepare("SELECT id FROM community_debates WHERE id=? AND status='open'").bind(id).first();if(!debate)return R({detail:'debate is closed or unavailable'},404);
-        const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,status,created_at,updated_at) VALUES(?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,status='visible',updated_at=excluded.updated_at RETURNING id").bind(id,user.id,side,text,now(),now()).first();
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,status,created_at,updated_at) VALUES(?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,status='visible',updated_at=excluded.updated_at RETURNING id").bind(id,user.id,side,text,now(),now()).first();
         await env.DB.prepare('UPDATE community_debates SET updated_at=? WHERE id=?').bind(now(),id).run();
         return R({ok:true,id:Number(r.id)});
       }
@@ -596,14 +596,14 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
       const postId=Number(m[1]);
-      if(M==='GET')return R((await env.DB.prepare("SELECT id,user_id,body,created_at,updated_at FROM community_debate_replies WHERE post_id=? AND status='visible' ORDER BY created_at ASC LIMIT 100").bind(postId).all()).results);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 100").bind(postId).all()).results);
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
         if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
         const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);const text=String(d.body||'').trim();
         if(text.length<10||text.length>1500)return R({detail:'reply must be 10–1,500 characters'},400);
         const post=await env.DB.prepare("SELECT p.id FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id WHERE p.id=? AND p.status='visible' AND d.status='open'").bind(postId).first();if(!post)return R({detail:'debate post unavailable'},404);
-        const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,status,created_at,updated_at) VALUES(?,?,?,'visible',?,?)").bind(postId,user.id,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,status,created_at,updated_at) VALUES(?,?,?,'visible',?,?)").bind(postId,user.id,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
       }
     }
     if(p==='/api/community/reports'&&M==='POST'){
@@ -617,7 +617,7 @@ export default{async fetch(req,env,ctx){
       try{const r=await env.DB.prepare("INSERT INTO community_reports(reporter_id,target_type,target_id,reason,details,status,created_at) VALUES(?,?,?,?,?,'OPEN',?)").bind(user.id,type,id,reason,details,now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201)}catch(e){if(/UNIQUE constraint/.test(String(e.message)))return R({detail:'you have already reported this content'},409);throw e}
     }
     if(p==='/api/community/tier-lists'&&M==='GET'){
-      const rows=(await env.DB.prepare("SELECT l.id,l.creator_id,l.title,l.description,l.created_at,l.updated_at,(SELECT count(*) FROM community_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM community_tier_list_items i WHERE i.list_id=l.id) item_count FROM community_tier_lists l WHERE l.status='published' AND l.visibility='public' ORDER BY l.updated_at DESC LIMIT 60").all()).results;
+      const rows=(await env.DB.prepare("SELECT l.id,coalesce(q.display_name,'Anime fan') creator_name,q.avatar_character_name,q.avatar_character_url,l.title,l.description,l.created_at,l.updated_at,(SELECT count(*) FROM community_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM community_tier_list_items i WHERE i.list_id=l.id) item_count FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.status='published' AND l.visibility='public' ORDER BY l.updated_at DESC LIMIT 60").all()).results;
       return R(rows);
     }
     if(p==='/api/community/tier-lists'&&M==='POST'){
@@ -628,7 +628,7 @@ export default{async fetch(req,env,ctx){
       if(title.length<2||title.length>120||description.length>500||!['public','private'].includes(visibility)||items.length<1||items.length>60)return R({detail:'invalid list; add 1–60 items'},400);
       const tiers=new Set(['S','A','B','C','D','F']),seen=new Set(),clean=[];
       for(let i=0;i<items.length;i++){const x=items[i],id=Number(x.media_id),name=String(x.title||'').trim(),tier=String(x.tier||'B'),note=String(x.note||'').trim();if(!Number.isSafeInteger(id)||id<1||id>2147483647||!name||name.length>180||!tiers.has(tier)||note.length>300||seen.has(id))return R({detail:'invalid or duplicate tier-list item'},400);seen.add(id);clean.push({id,name,tier,note,position:i})}
-      const r=await env.DB.prepare("INSERT INTO community_tier_lists(creator_id,title,description,visibility,status,created_at,updated_at) VALUES(?,?,?,?,'published',?,?)").bind(user.id,title,description,visibility,now(),now()).run(),listId=Number(r.meta.last_row_id);
+      await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_tier_lists(creator_id,title,description,visibility,status,created_at,updated_at) VALUES(?,?,?,?,'published',?,?)").bind(user.id,title,description,visibility,now(),now()).run(),listId=Number(r.meta.last_row_id);
       await env.DB.batch(clean.map(x=>env.DB.prepare('INSERT INTO community_tier_list_items(list_id,media_id,title,tier,position,note) VALUES(?,?,?,?,?,?)').bind(listId,x.id,x.name,x.tier,x.position,x.note)));
       return R({ok:true,id:listId},201);
     }
@@ -668,7 +668,7 @@ export default{async fetch(req,env,ctx){
       return R({solved:true,correct:true,points,answer:c.answer_title,explanation:c.explanation});
     }
     if(p==='/api/detective/leaderboard'&&M==='GET'){
-      const day=istDayKey(),rows=(await env.DB.prepare("SELECT s.user_id,p.display_name,p.avatar_character_name,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s LEFT JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL AND p.leaderboard_opt_in=1 ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
+      const day=istDayKey(),rows=(await env.DB.prepare("SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL AND p.leaderboard_opt_in=1 ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
       return R(rows.map((x,i)=>({...x,rank:i+1})));
     }
     if(p==='/api/anime/relationships'&&M==='GET'){
