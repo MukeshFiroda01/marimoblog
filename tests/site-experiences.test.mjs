@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [source, page] = await Promise.all([
+  readFile(new URL('../site/experiences.js', import.meta.url), 'utf8'),
+  readFile(new URL('../site/index.html', import.meta.url), 'utf8')
+]);
+
+test('anime discovery experiences are wired into the site without a new runtime dependency', () => {
+  assert.match(page, /experiences\.js/);
+  assert.match(source, /const routes=\{explore:hub/);
+  for (const route of ['detective','graph','timeline','manga-diff','debate','tierlists','challenge']) {
+    assert.match(source, new RegExp('(?:^|[,\\s])' + route + ':'));
+  }
+  assert.doesNotMatch(source, /<script[^>]+src=["']https?:/i);
+});
+
+test('character diagrams do not misrepresent cast membership as interpersonal relationships', () => {
+  assert.match(source, /Connections indicate cast membership only/);
+  assert.match(source, /not inferred without story-level evidence/);
+});
+
+test('manga adaptation tracker does not invent chapter-to-episode mappings', () => {
+  assert.match(source, /does not provide a universal chapter-to-episode mapping/);
+  assert.match(source, /does not invent one/);
+});
+
+test('community drafts disclose browser-local storage rather than claiming public sync', () => {
+  assert.match(source, /Drafts are local and private/);
+  assert.match(source, /Public voting, replies and moderation need the community backend/);
+  assert.match(source, /Public sharing and community votes require the backend/);
+});
+
+test('premium surfaces do not pretend to unlock membership without server verification', () => {
+  assert.match(source, /paid entitlements are not activated/i);
+});
