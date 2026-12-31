@@ -1024,3 +1024,28 @@ test('discovery migration is additive and repeatable against the legacy schema',
   for(const table of ['reader_debates','reader_debate_votes','reader_debate_replies','reader_tier_lists','reader_tier_list_items','reader_tier_list_votes','reader_ugc_reports','detective_daily_cases','detective_daily_attempts','anime_story_edges','manga_episode_mappings','anime_timeline_entries','reader_graph_workspaces'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
+
+test('Creator submissions require Creator entitlement and audience analytics are private and publication-scoped',async()=>{
+  const x=make();let status,data;
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/creator/submissions',{title:'Creator draft',body:'A complete draft body with original reporting.'},quizAuth);assert.equal(status,403);
+  });
+  await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'creator_tools',status:'active',source:'creator_approval'});
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('POST','/api/creator/submissions',{title:'Creator draft',body:'A complete draft body with original reporting.',kind:'Feature',anime_id:77},quizAuth);assert.equal(status,201);assert.equal(data.status,'SUBMITTED');
+    [status,data]=await x.call('GET','/api/creator/submissions',undefined,quizAuth);assert.equal(status,200);assert.equal(data.submissions.length,1);assert.equal(data.submissions[0].title,'Creator draft');
+    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,200);assert.equal(data.articles_published,0);assert.equal(data.views_30d,0);
+  });
+  const listed=await bridge(x,{action:'list_creator_submissions'});assert.equal(listed[0],200);assert.equal(listed[1].submissions.length,1);
+  const article=x.db.prepare("INSERT INTO articles(kind,title,body) VALUES('Feature','Creator draft','Published body')").run();
+  const articleId=Number(article.lastInsertRowid),stamp=nowS();
+  x.db.prepare("INSERT INTO page_views(route,content_id,referrer_host,visitor_hash,created_at) VALUES('article',?,'example.com','visitor-a',?),('article',?,'example.com','visitor-b',?)").run(articleId,stamp,articleId,stamp);
+  x.db.prepare('INSERT INTO comments(article_id,name,text) VALUES(?,?,?)').run(articleId,'Reader','Good article');
+  await bridge(x,{action:'update_creator_submission',id:1,status:'PUBLISHED',studio_draft_id:'draft-123',public_article_id:articleId});
+  await withQuizAuth(quizUser,async()=>{
+    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,200);assert.equal(data.articles_published,1);assert.equal(data.views_7d,2);assert.equal(data.views_30d,2);assert.equal(data.unique_readers_30d,2);assert.equal(data.comments_30d,1);
+  });
+  await withQuizAuth({id:'another-creator'},async()=>{
+    [status,data]=await x.call('GET','/api/creator/analytics',undefined,quizAuth);assert.equal(status,403);
+  });
+});
