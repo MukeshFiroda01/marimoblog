@@ -1035,7 +1035,8 @@ test('Premium graph paths and comparisons are denied to Free users and scoped to
   [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'Spoiler path hidden',nodes:[3,4],spoiler_level:'none'},quizAuth);assert.equal(s,400,'hidden spoiler edges cannot enter a no-spoiler saved path');
   [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'Spoiler path',nodes:[3,4],spoiler_level:'major'},quizAuth);assert.equal(s,200);
   [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'A to C',nodes:[1,2,3]},quizAuth);assert.equal(s,200);
-  [s,d]=await x.call('GET','/api/anime/graph/paths?anime_id=200',undefined,quizAuth);assert.equal(d.length,2);const normal=d.find(x=>x.title==='A to C'),spoilerPath=d.find(x=>x.title==='Spoiler path');assert.deepEqual(JSON.parse(normal.path_json),[1,2,3]);
+  [s,d]=await x.call('GET','/api/anime/graph/paths?anime_id=200',undefined,quizAuth);assert.equal(d.length,1,'major-spoiler paths stay hidden at the default scope');const normal=d.find(x=>x.title==='A to C');assert.deepEqual(JSON.parse(normal.path_json),[1,2,3]);assert.equal(normal.spoiler_level,'none');
+  [s,d]=await x.call('GET','/api/anime/graph/paths?anime_id=200&spoiler=major',undefined,quizAuth);assert.equal(d.length,2);const spoilerPath=d.find(x=>x.title==='Spoiler path');assert.equal(spoilerPath.spoiler_level,'major');
   [s,d]=await x.call('GET','/api/anime/graph/compare?anime_ids=200,201',undefined,quizAuth);assert.equal(d.length,2);assert.equal(d[0].relationships,2);assert.equal(d[0].by_type.length,2);
   [s,d]=await x.call('GET','/api/anime/graph/compare?anime_ids=200,201&spoiler=major',undefined,quizAuth);assert.equal(d[0].relationships,3);
   [s,d]=await x.call('DELETE','/api/anime/graph/paths/'+normal.id,undefined,quizAuth);assert.equal(s,200);
@@ -1071,4 +1072,5 @@ test('community editorial migration is additive and repeatable',()=>{
  const names=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
  for(const name of ['community_debates','community_debate_posts','community_debate_replies','community_debate_votes','community_reports','community_tier_lists','community_tier_list_items','community_tier_list_votes','detective_daily_cases','detective_daily_scores','anime_character_relationships','manga_episode_mappings','manga_scene_differences','anime_franchise_timelines','anime_timeline_entries','reader_graph_paths','creator_submissions','creator_article_owners'])assert.ok(names.includes(name),name);
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+ const pathColumns=db.prepare('PRAGMA table_info(reader_graph_paths)').all().map(x=>x.name);assert.ok(pathColumns.includes('spoiler_level'),'saved graph paths persist spoiler scope');
 });
