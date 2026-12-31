@@ -668,7 +668,7 @@ export default{async fetch(req,env,ctx){
       return R({solved:true,correct:true,points,answer:c.answer_title,explanation:c.explanation});
     }
     if(p==='/api/detective/leaderboard'&&M==='GET'){
-      const day=istDayKey(),rows=(await env.DB.prepare("SELECT s.user_id,p.display_name,p.avatar_character_name,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s LEFT JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
+      const day=istDayKey(),rows=(await env.DB.prepare("SELECT s.user_id,p.display_name,p.avatar_character_name,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s LEFT JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL AND p.leaderboard_opt_in=1 ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
       return R(rows.map((x,i)=>({...x,rank:i+1})));
     }
     if(p==='/api/anime/relationships'&&M==='GET'){
