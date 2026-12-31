@@ -620,6 +620,7 @@ export default{async fetch(req,env,ctx){
     const replyReport=p.match(/^\/api\/debate-replies\/(\d+)\/report$/);
     if(replyReport&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report a reply'},401);
+      if(await hit(env,req,'ugc_report_write',8,3600))return R({detail:'report limit reached; try again later'},429);
       const id=Number(replyReport[1]),reply=await env.DB.prepare("SELECT id FROM reader_debate_replies WHERE id=? AND status='PUBLISHED'").bind(id).first();
       if(!reply)return R({detail:'reply not found'},404);
       const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
