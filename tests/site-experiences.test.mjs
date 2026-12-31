@@ -57,3 +57,8 @@ test('community debate arguments and replies expose spoilers only after an expli
   assert.match(source, /Contains spoilers/);
   assert.match(source, /spoiler:f\.spoiler\?\.checked===true/);
 });
+
+test('manga mapping and franchise timeline default to spoiler-free results', () => {
+  assert.match(source, /mbx-manga-spoiler[\\s\\S]*value="none"/);
+  assert.match(source, /mbx-timeline-spoiler[\\s\\S]*value="none"/);
+});
