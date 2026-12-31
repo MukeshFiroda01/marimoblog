@@ -27,7 +27,7 @@ async function creator(){let e;try{e=await api('/entitlements')}catch{}if(!e?.cr
 
 async function liveApi(path,method='GET',payload){
   if(!window.NX_API)throw Error('MarimoBlog API is not configured.');
-  const headers={},options={method,headers,cache:'no-store'},needsAuth=method!=='GET'||/^\\/(entitlements|creator\\/|anime\\/graph\\/paths)/.test(path);
+  const headers={},options={method,headers,cache:'no-store'},needsAuth=method!=='GET'||/^\/(entitlements|creator\/|anime\/graph\/paths)/.test(path);
   if(needsAuth){if(typeof window.watchSession!=='function')throw Error('Sign in to MarimoBlog to use this feature.');const session=await window.watchSession();headers.Authorization='Bearer '+session.accessToken}
   if(payload!==undefined){headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}
   const response=await fetch(window.NX_API.replace(/\/$/,'')+'/api'+path,options);
