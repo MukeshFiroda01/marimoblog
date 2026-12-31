@@ -970,7 +970,7 @@ test('daily Detective cases keep answers private, reveal progressive hints and r
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:22},quizAuth);assert.equal(d.correct,false);
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(d.hints_used,2);
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);
-  [s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
+  x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
  });
 });
 
