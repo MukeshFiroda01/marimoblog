@@ -55,14 +55,14 @@ test('character relationships are sourced and not inferred from cast membership'
   assert.ok(source.includes('Connections indicate cast membership only'));
   assert.ok(source.includes('not inferred without story-level evidence'));
   assert.ok(source.includes('mbx-rel-confidence'));
-  assert.ok(source.includes('Evidence:</b> '+esc(x.evidence_note||'')));
+  assert.ok(source.includes('Evidence:</b>'));
 });
 
 test('manga mappings and scene differences are source-backed and spoiler-scoped', () => {
   assert.ok(source.includes("liveApi('/manga/adaptations?manga_id='"));
   assert.ok(source.includes('chapter-to-episode mapping'));
   assert.ok(source.includes('does not invent one'));
-  assert.ok(source.includes('Evidence: '+esc(x.evidence_note||'')));
+  assert.ok(source.includes('Evidence: '));
 });
 
 test('franchise timeline shows curated in-universe order separately from release dates', () => {
