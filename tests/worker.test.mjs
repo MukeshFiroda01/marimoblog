@@ -986,13 +986,14 @@ test('public tier lists support ranked items, one vote per reader and moderation
 test('daily Detective cases keep answers private, reveal progressive hints and rank solved readers',async()=>{
  const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());let s,d;
  [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,false);
+ [s]=await bridge(x,{action:'publish_detective_case',day_key:'2026-02-30',title:'Invalid date',clues:['A clue','Another clue'],hints:['A hint'],answer_media_id:21,answer_title:'One Piece',explanation:'This is a sufficiently detailed explanation.',source_title:'Official source',source_url:'https://example.com/source'});assert.equal(s,400,'impossible calendar dates must be rejected');
  [s]=await bridge(x,{action:'publish_detective_case',day_key:day,title:'The Missing Symbol',clues:['The protagonist carries a straw hat.','The crew searches for a legendary treasure.'],hints:['Think of a pirate crew.','The answer is a long-running shonen series.'],answer_media_id:21,answer_title:'One Piece',explanation:'The clues point to the Straw Hat crew and their search for the One Piece.',source_title:'Official One Piece site',source_url:'https://example.com/source'});assert.equal(s,200);
  [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,true);assert.equal(Object.hasOwn(d,'answer_title'),false);assert.equal(Object.hasOwn(d,'source_url'),false);
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(s,200);assert.equal(d.hints_used,1);
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:22},quizAuth);assert.equal(d.correct,false);
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(d.hints_used,2);
-  [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);assert.equal(d.source_url,'https://example.com');
+  [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);assert.equal(d.source_url,'https://example.com/source');
   [s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,0);x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
  });
 });
@@ -1015,6 +1016,7 @@ test('manga chapter/episode mappings and scene differences are sourced and spoil
 
 test('curated franchise timelines distinguish watch order from release dates',async()=>{
  const x=make();let s,d;
+ [s]=await bridge(x,{action:'upsert_anime_timeline',franchise_id:400,franchise_title:'Example Saga',items:[{media_id:499,media_title:'Bad date',media_type:'MOVIE',release_date:'2020-99',watch_order:1,chronology_note:'Invalid month should not be stored.',source_title:'Official guide',source_url:'https://example.com/date',spoiler_level:'none',status:'pending'}]});assert.equal(s,400,'invalid release months must be rejected');
  [s]=await bridge(x,{action:'upsert_anime_timeline',franchise_id:400,franchise_title:'Example Saga',items:[{media_id:401,media_title:'Prequel',media_type:'MOVIE',release_date:'2020',watch_order:1,chronology_note:'Chronologically first; release order differs.',source_title:'Official watch guide',source_url:'https://example.com/watch-order',spoiler_level:'none',status:'published'},{media_id:402,media_title:'Main Series',media_type:'ANIME',release_date:'2018',watch_order:2,chronology_note:'Main story.',source_title:'Official watch guide',source_url:'https://example.com/watch-order',spoiler_level:'mild',status:'published'}]});assert.equal(s,200);
  [s,d]=await x.call('GET','/api/anime/timeline?franchise_id=400&spoiler=none');assert.equal(d.items.length,1);assert.equal(d.items[0].watch_order,1);
  [s,d]=await x.call('GET','/api/anime/timeline?franchise_id=400&spoiler=mild');assert.equal(d.items.length,2);assert.equal(d.items[0].release_date,'2020');
