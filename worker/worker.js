@@ -671,13 +671,17 @@ export default{async fetch(req,env,ctx){
         return R({ok:true,received:true});
       }
     }
+    if(p==='/api/detective/leaderboard'&&M==='GET'){
+      const day=istDayKey(),rows=(await env.DB.prepare("SELECT p.display_name,a.attempts,a.hints_used,a.solved_at FROM detective_daily_attempts a JOIN quiz_profiles p ON p.user_id=a.user_id WHERE a.day_key=? AND a.solved=1 AND p.leaderboard_opt_in=1 ORDER BY a.attempts,a.hints_used,a.solved_at LIMIT 25").bind(day).all()).results;
+      return R({day_key:day,leaders:rows.map((x,i)=>({rank:i+1,display_name:x.display_name||'Reader',attempts:Number(x.attempts),hints_used:Number(x.hints_used),solved_at:Number(x.solved_at||0)}))},200,'public, max-age=30,s-maxage=60');
+    }
     if(p==='/api/detective/daily'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to play the daily Detective'},401);
       const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,prompt,clues_json,hints_json,explanation,source_url FROM detective_daily_cases WHERE day_key=? AND status='PUBLISHED'").bind(day).first();
       if(!c)return R({detail:'today’s Detective case is being prepared'},503);
       await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_attempts(day_key,user_id) VALUES(?,?)').bind(day,user.id).run();
       const a=await env.DB.prepare('SELECT hints_used,attempts,solved FROM detective_daily_attempts WHERE day_key=? AND user_id=?').bind(day,user.id).first();
-      return R({day_key:day,title:c.title,prompt:c.prompt,clues:JSON.parse(c.clues_json),hints_available:Math.max(0,JSON.parse(c.hints_json).length-a.hints_used),hints_used:a.hints_used,attempts:a.attempts,solved:!!a.solved,explanation:a.solved?c.explanation:null,source_url:c.source_url},200,'private, no-store');
+      return R({day_key:day,title:c.title,prompt:c.prompt,clues:JSON.parse(c.clues_json),hints_available:Math.max(0,JSON.parse(c.hints_json).length-a.hints_used),hints_used:a.hints_used,attempts:a.attempts,solved:!!a.solved,explanation:a.solved?c.explanation:null,source_url:a.solved?c.source_url:null},200,'private, no-store');
     }
     if((p==='/api/detective/daily/hint'||p==='/api/detective/daily/answer')&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to use Detective hints or submit an answer'},401);
