@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS community_debate_votes (
 CREATE TABLE IF NOT EXISTS community_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   reporter_id TEXT NOT NULL,
-  target_type TEXT NOT NULL CHECK(target_type IN ('DEBATE','DEBATE_POST','TIER_LIST')),
+  target_type TEXT NOT NULL CHECK(target_type IN ('DEBATE','DEBATE_POST','DEBATE_REPLY','TIER_LIST')),
   target_id INTEGER NOT NULL,
   reason TEXT NOT NULL CHECK(reason IN ('SPAM','HARASSMENT','HATE','MISINFORMATION','SPOILERS','OTHER')),
   details TEXT NOT NULL DEFAULT '' CHECK(length(details)<=1000),
@@ -208,3 +208,14 @@ CREATE TABLE IF NOT EXISTS creator_article_owners (
   linked_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS creator_article_owner_user ON creator_article_owners(user_id,article_id);
+
+CREATE TABLE IF NOT EXISTS community_debate_replies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  user_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 10 AND 1500),
+  status TEXT NOT NULL DEFAULT 'visible' CHECK(status IN ('visible','hidden')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS community_debate_replies_public ON community_debate_replies(post_id,status,created_at);
