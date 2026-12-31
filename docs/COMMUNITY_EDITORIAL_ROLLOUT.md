@@ -9,11 +9,11 @@ This change adds the public Worker APIs and D1 tables for community debates, tie
 - Detective: one IST-day case, progressive hints, server-side answer checking, attempt caps and a daily leaderboard.
 - Knowledge data: sourced character relationships, manga chapter/episode ranges, scene differences and franchise watch orders. All records have an editorial status and spoiler level; only published rows are public.
 - Premium: authenticated graph path storage and relationship comparisons are entitlement-gated in the Worker.
-- Creator: Creator-only submissions and audience metrics. A submission is published only by an explicit signed Studio bridge action after human editorial review.
+- Creator: Creator-only submissions and audience metrics. Studio imports each submission into a private draft; publication then uses the existing source-claim, editorial-review and idempotent publication-lock pipeline. The public Worker only links the final article to its Creator after successful publication.
 
 ## D1 migration
 
-For an existing public D1 database, apply worker/community-editorial-migration.sql once in Cloudflare Dashboard → Workers & Pages → D1 → marimoblog → Console.
+For an existing public D1 database, apply the membership migration from PR #93 first if it has not already been applied, then apply worker/community-editorial-migration.sql in Cloudflare Dashboard → Workers & Pages → D1 → marimoblog → Console. Apply each additive migration once; both are repeatable.
 
 The script is additive and repeatable. It creates new tables and indexes; it does not drop or rewrite existing reader, article, comment or watchlist data.
 
@@ -43,7 +43,7 @@ Keep records pending until the source has been checked. Only promote verified re
 
 The private Studio moderation screen can mark reports as reviewing, actioned or dismissed. Debate posts/replies and tier lists can be hidden or debates locked through signed bridge actions.
 
-Creator submissions remain private in submitted/in_review state. The Studio review screen shows Creator identity, status and article views. Publishing requires an explicit confirmation and creates a public article idempotently. Rejection is also explicit. No automatic publication, payment or entitlement grants are activated.
+Creator submissions remain private in submitted/in_review state. The Studio review screen shows Creator identity, status and article views. Import creates a private Studio draft; the creator submission cannot publish directly. It must pass the normal source-claim, evidence and editorial checks, then the locked Studio publication pipeline. A recoverable ownership sync links the resulting public article to the Creator analytics record. Rejection is explicit. No automatic publication, payment or entitlement grants are activated.
 
 ## Limits and privacy
 
