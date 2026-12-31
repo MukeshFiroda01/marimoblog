@@ -953,7 +953,7 @@ test('community debates support arguments, replies, voting and moderation',async
   [s,d]=await x.call('GET','/api/community/debates/'+id+'/posts');assert.equal(d.length,1);assert.equal(d[0].spoiler,1);
   [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);assert.equal(d[0].spoiler,1);assert.equal(Object.hasOwn(d[0],'user_id'),false);
   [s,d]=await x.call('POST','/api/community/reports',{target_type:'DEBATE_REPLY',target_id:reply,reason:'SPOILERS'},quizAuth);assert.equal(s,201);
-  [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
+  [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);assert.equal(d[0].pro_votes,1);assert.equal(d[0].con_votes,0);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
  });
  [s,d]=await bridge(x,{action:'list_community_reports'});assert.equal(s,200);assert.equal(d.reports.length,1);
  [s]=await bridge(x,{action:'moderate_debate',id:1,status:'locked'});assert.equal(s,200);
