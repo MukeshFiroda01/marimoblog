@@ -948,9 +948,9 @@ test('debates are pending until moderation, allow one vote per reader, support r
   await withQuizAuth(other,async()=>{
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'AGAINST'},quizAuth);assert.equal(status,200);
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'FOR'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);
+    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);\n    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
   });
-  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports').get().n,1);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports').get().n,2);
   await bridge(x,{action:'moderate_ugc',content_type:'DEBATE_REPLY',content_id:1,status:'HIDDEN'});
   [status,data]=await x.call('GET','/api/debates/1');assert.equal(data.replies.length,0);
 });
