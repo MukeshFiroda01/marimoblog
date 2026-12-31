@@ -948,7 +948,10 @@ test('debates are pending until moderation, allow one vote per reader, support r
   await withQuizAuth(other,async()=>{
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'AGAINST'},quizAuth);assert.equal(status,200);
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'FOR'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.replies[0].body,'');assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON&reveal_replies=1');assert.match(data.replies[0].body,/setup was insufficient/);\n    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.replies[0].body,'');assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);
+    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);
+    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON&reveal_replies=1');assert.match(data.replies[0].body,/setup was insufficient/);
+    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
   });
   assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports').get().n,2);
   await bridge(x,{action:'moderate_ugc',content_type:'DEBATE_REPLY',content_id:1,status:'HIDDEN'});
@@ -997,7 +1000,7 @@ test('Detective leaderboard is opt-in and answer source stays hidden until solve
     [status,data]=await x.call('POST','/api/detective/daily/answer',{answer:'sample'},quizAuth);assert.equal(data.correct,true);
     [status,data]=await x.call('GET','/api/detective/daily',undefined,quizAuth);assert.equal(data.source_url,'https://example.com/source');
   });
-  x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);
+  x.db.prepare("INSERT INTO quiz_profiles(user_id,display_name,leaderboard_opt_in,updated_at) VALUES(?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET leaderboard_opt_in=1").run(quizUser.id,'Leaderboard Reader',nowS());
   const [status,board]=await x.call('GET','/api/detective/leaderboard');assert.equal(status,200);assert.equal(board.leaders.length,1);assert.equal(board.leaders[0].rank,1);
 });
 test('story edges, manga mappings and timelines require evidence and explicit publication before public display',async()=>{
