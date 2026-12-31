@@ -948,7 +948,7 @@ test('debates are pending until moderation, allow one vote per reader, support r
   await withQuizAuth(other,async()=>{
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'AGAINST'},quizAuth);assert.equal(status,200);
     [status,data]=await x.call('POST','/api/debates/1/vote',{side:'FOR'},quizAuth);assert.equal(status,200);
-    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);\n    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
+    [status,data]=await x.call('GET','/api/debates/1');assert.equal(status,200);assert.equal(data.votes_for,1);assert.equal(data.votes_against,0);assert.equal(data.replies.length,1);assert.equal(data.replies[0].spoiler,true);assert.equal(data.replies[0].body,'');assert.equal(data.context,'');assert.equal(data.spoiler_hidden,true);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON');assert.equal(data.context,'Discuss the writing choices.');assert.equal(data.spoiler_hidden,false);\n    [status,data]=await x.call('GET','/api/debates/1?spoiler=SEASON&reveal_replies=1');assert.match(data.replies[0].body,/setup was insufficient/);\n    [status,data]=await x.call('POST','/api/debate-replies/1/report',{reason:'SPOILERS',details:'Reply has an unmarked spoiler.'},quizAuth);assert.equal(status,200);
   });
   assert.equal(x.db.prepare('SELECT count(*) n FROM reader_ugc_reports').get().n,2);
   await bridge(x,{action:'moderate_ugc',content_type:'DEBATE_REPLY',content_id:1,status:'HIDDEN'});
@@ -989,6 +989,17 @@ test('daily Detective serves spoiler-safe clues, limits hints and attempts, and 
   });
 });
 
+test('Detective leaderboard is opt-in and answer source stays hidden until solved',async()=>{
+  const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  await bridge(x,{action:'upsert_detective_case',day_key:day,title:'Daily case',prompt:'Identify the anime from the clues.',clues:['Clue one is deliberately broad.','Clue two narrows the title.'],hints:['A first hint.'],answer:'sample',explanation:'Solved explanation.',source_url:'https://example.com/source'});
+  await withQuizAuth(quizUser,async()=>{
+    let [status,data]=await x.call('GET','/api/detective/daily',undefined,quizAuth);assert.equal(data.source_url,null);
+    [status,data]=await x.call('POST','/api/detective/daily/answer',{answer:'sample'},quizAuth);assert.equal(data.correct,true);
+    [status,data]=await x.call('GET','/api/detective/daily',undefined,quizAuth);assert.equal(data.source_url,'https://example.com/source');
+  });
+  x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);
+  const [status,board]=await x.call('GET','/api/detective/leaderboard');assert.equal(status,200);assert.equal(board.leaders.length,1);assert.equal(board.leaders[0].rank,1);
+});
 test('story edges, manga mappings and timelines require evidence and explicit publication before public display',async()=>{
   const x=make();let status,data;
   let [bridgeStatus,bridgeData]=await bridge(x,{action:'create_story_edge',source_media_id:21,from_character_id:101,to_character_id:102,relation:'RIVAL',evidence:'The official character guide describes their repeated rivalry across the tournament arc.',source_title:'Official character guide',source_url:'https://example.com/characters',confidence:0.92,spoiler_level:'SEASON',spoiler_scope:'Season 2'});
