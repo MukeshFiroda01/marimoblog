@@ -185,6 +185,7 @@ CREATE TABLE IF NOT EXISTS reader_graph_paths (
   anime_id INTEGER NOT NULL,
   title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 100),
   path_json TEXT NOT NULL CHECK(length(path_json)<=12000),
+  spoiler_level TEXT NOT NULL DEFAULT 'none' CHECK(spoiler_level IN ('none','mild','major')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   UNIQUE(user_id,anime_id,title)
