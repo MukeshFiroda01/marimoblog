@@ -977,7 +977,7 @@ test('tier lists stay private until approved and community voting is unique and 
 });
 
 test('daily Detective serves spoiler-safe clues, limits hints and attempts, and never returns answer hashes',async()=>{
-  const x=make(),day=istDayKey(Date.now());
+  const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const seeded=await bridge(x,{action:'upsert_detective_case',day_key:day,title:'The masked clue',prompt:'Identify the anime from the following clues.',clues:['The protagonist has a distinctive dream.','A mentor gives them a difficult test.'],hints:['Think about the main character’s hometown.','The series began as a manga.'],answer:'example anime',explanation:'The answer is Example Anime.',source_url:'https://example.com/official-guide'});
   assert.equal(seeded[0],200);
   await withQuizAuth(quizUser,async()=>{
