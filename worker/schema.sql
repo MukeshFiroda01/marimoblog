@@ -510,6 +510,7 @@ CREATE TABLE IF NOT EXISTS creator_submissions (
   kind TEXT NOT NULL CHECK(kind IN ('News','Article','Review','Analysis','Guide')),
   body TEXT NOT NULL CHECK(length(body) BETWEEN 100 AND 60000),
   status TEXT NOT NULL DEFAULT 'submitted' CHECK(status IN ('submitted','in_review','published','rejected')),
+  studio_draft_id TEXT,
   article_id INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
