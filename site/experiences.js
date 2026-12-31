@@ -136,7 +136,7 @@ async function mangaDiffLive(){
           try{
             const data=await liveApi('/manga/adaptations?manga_id='+m.id+'&spoiler='+$('#mbx-manga-spoiler').value);
             const html='<div class="mbx-card"><h3>'+esc(title(m))+'</h3><p>Manga: '+(m.chapters??'unknown')+' chapters · '+(m.volumes??'unknown')+' volumes</p><h4>Chapter ↔ episode mappings</h4>'+
-              (data.mappings.map(x=>'<p>Ch. '+x.chapter_start+'–'+x.chapter_end+' ↔ Ep. '+x.episode_start+'–'+x.episode_end+' ('+esc(x.mapping_type)+', confidence '+Math.round(x.confidence*100)+'%) · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed mappings yet.</p>')+
+              (data.mappings.map(x=>'<p>Ch. '+x.chapter_start+'–'+x.chapter_end+' ↔ Ep. '+x.episode_start+'–'+x.episode_end+' ('+esc(x.mapping_type)+', confidence '+Math.round(x.confidence*100)+'%)<br>Evidence: '+esc(x.evidence_note||'')+' · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed mappings yet.</p>')+
               '<h4>Scene differences</h4>'+(data.differences.map(x=>'<p>Ch. '+x.chapter_number+' / Ep. '+x.episode_number+' · '+esc(x.difference_type)+': '+esc(x.summary)+'<br>Evidence: '+esc(x.evidence_note||'')+' · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed differences yet.</p>')+
               '<p class="mbx-muted">Approximate ranges are not exact equivalences. Spoiler scope is shown on each reviewed record.</p></div>';
             out.insertAdjacentHTML('beforeend',html);
