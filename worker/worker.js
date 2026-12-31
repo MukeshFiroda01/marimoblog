@@ -561,7 +561,7 @@ export default{async fetch(req,env,ctx){
       return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
     if(p==='/api/community/debates'&&M==='GET'){
-      const rows=(await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.created_at,d.updated_at,(SELECT count(*) FROM community_debate_posts p WHERE p.debate_id=d.id AND p.status='visible') post_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id) vote_count FROM community_debates d WHERE d.status='open' ORDER BY d.updated_at DESC LIMIT 60").all()).results;
+      const rows=(await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.created_at,d.updated_at,(SELECT count(*) FROM community_debate_posts p WHERE p.debate_id=d.id AND p.status='visible') post_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id) vote_count FROM community_debates d WHERE d.status='open' ORDER BY d.updated_at DESC LIMIT 12").all()).results;
       return R(rows);
     }
     if(p==='/api/community/debates'&&M==='POST'){
@@ -576,7 +576,7 @@ export default{async fetch(req,env,ctx){
     if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
-        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 200").bind(id).all()).results;
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(id).all()).results;
         return R(rows);
       }
       if(M==='POST'){
@@ -602,7 +602,7 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
       const postId=Number(m[1]);
-      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 100").bind(postId).all()).results);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(postId).all()).results);
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
         if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
