@@ -99,12 +99,12 @@ async function graphLive(){
       catch(e){saved.innerHTML=status(e.message)}
     };
     $('#mbx-save-path').onclick=async()=>{
-      try{if(pathSelection.length<2)throw Error('Select at least two characters in path order.');await liveApi('/anime/graph/paths','POST',{anime_id:id,title:$('#mbx-path-title').value,nodes:pathSelection});$('#mbx-premium-result').innerHTML=status('Path saved. Every adjacent pair is validated against published relationship evidence.');await loadPaths()}
+      try{if(pathSelection.length<2)throw Error('Select at least two characters in path order.');await liveApi('/anime/graph/paths','POST',{anime_id:id,title:$('#mbx-path-title').value,nodes:pathSelection,spoiler_level:$('#mbx-spoiler').value});$('#mbx-premium-result').innerHTML=status('Path saved. Every adjacent pair is validated against published relationship evidence.');await loadPaths()}
       catch(e){$('#mbx-premium-result').innerHTML=status(e.message)}
     };
     saved.onclick=async e=>{const b=e.target.closest('[data-delete-path]');if(!b)return;try{await liveApi('/anime/graph/paths/'+b.dataset.deletePath,'DELETE');await loadPaths()}catch(x){saved.insertAdjacentHTML('afterbegin',status(x.message))}};
     $('#mbx-compare').onclick=async()=>{
-      try{const ids=$('#mbx-compare-ids').value.split(',').map(x=>Number(x.trim()));if(ids.length<2||ids.length>5||ids.some(x=>!Number.isSafeInteger(x)||x<1)||new Set(ids).size!==ids.length)throw Error('Enter 2–5 distinct valid AniList anime IDs.');const d=await liveApi('/anime/graph/compare?anime_ids='+ids.join(','));$('#mbx-premium-result').innerHTML='<h5>Relationship comparison</h5>'+d.map(x=>'<div class="mbx-row"><div class="grow"><b>AniList #'+x.anime_id+'</b><small>'+x.relationships+' relationships · '+x.relation_types+' relation types · mean confidence '+Math.round(x.mean_confidence*100)+'%</small><p>'+((x.by_type||[]).map(y=>esc(y.relation_type)+': '+y.count).join(' · ')||'No published relationships')}</p></div></div>').join('')}
+      try{const ids=$('#mbx-compare-ids').value.split(',').map(x=>Number(x.trim()));if(ids.length<2||ids.length>5||ids.some(x=>!Number.isSafeInteger(x)||x<1)||new Set(ids).size!==ids.length)throw Error('Enter 2–5 distinct valid AniList anime IDs.');const d=await liveApi('/anime/graph/compare?anime_ids='+ids.join(',')+'&spoiler='+$('#mbx-spoiler').value);$('#mbx-premium-result').innerHTML='<h5>Relationship comparison</h5>'+d.map(x=>'<div class="mbx-row"><div class="grow"><b>AniList #'+x.anime_id+'</b><small>'+x.relationships+' relationships · '+x.relation_types+' relation types · mean confidence '+Math.round(x.mean_confidence*100)+'%</small><p>'+((x.by_type||[]).map(y=>esc(y.relation_type)+': '+y.count).join(' · ')||'No published relationships')}</p></div></div>').join('')}
       catch(e){$('#mbx-premium-result').innerHTML=status(e.message)}
     };
     await loadPaths();
