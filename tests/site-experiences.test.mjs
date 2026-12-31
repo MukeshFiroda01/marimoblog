@@ -77,6 +77,7 @@ test('Premium graph workspace supports saved paths, deletion and 2–5 anime com
   assert.ok(source.includes('2–5 distinct valid AniList anime IDs'));
   assert.ok(source.includes('data-path-node='));
   assert.ok(source.includes('Selected path:'));
+  assert.ok(source.includes("liveApi('/anime/graph/paths?anime_id='+id+'&spoiler='"));
   assert.ok(source.includes('by_type'));
   assert.ok(source.includes("&spoiler='+$('#mbx-spoiler').value"));
 });
