@@ -63,6 +63,8 @@ test('manga mappings and scene differences are source-backed and spoiler-scoped'
   assert.ok(source.includes('chapter-to-episode mapping'));
   assert.ok(source.includes('does not invent one'));
   assert.ok(source.includes('Evidence: '));
+  assert.ok(source.includes('x.source_license||\'license unspecified\''));
+  assert.ok(source.includes('x.source_credit'));
 });
 
 test('franchise timeline shows curated in-universe order separately from release dates', () => {
