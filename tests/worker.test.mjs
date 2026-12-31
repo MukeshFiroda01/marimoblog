@@ -964,6 +964,8 @@ test('community debates support arguments, replies, voting and moderation',async
  [s,d]=await x.call('GET','/api/community/debate-posts/1/replies');assert.equal(d.length,0,'replies under a hidden debate must not be retrievable');
  [s]=await bridge(x,{action:'moderate_debate',id:1,status:'open'});assert.equal(s,200);
  [s]=await bridge(x,{action:'moderate_debate_post',id:1,status:'hidden'});assert.equal(s,200);
+ await withQuizAuth(quizUser,async()=>{[s,d]=await x.call('POST','/api/community/debates/1/posts',{side:'PRO',body:'Attempting to overwrite a moderated post with replacement text.'},quizAuth);assert.equal(s,409,'author edits must not unhide moderated content')});
+ [s,d]=await x.call('GET','/api/community/debates/1/posts');assert.equal(d.length,0,'a hidden post must remain hidden after an author edit attempt');
  [s,d]=await x.call('GET','/api/community/debate-posts/1/replies');assert.equal(d.length,0,'replies under a hidden post must not be retrievable');
 });
 
