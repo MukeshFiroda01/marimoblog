@@ -1,47 +1,53 @@
-# Anime discovery implementation status
+# Anime discovery and community implementation status
 
-This file distinguishes implemented browser functionality from features that still need shared backend services. A UI draft is not considered a production-ready community feature.
+This status distinguishes code paths that are implemented from datasets and deployment work that are still required. A backend endpoint or UI does not imply that the production site is already running it.
 
-## Implemented in the discovery branch
+## Implemented in the reviewable PR stack
 
-- Anime Discovery Studio entry point and route wiring.
-- Detective case builder using catalogue metadata (not yet a scheduled daily mystery/leaderboard).
-- Anime cast diagram from AniList character credits. Edges mean cast membership only; interpersonal relations are intentionally not inferred.
-- Related-anime release/catalogue timeline (not in-universe chronology).
-- Manga adaptation relation viewer with chapter/volume metadata. It does not claim chapter-to-episode equivalences without a trustworthy source.
-- Browser-local debate drafts with separate argument sides.
-- Browser-local tier lists with editable ranks and text export.
-- Portable fan-challenge links containing the prompt set.
-- Server-owned Free/Premium/Creator/Verified entitlement storage and authenticated read endpoint, plus a private signed Studio-bridge grant/revoke action. No payment flow is active.
+### Public discovery UI (PR #93)
+- Anime Discovery Studio entry point and routes.
+- AniList-powered Detective clue helper, character cast map, related-media browser, manga catalogue lookup and portable fan challenge creation.
+- Server-verified Free/Premium/Creator/Verified membership view.
 
-## Existing work to integrate from the reviewable PR stack
+### Community and knowledge APIs (PR #94)
+- Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions.
+- Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation.
+- Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard.
+- Character relationships: source URL/title, confidence, relation type, episode scope and spoiler severity; only reviewed published records are public.
+- Manga adaptation ranges and scene differences: source metadata, confidence, mapping type and spoiler filtering.
+- Franchise timelines: curated in-universe order stored separately from release dates.
+- Premium graph tools: saved paths must follow actual published relationship edges; comparisons and saved paths require server-verified Premium or Creator entitlement.
+- Creator: Creator-only draft submission, private draft retrieval, total/7-day article views and top-article analytics. Publication requires all five editorial attestations and an explicit signed Studio action; retries are idempotent.
+- Public responses use reader display names rather than exposing raw account IDs. Detective leaderboard visibility requires opt-in.
 
-- #60 Community Choice awards.
-- #61 Daily quiz, streaks and leaderboard.
-- #62 account-backed library sync.
-- #63 local watchlist.
-- #65 cross-device watchlist sync.
-- #67 Free/Premium/Creator product allocation.
-- #68 server-verified entitlement foundation.
-- #69–75 reviews, ratings, profiles, follows and safety controls.
-- #87 event calendar, anime utility hub and spoiler-safe reading.
+### Private Studio controls (marimoblog-studio PR #92)
+- Community report queue, hide/lock actions and report disposition.
+- Daily Detective case authoring and source-backed relationship, manga mapping, scene-difference and timeline curation.
+- Creator draft review, complete draft preview, editorial checklist, explicit publish/reject and per-submission audience metrics.
 
-These are separate stacked/parallel PRs; their branch dependencies and checks must be reconciled before integration.
+## Data not yet populated
 
-## Still required before calling the product complete
+The feature infrastructure does not manufacture story facts:
+1. No production Detective daily cases have been seeded by the editor yet.
+2. Character-to-character relationships need source-reviewed entries.
+3. Manga chapter/episode mappings and scene differences need sourced entries.
+4. Franchise watch orders need curated, sourced entries.
 
-1. Replace browser-local debate drafts and tier lists with authenticated, moderated, cross-device community APIs; add reporting and owner controls.
-2. Build the daily Detective case feed, validated answer checking, hint limits, case history and leaderboard.
-3. Add source-backed story relationships (family, friendship, rivalry, romance, mentorship, antagonism) with provenance, confidence, spoiler severity and season/episode scope. Cast membership is not enough.
-4. Build evidence-backed manga chapter/episode mapping and scene-difference submissions with source references and community review.
-5. Curate and validate franchise/watch-order timelines rather than treating release relations as story chronology.
-6. Add advanced Premium graph filters, multi-hop paths, saved workspaces, comparisons and export, guarded by the server entitlement endpoint.
-7. Connect Creator tools to private Studio publishing and audience analytics without exposing credentials or bypassing publication checks.
-8. Add integration/browser tests, mobile/accessibility checks, performance budgets and staged rollout verification.
+Until records are reviewed and published, these pages correctly show empty or unavailable states.
+
+## Still required before production completion
+
+1. Merge the prerequisite account/social PR stack in dependency order, then PR #93 and PR #94; merge Studio PR #92 after its public API dependency is available.
+2. Apply worker/community-editorial-migration.sql to the existing public D1 database.
+3. Deploy the matching public Worker and private Studio Worker only after CI passes and the migration is reviewed.
+4. Populate and independently verify initial Detective, character, manga and timeline datasets.
+5. Run authenticated browser tests on desktop/mobile, test real Supabase sessions and verify rate limits, spoiler filters, report handling and entitlement boundaries.
+6. Decide and document a safe operational process for granting/revoking Creator and Premium entitlements; payment checkout remains disabled.
+7. Run a small beta, review analytics and moderation load, then tune quotas and performance.
 
 ## Rollout constraints
 
 - No production D1 migration or Worker deployment has been performed.
 - No payment provider or checkout is enabled.
-- No auto-publishing is enabled by this feature work.
-- Free core discovery remains available; Premium and Creator are separate server-verified capabilities; Verified is an independent identity claim.
+- Creator submissions do not auto-publish.
+- Existing public site, user records and Studio remain unchanged until the PR stack is reviewed, merged and deployed.
