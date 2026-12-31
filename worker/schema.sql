@@ -328,6 +328,7 @@ CREATE TABLE IF NOT EXISTS community_debate_posts (
   user_id TEXT NOT NULL,
   side TEXT NOT NULL CHECK(side IN ('PRO','CON')),
   body TEXT NOT NULL CHECK(length(body) BETWEEN 20 AND 3000),
+  spoiler INTEGER NOT NULL DEFAULT 0 CHECK(spoiler IN (0,1)),
   status TEXT NOT NULL DEFAULT 'visible' CHECK(status IN ('visible','hidden')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
@@ -528,6 +529,7 @@ CREATE TABLE IF NOT EXISTS community_debate_replies (
   post_id INTEGER NOT NULL,
   user_id TEXT NOT NULL,
   body TEXT NOT NULL CHECK(length(body) BETWEEN 10 AND 1500),
+  spoiler INTEGER NOT NULL DEFAULT 0 CHECK(spoiler IN (0,1)),
   status TEXT NOT NULL DEFAULT 'visible' CHECK(status IN ('visible','hidden')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
