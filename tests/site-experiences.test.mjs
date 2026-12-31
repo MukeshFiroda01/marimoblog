@@ -35,6 +35,10 @@ test('tier lists support public ranked sharing, community votes and reporting', 
   assert.ok(source.includes("liveApi('/community/tier-lists/'+b.dataset.vote+'/vote'"));
   assert.ok(source.includes("target_type:'TIER_LIST'"));
   assert.ok(source.includes('View ranking'));
+  assert.ok(source.includes("const sharedId=Number(location.hash.slice(2).split('/')[1]||0)"));
+  assert.ok(source.includes("liveApi('/community/tier-lists/'+sharedId)"));
+  assert.ok(source.includes('Copy share link'));
+  assert.ok(source.includes('shareUrl(id)'));
 });
 
 test('Daily Detective uses server-side answers, progressive hints and an opt-in leaderboard', () => {
