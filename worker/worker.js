@@ -596,17 +596,17 @@ export default{async fetch(req,env,ctx){
     if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
-        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(id).all()).results;
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.spoiler,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(id).all()).results;
         return R(rows);
       }
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to contribute'},401);
         if(await hit(env,req,'community_debate_post',10,3600))return R({detail:'posting limit reached'},429);
         const d=await body(req,8192);if(d===null)return R({detail:'too big'},413);
-        const side=String(d.side||''),text=String(d.body||'').trim();
+        const side=String(d.side||''),text=String(d.body||'').trim(),spoiler=d.spoiler?1:0;
         if(!['PRO','CON'].includes(side)||text.length<20||text.length>3000)return R({detail:'choose PRO or CON and write 20–3,000 characters'},400);
         const debate=await env.DB.prepare("SELECT id FROM community_debates WHERE id=? AND status='open'").bind(id).first();if(!debate)return R({detail:'debate is closed or unavailable'},404);
-        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,status,created_at,updated_at) VALUES(?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,status='visible',updated_at=excluded.updated_at RETURNING id").bind(id,user.id,side,text,now(),now()).first();
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("undefined RETURNING id").bind(id,user.id,side,text,spoiler,now(),now()).first();
         await env.DB.prepare('UPDATE community_debates SET updated_at=? WHERE id=?').bind(now(),id).run();
         return R({ok:true,id:Number(r.id)});
       }
@@ -622,14 +622,14 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
       const postId=Number(m[1]);
-      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(postId).all()).results);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.spoiler,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(postId).all()).results);
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
         if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
-        const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);const text=String(d.body||'').trim();
+        const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);const text=String(d.body||'').trim(),spoiler=d.spoiler?1:0;
         if(text.length<10||text.length>1500)return R({detail:'reply must be 10–1,500 characters'},400);
         const post=await env.DB.prepare("SELECT p.id FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id WHERE p.id=? AND p.status='visible' AND d.status='open'").bind(postId).first();if(!post)return R({detail:'debate post unavailable'},404);
-        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,status,created_at,updated_at) VALUES(?,?,?,'visible',?,?)").bind(postId,user.id,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,spoiler,status,created_at,updated_at) VALUES(?,?,?,?,'visible',?,?)").bind(postId,user.id,text,spoiler,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
       }
     }
     if(p==='/api/community/reports'&&M==='POST'){
