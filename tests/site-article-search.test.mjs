@@ -24,7 +24,7 @@ test('search, sort and category changes reset pagination and retain bounded page
 });
 
 test('article category tabs bind all matching anchors with querySelectorAll', () => {
-  assert.match(section, /\\$\\$\\('#tb a'\\)\\.forEach/);
+  assert.ok(section.includes("$$('#tb a').forEach"));
   assert.ok(!section.includes("$('#tb a').forEach"));
 });
 
