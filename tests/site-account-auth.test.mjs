@@ -219,17 +219,19 @@ test('main site renders the requested horizontal primary row and vertical second
   }
 });
 
-test('daily anime quiz always contains five questions and rotates through seven distinct daily sets', () => {
+test('daily anime quiz selects five deterministic questions from a varied bank', () => {
   const start = page.indexOf('const QUIZ_DAILY_SETS=');
   const end = page.indexOf('async function pgQuiz()', start);
   assert.ok(start >= 0 && end > start, 'daily quiz bank exists');
   const block = page.slice(start, end);
   assert.match(block, /timeZone:'Asia\\/Kolkata'/);
-  assert.match(block, /const QUIZ_QUESTIONS=QUIZ_DAILY_SETS/);
+  assert.match(block, /const QUIZ_DAILY_POOL=QUIZ_DAILY_SETS\\.flat\\(\\)/);
+  assert.match(block, /const QUIZ_QUESTIONS=quizShuffled\\.slice\\(0,5\\)/);
   const match = /const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/.exec(block);
   assert.ok(match, 'daily question bank is parseable');
   const sets = JSON.parse(match[1]);
   assert.equal(sets.length, 7);
+  assert.equal(sets.flat().length, 35);
   for (const set of sets) {
     assert.equal(set.length, 5);
     for (const q of set) {
@@ -238,5 +240,5 @@ test('daily anime quiz always contains five questions and rotates through seven 
       assert.ok(q.q && q.why);
     }
   }
-  assert.match(page, /Daily 5 — '\+QUIZ_DATE/);
+  assert.match(page, /Daily 5 — '\\+QUIZ_DATE/);
 });
