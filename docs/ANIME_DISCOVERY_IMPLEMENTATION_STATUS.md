@@ -11,12 +11,12 @@ This status distinguishes code paths that are implemented from datasets and depl
 
 ### Community and knowledge APIs (consolidated PR #95)
 - Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions. Spoiler-marked bodies are withheld server-side until each item is explicitly revealed. Hidden debates/posts and their nested replies cannot be fetched directly; author edits cannot restore moderator-hidden arguments.
-- Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation.
-- Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard. Editorial source links are withheld until a correct solve.
+- Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation, stable public detail URLs and copy-link sharing. Private lists are excluded from direct share URLs.
+- Daily Detective: IST-day case publication, progressive hints, private answer validation, atomic hint/attempt reservation, attempt limits, scoring and opt-in leaderboard. Calendar dates are validated; editorial source links are withheld until a correct solve.
 - Character relationships: source URL/title, confidence, relation type, episode scope and spoiler severity; only reviewed published records are public.
 - Manga adaptation ranges and scene differences: source metadata, confidence, mapping type and spoiler filtering.
 - Franchise timelines: curated in-universe order stored separately from release dates.
-- Premium graph tools: filtered relationship exploration, saved-path listing/creation/deletion and 2–5-franchise comparisons; saved paths must follow actual published relationship edges and all private workspace operations require server-verified Premium or Creator entitlement.
+- Premium graph tools: filtered relationship exploration, character-name path selection, saved-path listing/creation/deletion and 2–5-franchise comparisons with relationship-type breakdowns. Saved paths and comparisons respect spoiler scope, paths must follow actual published relationship edges, and path quotas are enforced server-side.
 - Creator: Creator-only draft submission, private draft retrieval, total/7-day article views and top-article analytics. Publication requires all five editorial attestations and an explicit signed Studio action; retries are idempotent.
 - Public responses use reader display names rather than exposing raw account IDs. Detective leaderboard visibility requires opt-in.
 
