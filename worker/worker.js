@@ -721,7 +721,7 @@ export default{async fetch(req,env,ctx){
     }
     if(p==='/api/anime/relationships/odbl-export'&&M==='GET'){
       const rows=(await env.DB.prepare("SELECT anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,evidence_note,source_title,source_url,source_license,source_credit,spoiler_level,season_number,episode_number,confidence,status,updated_at FROM anime_character_relationships WHERE source_license='ODbL-1.0' ORDER BY anime_id,character_a_id,character_b_id").all()).results;
-      return R({license:'ODbL-1.0',attribution:'Anime Characters Database (ACDB)',source:'https://www.animecharactersdatabase.com/',rows});
+      return R({license:'ODbL-1.0',license_url:'https://opendatacommons.org/licenses/odbl/1-0/',attribution:'Anime Characters Database (ACDB)',source:'https://www.animecharactersdatabase.com/',rows});
     }
     if(p==='/api/anime/relationships'&&M==='GET'){
       const id=Number(u.searchParams.get('anime_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid anime_id and spoiler level required'},400);
