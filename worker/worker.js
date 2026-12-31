@@ -700,8 +700,9 @@ export default{async fetch(req,env,ctx){
       return R({mappings:rows},200,'public, max-age=60,s-maxage=120');
     }
     if(p==='/api/discovery/timeline'&&M==='GET'){
-      const franchise=String(u.searchParams.get('franchise_key')||'').trim(),order=String(u.searchParams.get('order_type')||'WATCH_ORDER').toUpperCase();
-      if(franchise.length<2||franchise.length>100||!['RELEASE','CHRONOLOGICAL','WATCH_ORDER'].includes(order)||spoilerMax===undefined)return R({detail:'valid franchise_key, order_type and spoiler scope required'},400);
+      let franchise=String(u.searchParams.get('franchise_key')||'').trim();const media=Number(u.searchParams.get('media_id')),order=String(u.searchParams.get('order_type')||'WATCH_ORDER').toUpperCase();
+      if(!franchise&&Number.isSafeInteger(media)&&media>0){const found=await env.DB.prepare("SELECT franchise_key FROM anime_timeline_entries WHERE media_id=? AND status='PUBLISHED' LIMIT 1").bind(media).first();franchise=found?.franchise_key||''}
+      if(franchise.length<2||franchise.length>100||!['RELEASE','CHRONOLOGICAL','WATCH_ORDER'].includes(order)||spoilerMax===undefined)return R({detail:'valid franchise_key or mapped media_id, order_type and spoiler scope required'},400);
       const rows=(await env.DB.prepare("SELECT id,franchise_key,media_id,media_title,order_type,position,notes,source_title,source_url,spoiler_level FROM anime_timeline_entries WHERE franchise_key=? AND order_type=? AND status='PUBLISHED' AND CASE spoiler_level WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? ORDER BY position").bind(franchise,order,spoilerMax).all()).results;
       return R({franchise_key:franchise,order_type:order,entries:rows},200,'public, max-age=60,s-maxage=120');
     }
