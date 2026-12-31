@@ -51,3 +51,9 @@ test('public discovery reads do not force authentication; write and private rout
   assert.match(source, /api\/manga\/adaptations/);
   assert.match(source, /api\/creator\/submissions/);
 });
+
+test('community debate arguments and replies expose spoilers only after an explicit reveal', () => {
+  assert.match(source, /data-reveal=/);
+  assert.match(source, /Contains spoilers/);
+  assert.match(source, /spoiler:f\.spoiler\?\.checked===true/);
+});
