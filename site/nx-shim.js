@@ -169,7 +169,7 @@ async function api(p,o){
   if(path==='/poll'&&isGet(o))return worker('/poll');
   if(path==='/poll/vote'){const d=await worker(p,o);memo.poll=d;return d}
   if(path==='/articles'&&isGet(o)){
-    if(B&&Array.isArray(B.articles))return B.articles;
+    if(B&&Array.isArray(B.articles)&&B.articles.length)return B.articles;
     try{const cached=await artData();if(Array.isArray(cached&&cached.list))return cached.list}catch(e){}
     // Missing or malformed static exports must not turn a valid published article list into a page error.
     const rows=await worker('/articles');
