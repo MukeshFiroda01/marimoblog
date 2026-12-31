@@ -602,7 +602,7 @@ export default{async fetch(req,env,ctx){
     if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
-        const rows=(await env.DB.prepare("SELECT p.id,p.side,CASE WHEN p.spoiler=1 AND ?=0 THEN '' ELSE p.body END body,p.spoiler,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(u.searchParams.get('reveal_spoilers')==='1'?1:0,id).all()).results;
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,CASE WHEN p.spoiler=1 AND p.id!=? THEN '' ELSE p.body END body,p.spoiler,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(Number(u.searchParams.get('reveal_id')||0),id).all()).results;
         return R(rows);
       }
       if(M==='POST'){
@@ -628,7 +628,7 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
       const postId=Number(m[1]);
-      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,CASE WHEN r.spoiler=1 AND ?=0 THEN '' ELSE r.body END body,r.spoiler,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(u.searchParams.get('reveal_spoilers')==='1'?1:0,postId).all()).results);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,CASE WHEN r.spoiler=1 AND r.id!=? THEN '' ELSE r.body END body,r.spoiler,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(Number(u.searchParams.get('reveal_id')||0),postId).all()).results);
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
         if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
