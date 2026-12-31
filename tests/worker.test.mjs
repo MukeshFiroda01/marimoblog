@@ -1003,6 +1003,7 @@ test('Premium graph paths and comparisons are denied to Free users and scoped to
  [s]=await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'premium',status:'active',source:'manual'});assert.equal(s,200);
  [s]=await bridge(x,{action:'upsert_character_relationships',items:[{anime_id:200,character_a_id:1,character_a_name:'A',character_b_id:2,character_b_name:'B',relation_type:'friendship',source_title:'Guide',source_url:'https://example.com/ab',spoiler_level:'none',confidence:0.8,status:'published'},{anime_id:200,character_a_id:2,character_a_name:'B',character_b_id:3,character_b_name:'C',relation_type:'rivalry',source_title:'Guide',source_url:'https://example.com/bc',spoiler_level:'none',confidence:0.9,status:'published'}]});assert.equal(s,200);
  await withQuizAuth(quizUser,async()=>{
+  [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'Broken path',nodes:[1,99]},quizAuth);assert.equal(s,400);
   [s,d]=await x.call('POST','/api/anime/graph/paths',{anime_id:200,title:'A to C',nodes:[1,2,3]},quizAuth);assert.equal(s,200);
   [s,d]=await x.call('GET','/api/anime/graph/paths?anime_id=200',undefined,quizAuth);assert.equal(d.length,1);assert.deepEqual(JSON.parse(d[0].path_json),[1,2,3]);const pathId=d[0].id;
   [s,d]=await x.call('GET','/api/anime/graph/compare?anime_ids=200,201',undefined,quizAuth);assert.equal(d.length,2);assert.equal(d[0].relationships,2);
