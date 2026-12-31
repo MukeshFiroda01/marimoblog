@@ -30,7 +30,7 @@ test('article category tabs bind all matching anchors with querySelectorAll', ()
 
 test('article list validates static export shape and falls back to the live Worker', () => {
   const shim = fs.readFileSync(new URL('../site/nx-shim.js', import.meta.url), 'utf8');
-  assert.match(shim, /if\(B&&Array\.isArray\(B\.articles\)\)return B\.articles/);
+  assert.ok(shim.includes('if(B&&Array.isArray(B.articles)&&B.articles.length)return B.articles'));
   assert.match(shim, /const cached=await artData\(\);if\(Array\.isArray\(cached&&cached\.list\)\)return cached\.list/);
   assert.match(shim, /const rows=await worker\('\/articles'\)/);
   assert.match(shim, /if\(!Array\.isArray\(rows\)\)throw new Error\('invalid article list response'\)/);
