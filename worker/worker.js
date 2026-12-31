@@ -302,18 +302,24 @@ async function studioBridge(req,env){
     }
     if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT s.id,s.user_id,s.title,s.kind,s.status,s.article_id,s.created_at,s.updated_at,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article') views_total,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article' AND v.created_at>?) views_7d FROM creator_submissions s ORDER BY s.created_at DESC LIMIT 300").bind(now()-7*86400).all()).results});
     if(d.action==='mark_creator_submission_in_review'){
-      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
-      const r=await env.DB.prepare("UPDATE creator_submissions SET status='in_review',updated_at=? WHERE id=? AND status='submitted'").bind(now(),id).run();
+      const id=Number(d.id),draftId=String(d.studio_draft_id||'');
+      if(!Number.isSafeInteger(id)||id<1||!/^[0-9a-f-]{36}$/i.test(draftId))return out({error:'valid submission id and Studio draft ID required'},400);
+      const submission=await env.DB.prepare('SELECT status,studio_draft_id FROM creator_submissions WHERE id=?').bind(id).first();
+      if(!submission)return out({error:'submission not found'},404);
+      if(submission.status==='in_review'&&submission.studio_draft_id===draftId)return out({ok:true,already_linked:true});
+      if(submission.status!=='submitted')return out({error:'submission cannot be imported in its current state'},409);
+      const r=await env.DB.prepare("UPDATE creator_submissions SET status='in_review',studio_draft_id=?,updated_at=? WHERE id=? AND status='submitted'").bind(draftId,now(),id).run();
       return out({ok:true,updated:Number(r.meta?.changes||0)});
     }
     if(d.action==='complete_creator_publication'){
-      const id=Number(d.submission_id),articleId=Number(d.article_id);
-      if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(articleId)||articleId<1)return out({error:'invalid creator publication identifiers'},400);
-      const submission=await env.DB.prepare('SELECT user_id,status,article_id FROM creator_submissions WHERE id=?').bind(id).first();
+      const id=Number(d.submission_id),articleId=Number(d.article_id),draftId=String(d.studio_draft_id||'');
+      if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(articleId)||articleId<1||!/^[0-9a-f-]{36}$/i.test(draftId))return out({error:'invalid creator publication identifiers'},400);
+      const submission=await env.DB.prepare('SELECT user_id,status,article_id,studio_draft_id FROM creator_submissions WHERE id=?').bind(id).first();
       if(!submission)return out({error:'submission not found'},404);
-      if(submission.status==='published'&&Number(submission.article_id)===articleId)return out({ok:true,already_published:true,article_id:articleId});
-      if(!['submitted','in_review'].includes(submission.status))return out({error:'submission is not eligible for publication'},409);
-      const article=await env.DB.prepare('SELECT id FROM articles WHERE id=?').bind(articleId).first();if(!article)return out({error:'public article not found'},404);
+      if(submission.status==='published'&&Number(submission.article_id)===articleId&&submission.studio_draft_id===draftId)return out({ok:true,already_published:true,article_id:articleId});
+      if(!['submitted','in_review'].includes(submission.status)||submission.studio_draft_id!==draftId)return out({error:'submission is not linked to this reviewed Studio draft'},409);
+      const article=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(articleId).first();if(!article)return out({error:'public article not found'},404);
+      if(article.studio_draft_id!==draftId)return out({error:'public article does not match the linked Studio draft'},409);
       await env.DB.batch([
         env.DB.prepare('INSERT INTO creator_article_owners(article_id,user_id,submission_id,linked_at) VALUES(?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET user_id=excluded.user_id,submission_id=excluded.submission_id,linked_at=excluded.linked_at').bind(articleId,submission.user_id,id,now()),
         env.DB.prepare("UPDATE creator_submissions SET status='published',article_id=?,updated_at=? WHERE id=?").bind(articleId,now(),id)
