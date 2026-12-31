@@ -26,10 +26,16 @@ test('manga adaptation tracker does not invent chapter-to-episode mappings', () 
   assert.match(source, /does not invent one/);
 });
 
-test('community drafts disclose browser-local storage rather than claiming public sync', () => {
-  assert.match(source, /Drafts are local and private/);
-  assert.match(source, /Public voting, replies and moderation need the community backend/);
-  assert.match(source, /Public sharing and community votes require the backend/);
+test('debates and tier lists use shared APIs with moderation, voting and spoiler controls', () => {
+  assert.match(source, /requestApi\\('\/debates'/);
+  assert.match(source, /requestApi\\('\/tier-lists'/);
+  assert.match(source, /mbx-debate-spoiler/);
+  assert.match(source, /data-reveal/);
+});
+test('Creator workspace submits drafts and reads publication-scoped analytics through authenticated APIs', () => {
+  assert.match(source, /requestApi\\('\/creator\/submissions','POST'/);
+  assert.match(source, /requestApi\\('\/creator\/analytics'/);
+  assert.match(source, /editorial review/);
 });
 
 test('premium surfaces do not pretend to unlock membership without server verification', () => {
