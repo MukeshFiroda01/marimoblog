@@ -602,7 +602,7 @@ export default{async fetch(req,env,ctx){
     if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
       const id=Number(m[1]);
       if(M==='GET'){
-        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.spoiler,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(id).all()).results;
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,CASE WHEN p.spoiler=1 AND ?=0 THEN '' ELSE p.body END body,p.spoiler,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(u.searchParams.get('reveal_spoilers')==='1'?1:0,id).all()).results;
         return R(rows);
       }
       if(M==='POST'){
@@ -628,7 +628,7 @@ export default{async fetch(req,env,ctx){
     }
     if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
       const postId=Number(m[1]);
-      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.spoiler,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(postId).all()).results);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,CASE WHEN r.spoiler=1 AND ?=0 THEN '' ELSE r.body END body,r.spoiler,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(u.searchParams.get('reveal_spoilers')==='1'?1:0,postId).all()).results);
       if(M==='POST'){
         const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
         if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
@@ -675,9 +675,9 @@ export default{async fetch(req,env,ctx){
       const r=await env.DB.prepare('SELECT count(*) n FROM community_tier_list_votes WHERE list_id=?').bind(id).first();return R({ok:true,votes:Number(r.n)});
     }
     if(p==='/api/detective/daily'&&M==='GET'){
-      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,clues_json,source_title,source_url FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();
+      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,clues_json FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();
       if(!c)return R({available:false,day_key:day,detail:'Today’s case has not been published yet.'});
-      return R({available:true,day_key:day,title:c.title,clues:JSON.parse(c.clues_json),source_title:c.source_title,source_url:c.source_url});
+      return R({available:true,day_key:day,title:c.title,clues:JSON.parse(c.clues_json)});
     }
     if(p==='/api/detective/hint'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to request hints'},401);
@@ -690,14 +690,14 @@ export default{async fetch(req,env,ctx){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to submit an answer'},401);
       if(await hit(env,req,'detective_answer',20,3600))return R({detail:'too many attempts; try again later'},429);
       const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);const id=Number(d.media_id),day=istDayKey();if(!Number.isSafeInteger(id)||id<1)return R({detail:'submit a valid anime catalogue ID'},400);
-      await ensureQuizProfile(env,user);const c=await env.DB.prepare("SELECT answer_media_id,answer_title,explanation FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
+      await ensureQuizProfile(env,user);const c=await env.DB.prepare("SELECT answer_media_id,answer_title,explanation,source_title,source_url FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
       await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
-      const row=await env.DB.prepare('SELECT attempts,hints_used,points,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({solved:true,points:Number(row.points),answer:c.answer_title,explanation:c.explanation});
+      const row=await env.DB.prepare('SELECT attempts,hints_used,points,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({solved:true,points:Number(row.points),answer:c.answer_title,explanation:c.explanation,source_title:c.source_title,source_url:c.source_url});
       if(row.attempts>=20)return R({detail:'daily attempt limit reached'},429);
       const attempts=Number(row.attempts)+1,correct=id===Number(c.answer_media_id),points=correct?Math.max(10,100-(Number(row.hints_used)*10)-((attempts-1)*5)):0;
       await env.DB.prepare('UPDATE detective_daily_scores SET attempts=?,points=?,solved_at=?,updated_at=? WHERE day_key=? AND user_id=?').bind(attempts,correct?points:0,correct?now():null,now(),day,user.id).run();
       if(!correct)return R({solved:false,correct:false,attempts_remaining:20-attempts});
-      return R({solved:true,correct:true,points,answer:c.answer_title,explanation:c.explanation});
+      return R({solved:true,correct:true,points,answer:c.answer_title,explanation:c.explanation,source_title:c.source_title,source_url:c.source_url});
     }
     if(p==='/api/detective/leaderboard'&&M==='GET'){
       const day=istDayKey(),rows=(await env.DB.prepare("SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL AND p.leaderboard_opt_in=1 ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
