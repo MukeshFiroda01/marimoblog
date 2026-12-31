@@ -49,6 +49,7 @@ test('fresh schema contains private bridge replay, publication identity, polls a
   const names=x.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);
   for(const n of ['studio_nonces','site_rev','polls','poll_options','community_integrations'])assert.ok(names.includes(n),n+' exists');
   assert.ok(x.db.prepare('PRAGMA table_info(articles)').all().some(x=>x.name==='studio_draft_id'));
+  const relationColumns=x.db.prepare('PRAGMA table_info(anime_character_relationships)').all().map(x=>x.name);assert.ok(relationColumns.includes('source_license'));assert.ok(relationColumns.includes('source_credit'));
   assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 
@@ -71,6 +72,15 @@ test('existing-D1 migrations preserve legacy data, add required bridge tables an
   assert.match(hitPlan,/hits_by_time/,'recent-hit analytics should use the timestamp index');
   assert.match(cleanupPlan,/hits_by_time/,'age-based hit cleanup should use the timestamp index');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('source-license migration adds ODbL attribution columns to an existing relationship table',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec("CREATE TABLE anime_character_relationships(id INTEGER PRIMARY KEY,anime_id INTEGER NOT NULL)");
+  db.exec(fs.readFileSync(root+'worker/character-relationship-source-license-migration.sql','utf8'));
+  const columns=db.prepare('PRAGMA table_info(anime_character_relationships)').all().map(x=>x.name);
+  assert.ok(columns.includes('source_license'));
+  assert.ok(columns.includes('source_credit'));
 });
 
 test('public reads work while direct public article writes remain disabled',async()=>{
