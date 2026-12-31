@@ -736,8 +736,8 @@ export default{async fetch(req,env,ctx){
     if(p==='/api/anime/graph/paths'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to access saved graph paths'},401);
       const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
-      const id=Number(u.searchParams.get('anime_id'));if(!Number.isSafeInteger(id)||id<1)return R({detail:'valid anime_id required'},400);
-      return R((await env.DB.prepare('SELECT id,title,path_json,created_at,updated_at FROM reader_graph_paths WHERE user_id=? AND anime_id=? ORDER BY updated_at DESC LIMIT 50').bind(user.id,id).all()).results);
+      const id=Number(u.searchParams.get('anime_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid anime_id and spoiler level required'},400);
+      const rank={none:0,mild:1,major:2}[spoiler];return R((await env.DB.prepare("SELECT id,title,path_json,spoiler_level,created_at,updated_at FROM reader_graph_paths WHERE user_id=? AND anime_id=? AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? ORDER BY updated_at DESC LIMIT 50").bind(user.id,id,rank).all()).results);
     }
     if(p==='/api/anime/graph/paths'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to save graph paths'},401);
@@ -748,7 +748,7 @@ export default{async fetch(req,env,ctx){
       const existing=await env.DB.prepare('SELECT id FROM reader_graph_paths WHERE user_id=? AND anime_id=? AND title=?').bind(user.id,anime,title).first();
       const current=await env.DB.prepare('SELECT count(*) n FROM reader_graph_paths WHERE user_id=?').bind(user.id).first();if(!existing&&Number(current?.n||0)>=50)return R({detail:'maximum 50 saved graph paths per account'},409);
       const pathNodes=nodes.map(Number);for(let i=1;i<pathNodes.length;i++){const edge=await env.DB.prepare("SELECT 1 FROM anime_character_relationships WHERE anime_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? AND ((character_a_id=? AND character_b_id=?) OR (character_a_id=? AND character_b_id=?)) LIMIT 1").bind(anime,{none:0,mild:1,major:2}[spoiler],pathNodes[i-1],pathNodes[i],pathNodes[i],pathNodes[i-1]).first();if(!edge)return R({detail:'every adjacent pair in a saved path must have a published relationship edge'},400)}
-      const r=await env.DB.prepare('INSERT INTO reader_graph_paths(user_id,anime_id,title,path_json,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,anime_id,title) DO UPDATE SET path_json=excluded.path_json,updated_at=excluded.updated_at RETURNING id').bind(user.id,anime,title,JSON.stringify(pathNodes),now(),now()).first();return R({ok:true,id:Number(r.id)});
+      const r=await env.DB.prepare('INSERT INTO reader_graph_paths(user_id,anime_id,title,path_json,spoiler_level,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,anime_id,title) DO UPDATE SET path_json=excluded.path_json,spoiler_level=excluded.spoiler_level,updated_at=excluded.updated_at RETURNING id').bind(user.id,anime,title,JSON.stringify(pathNodes),spoiler,now(),now()).first();return R({ok:true,id:Number(r.id)});
     }
     if(m=p.match(/^\/api\/anime\/graph\/paths\/(\d+)$/)&&M==='DELETE'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
