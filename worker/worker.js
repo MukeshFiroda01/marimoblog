@@ -255,13 +255,13 @@ async function studioBridge(req,env){
     if(d.action==='upsert_anime_timeline'){
       const id=Number(d.franchise_id),title=String(d.franchise_title||'').trim(),items=Array.isArray(d.items)?d.items:[];
       if(!Number.isSafeInteger(id)||id<1||!title||title.length>160||items.length<1||items.length>100)return out({error:'invalid timeline'},400);
-      await env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now()).run();
       const statements=[];
       for(const x of items){const mid=Number(x.media_id),mt=String(x.media_title||'').trim(),type=String(x.media_type||''),date=String(x.release_date||''),order=Number(x.watch_order),note=String(x.chronology_note||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');let parsed;try{parsed=new URL(url)}catch{return out({error:'timeline source URL must be HTTPS'},400)}
         if(!Number.isSafeInteger(mid)||mid<1||!mt||mt.length>180||!['ANIME','MANGA','MOVIE','OVA','SPECIAL','OTHER'].includes(type)||date&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(date)||!Number.isInteger(order)||order<1||order>500||note.length>800||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid timeline entry'},400);
         statements.push(env.DB.prepare('INSERT INTO anime_timeline_entries(franchise_id,media_id,media_title,media_type,release_date,watch_order,chronology_note,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(franchise_id,media_id) DO UPDATE SET media_title=excluded.media_title,media_type=excluded.media_type,release_date=excluded.release_date,watch_order=excluded.watch_order,chronology_note=excluded.chronology_note,source_title=excluded.source_title,source_url=excluded.source_url,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at').bind(id,mid,mt,type,date,order,note,source,url,spoiler,status,now()));
       }
-      await env.DB.batch(statements);return out({ok:true,received:items.length});
+      const header=env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now());
+      await env.DB.batch([header,...statements]);return out({ok:true,received:items.length});
     }
     if(d.action==='list_community_reports'){
       const rows=(await env.DB.prepare('SELECT * FROM community_reports ORDER BY CASE status WHEN \'OPEN\' THEN 0 WHEN \'REVIEWING\' THEN 1 ELSE 2 END,created_at DESC LIMIT 300').all()).results;return out({reports:rows});
