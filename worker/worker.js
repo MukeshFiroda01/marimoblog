@@ -739,8 +739,12 @@ export default{async fetch(req,env,ctx){
       return R(rows.map((x,i)=>({...x,rank:i+1})));
     }
     if(p==='/api/anime/relationships/odbl-export'&&M==='GET'){
-      const rows=(await env.DB.prepare("SELECT anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,evidence_note,source_title,source_url,source_license,source_credit,spoiler_level,season_number,episode_number,confidence,status,updated_at FROM anime_character_relationships WHERE source_license='ODbL-1.0' ORDER BY anime_id,character_a_id,character_b_id").all()).results;
-      return R({license:'ODbL-1.0',license_url:'https://opendatacommons.org/licenses/odbl/1-0/',attribution:'Anime Characters Database (ACDB)',source:'https://www.animecharactersdatabase.com/',rows});
+      const limit=Number(u.searchParams.get('limit')||1000),offset=Number(u.searchParams.get('offset')||0);
+      if(!Number.isInteger(limit)||limit<1||limit>1000||!Number.isInteger(offset)||offset<0||offset>1000000)return R({error:'Invalid export pagination'},400);
+      const where="source_license='ODbL-1.0'";
+      const rows=(await env.DB.prepare("SELECT anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,evidence_note,source_title,source_url,source_license,source_credit,spoiler_level,season_number,episode_number,confidence,status,updated_at FROM anime_character_relationships WHERE "+where+" ORDER BY anime_id,character_a_id,character_b_id LIMIT ? OFFSET ?").bind(limit,offset).all()).results;
+      const total=Number((await env.DB.prepare("SELECT COUNT(*) AS total FROM anime_character_relationships WHERE "+where).first())?.total||0);
+      return R({license:'ODbL-1.0',license_url:'https://opendatacommons.org/licenses/odbl/1-0/',attribution:'Anime Characters Database (ACDB)',source:'https://www.animecharactersdatabase.com/',total,limit,offset,next_offset:offset+rows.length<total?offset+rows.length:null,rows});
     }
     if(p==='/api/anime/relationships'&&M==='GET'){
       const id=Number(u.searchParams.get('anime_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid anime_id and spoiler level required'},400);
