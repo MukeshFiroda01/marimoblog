@@ -655,6 +655,10 @@ export default{async fetch(req,env,ctx){
       const rows=(await env.DB.prepare("SELECT l.id,coalesce(q.display_name,'Anime fan') creator_name,q.avatar_character_name,q.avatar_character_url,l.title,l.description,l.created_at,l.updated_at,(SELECT count(*) FROM community_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM community_tier_list_items i WHERE i.list_id=l.id) item_count FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.status='published' AND l.visibility='public' ORDER BY l.updated_at DESC LIMIT 60").all()).results;
       return R(rows);
     }
+    if(m=p.match(/^\\/api\\/community\\/tier-lists\\/(\\d+)$/)&&M==='GET'){
+      const id=Number(m[1]),row=await env.DB.prepare("SELECT l.id,l.title,l.description,l.created_at,l.updated_at,coalesce(q.display_name,'Anime fan') creator_name,(SELECT count(*) FROM community_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM community_tier_list_items i WHERE i.list_id=l.id) item_count FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.id=? AND l.status='published' AND l.visibility='public'").bind(id).first();
+      return row?R(row):R({detail:'list not found'},404);
+    }
     if(p==='/api/community/tier-lists'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to publish a tier list'},401);
       if(await hit(env,req,'community_tier_list_create',5,3600))return R({detail:'tier-list creation limit reached'},429);
