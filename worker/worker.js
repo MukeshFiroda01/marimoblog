@@ -263,6 +263,14 @@ async function studioBridge(req,env){
       const header=env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now());
       await env.DB.batch([header,...statements]);return out({ok:true,received:items.length});
     }
+    if(d.action==='get_community_target'){
+      const type=String(d.target_type||''),id=Number(d.target_id);if(!Number.isSafeInteger(id)||id<1||!['DEBATE','DEBATE_POST','DEBATE_REPLY','TIER_LIST'].includes(type))return out({error:'invalid community target'},400);
+      if(type==='DEBATE'){const row=await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.status,d.created_at,coalesce(p.display_name,'Anime fan') creator_name FROM community_debates d LEFT JOIN quiz_profiles p ON p.user_id=d.creator_id WHERE d.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      if(type==='DEBATE_POST'){const row=await env.DB.prepare("SELECT p.id,p.side,p.body,p.status,p.created_at,d.id debate_id,d.title debate_title,coalesce(q.display_name,'Anime fan') author_name FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      if(type==='DEBATE_REPLY'){const row=await env.DB.prepare("SELECT r.id,r.body,r.status,r.created_at,p.id post_id,p.side,d.id debate_id,d.title debate_title,coalesce(q.display_name,'Anime fan') author_name FROM community_debate_replies r JOIN community_debate_posts p ON p.id=r.post_id JOIN community_debates d ON d.id=p.debate_id LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      const row=await env.DB.prepare("SELECT l.id,l.title,l.description,l.status,l.visibility,l.created_at,coalesce(q.display_name,'Anime fan') creator_name FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.id=?").bind(id).first();if(!row)return out({error:'target not found'},404);
+      const items=(await env.DB.prepare('SELECT media_id,title,tier,position,note FROM community_tier_list_items WHERE list_id=? ORDER BY position').bind(id).all()).results;return out({type,...row,items});
+    }
     if(d.action==='list_community_reports'){
       const rows=(await env.DB.prepare('SELECT * FROM community_reports ORDER BY CASE status WHEN \'OPEN\' THEN 0 WHEN \'REVIEWING\' THEN 1 ELSE 2 END,created_at DESC LIMIT 300').all()).results;return out({reports:rows});
     }
