@@ -233,7 +233,7 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
   assert.equal(sets.length, 13);
   const pool = sets.flat();
   assert.equal(pool.length, 65);
-  assert.equal(new Set(pool.map(q => q.q)).size, 35, 'question wording is unique');
+  assert.equal(new Set(pool.map(q => q.q)).size, 65, 'question wording is unique');
   for (const q of pool) {
     assert.equal(q.o.length, 4);
     assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 4);
