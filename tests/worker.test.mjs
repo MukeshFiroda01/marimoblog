@@ -978,12 +978,12 @@ test('daily Detective cases keep answers private, reveal progressive hints and r
  const x=make(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());let s,d;
  [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,false);
  [s]=await bridge(x,{action:'publish_detective_case',day_key:day,title:'The Missing Symbol',clues:['The protagonist carries a straw hat.','The crew searches for a legendary treasure.'],hints:['Think of a pirate crew.','The answer is a long-running shonen series.'],answer_media_id:21,answer_title:'One Piece',explanation:'The clues point to the Straw Hat crew and their search for the One Piece.'});assert.equal(s,200);
- [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,true);assert.equal(Object.hasOwn(d,'answer_title'),false);
+ [s,d]=await x.call('GET','/api/detective/daily');assert.equal(d.available,true);assert.equal(Object.hasOwn(d,'answer_title'),false);assert.equal(Object.hasOwn(d,'source_url'),false);
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(s,200);assert.equal(d.hints_used,1);
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:22},quizAuth);assert.equal(d.correct,false);
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(d.hints_used,2);
-  [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);
+  [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);assert.equal(d.source_url,'https://example.com');
   [s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,0);x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
  });
 });
