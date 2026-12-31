@@ -8,10 +8,10 @@ const [source, page] = await Promise.all([
 ]);
 
 test('anime discovery experiences are wired into the site without a new runtime dependency', () => {
-  assert.match(page, /experiences\.js/);
-  assert.match(source, /const routes=\{explore:hub/);
+  assert.match(page, /experiences\\.js/);
+  assert.match(source, /const routes=\\{explore:hub/);
   for (const route of ['detective','graph','timeline','manga-diff','debate','tierlists','challenge','membership','creator']) {
-    assert.match(source, new RegExp('(?:^|[,\\s])' + route + ':'));
+    assert.match(source, new RegExp('(?:^|[,\\\\s])' + route + ':'));
   }
   assert.doesNotMatch(source, /<script[^>]+src=["']https?:/i);
 });
@@ -26,15 +26,21 @@ test('manga adaptation tracker does not invent chapter-to-episode mappings', () 
   assert.match(source, /does not invent one/);
 });
 
-test('debates and tier lists use shared APIs with moderation, voting and spoiler controls', () => {
-  assert.match(source, /requestApi\\('\/debates'/);
-  assert.match(source, /requestApi\\('\/tier-lists'/);
+test('public debates and tier lists use authenticated shared APIs and spoiler controls', () => {
+  assert.match(source, /requestApi\\(['"]\\/debates/);
+  assert.match(source, /requestApi\\(['"]\\/tier-lists/);
   assert.match(source, /mbx-debate-spoiler/);
   assert.match(source, /data-reveal/);
 });
-test('Creator workspace submits drafts and reads publication-scoped analytics through authenticated APIs', () => {
-  assert.match(source, /requestApi\\('\/creator\/submissions','POST'/);
-  assert.match(source, /requestApi\\('\/creator\/analytics'/);
+
+test('daily Detective displays the opt-in community leaderboard', () => {
+  assert.match(source, /requestApi\\(['"]\\/detective\\/leaderboard/);
+  assert.match(source, /Only readers who opt in to the public leaderboard appear here/);
+});
+
+test('Creator workspace submits drafts and reads publication-scoped analytics', () => {
+  assert.match(source, /requestApi\\(['"]\\/creator\\/submissions['"],['"]POST/);
+  assert.match(source, /requestApi\\(['"]\\/creator\\/analytics/);
   assert.match(source, /editorial review/);
 });
 
@@ -43,7 +49,7 @@ test('premium surfaces do not pretend to unlock membership without server verifi
 });
 
 test('membership and creator views use the authenticated entitlement API', () => {
-  assert.match(source, /api\('\/entitlements'\)/);
-  assert.match(source, /if\(!e\?\.creator\)/);
+  assert.match(source, /api\\(['"]\\/entitlements/);
+  assert.match(source, /if\\(!e\\?\\.creator\\)/);
   assert.match(source, /Verification is independent of paid membership/);
 });
