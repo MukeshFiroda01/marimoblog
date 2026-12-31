@@ -224,10 +224,10 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
   const end = page.indexOf('async function pgQuiz()', start);
   assert.ok(start >= 0 && end > start, 'daily quiz bank exists');
   const block = page.slice(start, end);
-  assert.match(block, /timeZone:'Asia\\/Kolkata'/);
-  assert.match(block, /const QUIZ_DAY_IN_CYCLE=/);
-  assert.match(block, /quizShuffled\\.slice\\(QUIZ_DAY_IN_CYCLE\\*5,QUIZ_DAY_IN_CYCLE\\*5\\+5\\)/);
-  const match = /const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/.exec(block);
+  assert.ok(block.includes("timeZone:'Asia\\\\/Kolkata'"));
+  assert.ok(block.includes('const QUIZ_DAY_IN_CYCLE='));
+  assert.ok(block.includes('quizShuffled.slice(QUIZ_DAY_IN_CYCLE*5,QUIZ_DAY_IN_CYCLE*5+5)'));
+  const match = block.match(/const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/);
   assert.ok(match, 'daily question bank is parseable');
   const sets = JSON.parse(match[1]);
   assert.equal(sets.length, 13);
@@ -239,5 +239,5 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
     assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 4);
     assert.ok(q.q && q.why);
   }
-  assert.match(page, /Daily 5 — '\\+QUIZ_DATE/);
+  assert.ok(page.includes("Daily 5 — '\\+QUIZ_DATE"));
 });
