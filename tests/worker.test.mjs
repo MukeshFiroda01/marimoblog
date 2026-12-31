@@ -1047,6 +1047,7 @@ test('Creator submissions require Creator access and publish only through Studio
  const x=make();let s,d,id;
  await withQuizAuth(quizUser,async()=>{[s]=await x.call('POST','/api/creator/submissions',{title:'A careful anime analysis',kind:'Analysis',body:'This is a source-backed draft for editorial review. '.repeat(4)},quizAuth);assert.equal(s,403)});
  [s]=await bridge(x,{action:'set_entitlement',user_id:quizUser.id,entitlement:'creator_tools',status:'active',source:'creator_approval'});assert.equal(s,200);
+ [s,d]=await bridge(x,{action:'get_user_entitlements',user_id:quizUser.id});assert.equal(s,200);assert.equal(d.entitlements.find(x=>x.entitlement==='creator_tools').status,'active');
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/creator/submissions',{title:'A careful anime analysis',kind:'Analysis',body:'This is a source-backed draft for editorial review. '.repeat(4)},quizAuth);assert.equal(s,201);id=d.id;
   [s,d]=await x.call('GET','/api/creator/submissions',undefined,quizAuth);assert.equal(d.length,1);assert.equal(d[0].status,'submitted');
