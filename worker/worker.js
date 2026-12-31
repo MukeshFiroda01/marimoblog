@@ -208,100 +208,6 @@ async function studioBridge(req,env){
   let d;try{d=JSON.parse(raw)}catch{return new Response(JSON.stringify({error:'invalid json'}),{status:400})}
   const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   try{
-    if(d.action==='upsert_detective_case'){
-      const day=String(d.day_key||''),title=String(d.title||'').trim(),prompt=String(d.prompt||'').trim(),answer=String(d.answer||'').trim().toLocaleLowerCase('en-US');
-      const clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
-      const source=String(d.source_url||'').trim(),explanation=String(d.explanation||'').trim();
-      let url;try{url=new URL(source)}catch{return out({error:'source_url must be an absolute HTTPS URL'},400)}
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||prompt.length<10||prompt.length>1200||answer.length<2||answer.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>3||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!['https:'].includes(url.protocol)||explanation.length>1200)return out({error:'invalid Detective case fields'},400);
-      const digest=await hex(answer);
-      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,prompt,clues_json,hints_json,answer_hash,explanation,source_url,status,created_at) VALUES(?,?,?,?,?,?,?,?, 'PUBLISHED', ?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,prompt=excluded.prompt,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_hash=excluded.answer_hash,explanation=excluded.explanation,source_url=excluded.source_url,status='PUBLISHED'").bind(day,title,prompt,JSON.stringify(clues),JSON.stringify(hints),digest,explanation,url.href,now()).run();
-      return out({ok:true,day_key:day});
-    }
-    if(d.action==='moderate_ugc'){
-      const type=String(d.content_type||''),id=Number(d.content_id),status=String(d.status||'');
-      if(!Number.isSafeInteger(id)||id<1)return out({error:'valid content_id required'},400);
-      let result;
-      if(type==='DEBATE'&&['PUBLISHED','REJECTED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_debates SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();
-      else if(type==='DEBATE_REPLY'&&['PUBLISHED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_debate_replies SET status=? WHERE id=?').bind(status,id).run();
-      else if(type==='TIER_LIST'&&['PUBLISHED','REJECTED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();
-      else if(type==='REPORT'&&['REVIEWING','ACTIONED','DISMISSED'].includes(status))result=await env.DB.prepare('UPDATE reader_ugc_reports SET status=? WHERE id=?').bind(status,id).run();
-      else return out({error:'invalid moderation action'},400);
-      return out({ok:true,updated:Number(result.meta?.changes||0)});
-    }
-    if(d.action==='create_story_edge'){
-      const media=Number(d.source_media_id),from=Number(d.from_character_id),to=Number(d.to_character_id),relation=String(d.relation||''),evidence=String(d.evidence||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),confidence=Number(d.confidence),spoiler=String(d.spoiler_level||'NONE'),scope=String(d.spoiler_scope||'').trim();
-      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
-      if(![media,from,to].every(x=>Number.isSafeInteger(x)&&x>0)||from===to||!['FAMILY','FRIEND','RIVAL','ROMANCE','MENTOR','ALLY','ANTAGONIST','OTHER'].includes(relation)||evidence.length<20||evidence.length>1200||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!Number.isFinite(confidence)||confidence<0||confidence>1||!['NONE','SEASON','SERIES'].includes(spoiler)||scope.length>120)return out({error:'invalid story relationship evidence'},400);
-      const r=await env.DB.prepare("INSERT OR IGNORE INTO anime_story_edges(source_media_id,from_character_id,to_character_id,relation,evidence,source_title,source_url,confidence,spoiler_level,spoiler_scope,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(media,from,to,relation,evidence,sourceTitle,url.href,confidence,spoiler,scope,now()).run();
-      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
-    }
-    if(d.action==='create_manga_mapping'){
-      const manga=Number(d.manga_id),anime=Number(d.anime_id),cs=Number(d.chapter_start),ce=Number(d.chapter_end),es=Number(d.episode_start),ee=Number(d.episode_end),type=String(d.mapping_type||''),evidence=String(d.evidence||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),confidence=Number(d.confidence),spoiler=String(d.spoiler_level||'NONE');
-      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
-      if(![manga,anime,cs,ce,es,ee].every(x=>Number.isSafeInteger(x)&&x>0)||ce<cs||ee<es||!['ADAPTS','PARTIAL','OMITS','CHANGES'].includes(type)||evidence.length<20||evidence.length>1200||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!Number.isFinite(confidence)||confidence<0||confidence>1||!['NONE','SEASON','SERIES'].includes(spoiler))return out({error:'invalid manga-to-anime mapping evidence'},400);
-      const r=await env.DB.prepare("INSERT OR IGNORE INTO manga_episode_mappings(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,evidence,source_title,source_url,confidence,spoiler_level,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(manga,anime,cs,ce,es,ee,type,evidence,sourceTitle,url.href,confidence,spoiler,now()).run();
-      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
-    }
-    if(d.action==='create_timeline_entry'){
-      const franchise=String(d.franchise_key||'').trim(),media=Number(d.media_id),title=String(d.media_title||'').trim(),order=String(d.order_type||''),position=Number(d.position),notes=String(d.notes||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),spoiler=String(d.spoiler_level||'NONE');
-      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
-      if(franchise.length<2||franchise.length>100||!Number.isSafeInteger(media)||media<1||!title||title.length>180||!['RELEASE','CHRONOLOGICAL','WATCH_ORDER'].includes(order)||!Number.isSafeInteger(position)||position<1||notes.length>1000||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!['NONE','SEASON','SERIES'].includes(spoiler))return out({error:'invalid timeline entry evidence'},400);
-      const r=await env.DB.prepare("INSERT OR IGNORE INTO anime_timeline_entries(franchise_key,media_id,media_title,order_type,position,notes,source_title,source_url,spoiler_level,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(franchise,media,title,order,position,notes,sourceTitle,url.href,spoiler,now()).run();
-      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
-    }
-    if(d.action==='publish_discovery_record'){
-      const type=String(d.record_type||''),id=Number(d.id),status=String(d.status||'PUBLISHED');
-      if(!Number.isSafeInteger(id)||id<1||!['PUBLISHED','REJECTED'].includes(status))return out({error:'invalid record publication fields'},400);
-      const table=type==='STORY_EDGE'?'anime_story_edges':type==='MANGA_MAPPING'?'manga_episode_mappings':type==='TIMELINE'?'anime_timeline_entries':'';
-      if(!table)return out({error:'invalid discovery record type'},400);
-      const result=await env.DB.prepare('UPDATE '+table+' SET status=? WHERE id=?').bind(status,id).run();
-      return out({ok:true,updated:Number(result.meta?.changes||0)});
-    }
-    if(d.action==='upsert_detective_case'){
-      const day=String(d.day_key||''),title=String(d.title||'').trim(),prompt=String(d.prompt||'').trim(),answer=String(d.answer||'').trim().toLocaleLowerCase('en-US');
-      const clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
-      const source=String(d.source_url||'').trim(),explanation=String(d.explanation||'').trim();
-      let url;try{url=new URL(source)}catch{return out({error:'source_url must be an absolute HTTPS URL'},400)}
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||prompt.length<10||prompt.length>1200||answer.length<2||answer.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>3||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!['https:'].includes(url.protocol)||explanation.length>1200)return out({error:'invalid Detective case fields'},400);
-      const digest=await hex(answer);
-      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,prompt,clues_json,hints_json,answer_hash,explanation,source_url,status,created_at) VALUES(?,?,?,?,?,?,?,?, 'PUBLISHED', ?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,prompt=excluded.prompt,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_hash=excluded.answer_hash,explanation=excluded.explanation,source_url=excluded.source_url,status='PUBLISHED'").bind(day,title,prompt,JSON.stringify(clues),JSON.stringify(hints),digest,explanation,url.href,now()).run();
-      return out({ok:true,day_key:day});
-    }
-    if(d.action==='moderate_ugc'){
-      const type=String(d.content_type||''),id=Number(d.content_id),status=String(d.status||'');
-      if(!Number.isSafeInteger(id)||id<1)return out({error:'valid content_id required'},400);
-      let result;
-      if(type==='DEBATE'&&['PUBLISHED','REJECTED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_debates SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();
-      else if(type==='DEBATE_REPLY'&&['PUBLISHED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_debate_replies SET status=? WHERE id=?').bind(status,id).run();
-      else if(type==='TIER_LIST'&&['PUBLISHED','REJECTED','HIDDEN'].includes(status))result=await env.DB.prepare('UPDATE reader_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();
-      else if(type==='REPORT'&&['REVIEWING','ACTIONED','DISMISSED'].includes(status))result=await env.DB.prepare('UPDATE reader_ugc_reports SET status=? WHERE id=?').bind(status,id).run();
-      else return out({error:'invalid moderation action'},400);
-      return out({ok:true,updated:Number(result.meta?.changes||0)});
-    }
-    if(d.action==='publish_discovery_record'){
-      const type=String(d.record_type||''),id=Number(d.id),status=String(d.status||'PUBLISHED');
-      if(!Number.isSafeInteger(id)||id<1||!['PUBLISHED','REJECTED'].includes(status))return out({error:'invalid record publication fields'},400);
-      const table=type==='STORY_EDGE'?'anime_story_edges':type==='MANGA_MAPPING'?'manga_episode_mappings':type==='TIMELINE'?'anime_timeline_entries':'';
-      if(!table)return out({error:'invalid discovery record type'},400);
-      const result=await env.DB.prepare('UPDATE '+table+' SET status=? WHERE id=?').bind(status,id).run();
-      return out({ok:true,updated:Number(result.meta?.changes||0)});
-    }
-    if(d.action==='list_creator_submissions'){
-      const rows=(await env.DB.prepare("SELECT id,user_id,kind,title,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE status IN ('SUBMITTED','IN_REVIEW','APPROVED') ORDER BY created_at ASC LIMIT 100").all()).results;
-      return out({submissions:rows});
-    }
-    if(d.action==='get_creator_submission'){
-      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'valid submission id required'},400);
-      const row=await env.DB.prepare('SELECT id,user_id,kind,title,body,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE id=?').bind(id).first();
-      return row?out({submission:row}):out({error:'submission not found'},404);
-    }
-    if(d.action==='update_creator_submission'){
-      const id=Number(d.id),status=String(d.status||''),draft=typeof d.studio_draft_id==='string'?d.studio_draft_id:null,article=d.public_article_id==null?null:Number(d.public_article_id);
-      if(!Number.isSafeInteger(id)||id<1||!['IN_REVIEW','APPROVED','REJECTED','PUBLISHED'].includes(status)||(article!==null&&(!Number.isSafeInteger(article)||article<1)))return out({error:'invalid creator submission update'},400);
-      const r=await env.DB.prepare('UPDATE creator_submissions SET status=?,studio_draft_id=COALESCE(?,studio_draft_id),public_article_id=COALESCE(?,public_article_id),updated_at=? WHERE id=?').bind(status,draft,article,now(),id).run();
-      return out({ok:true,updated:Number(r.meta?.changes||0)});
-    }
     if(d.action==='set_entitlement'){
       const userId=typeof d.user_id==='string'?d.user_id.trim():'';
       const entitlement=String(d.entitlement||''),status=String(d.status||''),source=String(d.source||'manual');
@@ -312,6 +218,103 @@ async function studioBridge(req,env){
       if(!userId||userId.length>80||!allowedEntitlements.has(entitlement)||!['active','revoked'].includes(status)||!allowedSources.has(source)||!Number.isSafeInteger(startsAt)||(expiresAt!==null&&(!Number.isSafeInteger(expiresAt)||expiresAt<=startsAt)))return out({error:'invalid entitlement fields'},400);
       await env.DB.prepare('INSERT INTO reader_entitlements(user_id,entitlement,status,source,starts_at,expires_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,entitlement) DO UPDATE SET status=excluded.status,source=excluded.source,starts_at=excluded.starts_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(userId,entitlement,status,source,startsAt,expiresAt,now()).run();
       return out({ok:true,user_id:userId,entitlement,status});
+    }
+    if(d.action==='publish_detective_case'){
+      const day=String(d.day_key||''),title=String(d.title||'').trim(),clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
+      const answerId=Number(d.answer_media_id),answerTitle=String(d.answer_title||'').trim(),explanation=String(d.explanation||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'');
+      let source;try{source=new URL(sourceUrl)}catch{return out({error:'Detective source URL must be HTTPS'},400)}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500||!sourceTitle||sourceTitle.length>180||source.protocol!=='https:'||sourceUrl.length>2048)return out({error:'invalid Detective case'},400);
+      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,source_title,source_url,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,source_title=excluded.source_title,source_url=excluded.source_url,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,sourceTitle,sourceUrl,now()).run();
+      return out({ok:true,day_key:day});
+    }
+    if(d.action==='upsert_character_relationships'){
+      if(!Array.isArray(d.items)||d.items.length<1||d.items.length>100)return out({error:'send 1–100 relationship records'},400);
+      const types=new Set(['family','friendship','rivalry','romance','mentorship','alliance','antagonism','other']),spoilers=new Set(['none','mild','major']);
+      const items=[];
+      for(const x of d.items){const anime=Number(x.anime_id),a=Number(x.character_a_id),b=Number(x.character_b_id),an=String(x.character_a_name||'').trim(),bn=String(x.character_b_name||'').trim(),type=String(x.relation_type||''),notes=String(x.notes||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),season=x.season_number==null?null:Number(x.season_number),episode=x.episode_number==null?null:Number(x.episode_number),confidence=Number(x.confidence),status=String(x.status||'pending');
+        let parsed;try{parsed=new URL(url)}catch{return out({error:'relationship source URL must be HTTPS'},400)}
+        if(!Number.isSafeInteger(anime)||anime<1||!Number.isSafeInteger(a)||a<1||!Number.isSafeInteger(b)||b<1||a===b||!an||an.length>120||!bn||bn.length>120||!types.has(type)||notes.length>1200||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!spoilers.has(spoiler)||!Number.isFinite(confidence)||confidence<0||confidence>1||!['pending','published','rejected'].includes(status)||(season!==null&&(!Number.isInteger(season)||season<1||season>100))||(episode!==null&&(!Number.isInteger(episode)||episode<1||episode>10000)))return out({error:'invalid relationship record'},400);
+        items.push({anime,a,b,an,bn,type,notes,source,url,spoiler,season,episode,confidence,status});
+      }
+      const stmts=items.map(x=>env.DB.prepare("INSERT INTO anime_character_relationships(anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,source_title,source_url,spoiler_level,season_number,episode_number,confidence,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(anime_id,character_a_id,character_b_id,relation_type,source_url) DO UPDATE SET character_a_name=excluded.character_a_name,character_b_name=excluded.character_b_name,notes=excluded.notes,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,season_number=excluded.season_number,episode_number=excluded.episode_number,confidence=excluded.confidence,status=excluded.status,updated_at=excluded.updated_at").bind(x.anime,x.a,x.an,x.b,x.bn,x.type,x.notes,x.source,x.url,x.spoiler,x.season,x.episode,x.confidence,x.status,now()));
+      await env.DB.batch(stmts);return out({ok:true,received:items.length});
+    }
+    if(d.action==='upsert_manga_mapping'){
+      const x=d,ids=[Number(x.manga_id),Number(x.anime_id)],cs=[Number(x.chapter_start),Number(x.chapter_end)],es=[Number(x.episode_start),Number(x.episode_end)],type=String(x.mapping_type||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),confidence=Number(x.confidence),status=String(x.status||'pending');
+      let parsed;try{parsed=new URL(url)}catch{return out({error:'mapping source URL must be HTTPS'},400)}
+      if(ids.some(n=>!Number.isSafeInteger(n)||n<1)||cs.some(n=>!Number.isSafeInteger(n)||n<1)||cs[1]<cs[0]||es.some(n=>!Number.isSafeInteger(n)||n<1)||es[1]<es[0]||!['exact','approximate','partial'].includes(type)||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!Number.isFinite(confidence)||confidence<0||confidence>1||!['pending','published','rejected'].includes(status))return out({error:'invalid manga mapping'},400);
+      const r=await env.DB.prepare("INSERT INTO manga_episode_mappings(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,source_title,source_url,spoiler_level,confidence,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,source_url) DO UPDATE SET mapping_type=excluded.mapping_type,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,confidence=excluded.confidence,status=excluded.status,updated_at=excluded.updated_at RETURNING id").bind(ids[0],ids[1],cs[0],cs[1],es[0],es[1],type,source,url,spoiler,confidence,status,now()).first();
+      return out({ok:true,id:Number(r.id)});
+    }
+    if(d.action==='upsert_manga_difference'){
+      const x=d,manga=Number(x.manga_id),anime=Number(x.anime_id),chapter=Number(x.chapter_number),episode=Number(x.episode_number),type=String(x.difference_type||''),summary=String(x.summary||'').trim(),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');
+      let parsed;try{parsed=new URL(url)}catch{return out({error:'difference source URL must be HTTPS'},400)}
+      if([manga,anime,chapter,episode].some(n=>!Number.isSafeInteger(n)||n<1)||!['omitted','added','reordered','changed','expanded','censored'].includes(type)||summary.length<10||summary.length>1200||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid scene difference'},400);
+      const r=await env.DB.prepare("INSERT INTO manga_scene_differences(manga_id,anime_id,chapter_number,episode_number,difference_type,summary,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(manga_id,anime_id,chapter_number,episode_number,difference_type,source_url) DO UPDATE SET summary=excluded.summary,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at RETURNING id").bind(manga,anime,chapter,episode,type,summary,source,url,spoiler,status,now()).first();
+      return out({ok:true,id:Number(r.id)});
+    }
+    if(d.action==='upsert_anime_timeline'){
+      const id=Number(d.franchise_id),title=String(d.franchise_title||'').trim(),items=Array.isArray(d.items)?d.items:[];
+      if(!Number.isSafeInteger(id)||id<1||!title||title.length>160||items.length<1||items.length>100)return out({error:'invalid timeline'},400);
+      const statements=[];
+      for(const x of items){const mid=Number(x.media_id),mt=String(x.media_title||'').trim(),type=String(x.media_type||''),date=String(x.release_date||''),order=Number(x.watch_order),note=String(x.chronology_note||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');let parsed;try{parsed=new URL(url)}catch{return out({error:'timeline source URL must be HTTPS'},400)}
+        if(!Number.isSafeInteger(mid)||mid<1||!mt||mt.length>180||!['ANIME','MANGA','MOVIE','OVA','SPECIAL','OTHER'].includes(type)||date&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(date)||!Number.isInteger(order)||order<1||order>500||note.length>800||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid timeline entry'},400);
+        statements.push(env.DB.prepare('INSERT INTO anime_timeline_entries(franchise_id,media_id,media_title,media_type,release_date,watch_order,chronology_note,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(franchise_id,media_id) DO UPDATE SET media_title=excluded.media_title,media_type=excluded.media_type,release_date=excluded.release_date,watch_order=excluded.watch_order,chronology_note=excluded.chronology_note,source_title=excluded.source_title,source_url=excluded.source_url,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at').bind(id,mid,mt,type,date,order,note,source,url,spoiler,status,now()));
+      }
+      const header=env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now());
+      await env.DB.batch([header,...statements]);return out({ok:true,received:items.length});
+    }
+    if(d.action==='get_community_target'){
+      const type=String(d.target_type||''),id=Number(d.target_id);if(!Number.isSafeInteger(id)||id<1||!['DEBATE','DEBATE_POST','DEBATE_REPLY','TIER_LIST'].includes(type))return out({error:'invalid community target'},400);
+      if(type==='DEBATE'){const row=await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.status,d.created_at,coalesce(p.display_name,'Anime fan') creator_name FROM community_debates d LEFT JOIN quiz_profiles p ON p.user_id=d.creator_id WHERE d.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      if(type==='DEBATE_POST'){const row=await env.DB.prepare("SELECT p.id,p.side,p.body,p.status,p.created_at,d.id debate_id,d.title debate_title,coalesce(q.display_name,'Anime fan') author_name FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      if(type==='DEBATE_REPLY'){const row=await env.DB.prepare("SELECT r.id,r.body,r.status,r.created_at,p.id post_id,p.side,d.id debate_id,d.title debate_title,coalesce(q.display_name,'Anime fan') author_name FROM community_debate_replies r JOIN community_debate_posts p ON p.id=r.post_id JOIN community_debates d ON d.id=p.debate_id LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.id=?").bind(id).first();return row?out({type,...row}):out({error:'target not found'},404)}
+      const row=await env.DB.prepare("SELECT l.id,l.title,l.description,l.status,l.visibility,l.created_at,coalesce(q.display_name,'Anime fan') creator_name FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.id=?").bind(id).first();if(!row)return out({error:'target not found'},404);
+      const items=(await env.DB.prepare('SELECT media_id,title,tier,position,note FROM community_tier_list_items WHERE list_id=? ORDER BY position').bind(id).all()).results;return out({type,...row,items});
+    }
+    if(d.action==='list_community_reports'){
+      const rows=(await env.DB.prepare('SELECT * FROM community_reports ORDER BY CASE status WHEN \'OPEN\' THEN 0 WHEN \'REVIEWING\' THEN 1 ELSE 2 END,created_at DESC LIMIT 300').all()).results;return out({reports:rows});
+    }
+    if(d.action==='moderate_community_report'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['REVIEWING','ACTIONED','DISMISSED'].includes(status))return out({error:'invalid moderation action'},400);
+      await env.DB.prepare('UPDATE community_reports SET status=? WHERE id=?').bind(status,id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_debate'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['open','locked','hidden'].includes(status))return out({error:'invalid debate status'},400);
+      await env.DB.prepare('UPDATE community_debates SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_debate_post'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['visible','hidden'].includes(status))return out({error:'invalid post status'},400);
+      await env.DB.prepare('UPDATE community_debate_posts SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_debate_reply'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['visible','hidden'].includes(status))return out({error:'invalid reply status'},400);
+      await env.DB.prepare('UPDATE community_debate_replies SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_tier_list'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['draft','published','hidden'].includes(status))return out({error:'invalid tier-list status'},400);
+      await env.DB.prepare('UPDATE community_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='get_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const row=await env.DB.prepare('SELECT id,user_id,title,kind,body,status,article_id,created_at,updated_at FROM creator_submissions WHERE id=?').bind(id).first();
+      return row?out(row):out({error:'submission not found'},404);
+    }
+    if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT s.id,s.user_id,s.title,s.kind,s.status,s.article_id,s.created_at,s.updated_at,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article') views_total,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article' AND v.created_at>?) views_7d FROM creator_submissions s ORDER BY s.created_at DESC LIMIT 300").bind(now()-7*86400).all()).results});
+    if(d.action==='publish_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const checks=d.review_checks||{};if(!['factuality','sources','originality','rights','safety'].every(k=>checks[k]===true))return out({error:'all editorial review checks must be confirmed before publication'},400);
+      const sub=await env.DB.prepare('SELECT * FROM creator_submissions WHERE id=?').bind(id).first();if(!sub)return out({error:'submission not found'},404);if(sub.status==='published'&&sub.article_id)return out({ok:true,article_id:Number(sub.article_id),already_published:true});if(!['submitted','in_review'].includes(sub.status))return out({error:'submission is not publishable'},409);
+      const draftId='creator-submission:'+id;
+      const existing=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+      let articleId;
+      if(existing)articleId=Number(existing.id);else{const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,studio_draft_id) VALUES(?,?,?,?)').bind(sub.kind,sub.title,sub.body,draftId).run();articleId=Number(r.meta.last_row_id)}
+      await env.DB.batch([env.DB.prepare('INSERT INTO creator_article_owners(article_id,user_id,submission_id,linked_at) VALUES(?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET user_id=excluded.user_id,submission_id=excluded.submission_id,linked_at=excluded.linked_at').bind(articleId,sub.user_id,id,now()),env.DB.prepare("UPDATE creator_submissions SET status='published',article_id=?,updated_at=? WHERE id=?").bind(articleId,now(),id)]);
+      await bumpRev(env);return out({ok:true,article_id:articleId},201);
+    }
+    if(d.action==='reject_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const r=await env.DB.prepare("UPDATE creator_submissions SET status='rejected',updated_at=? WHERE id=? AND status IN ('submitted','in_review')").bind(now(),id).run();return out({ok:!!r.meta.changes});
     }
     if(d.action==='overview'){
       const [a,c]=await Promise.all([env.DB.prepare('SELECT count(*) n FROM articles').first(),env.DB.prepare('SELECT count(*) n FROM comments').first()]);
@@ -566,213 +569,183 @@ export default{async fetch(req,env,ctx){
       await env.DB.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=?,updated_at=? WHERE user_id=?').bind(d.opt_in?1:0,now(),user.id).run();
       return R({ok:true,leaderboard_opt_in:d.opt_in});
     }
-    if(p==='/api/debates'&&M==='GET'){
-      const limit=Math.min(30,Math.max(1,Number(u.searchParams.get('limit'))||20)),before=Number(u.searchParams.get('before')||0),spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),rank={NONE:0,SEASON:1,SERIES:2}[spoiler];
-      if(!Number.isSafeInteger(before)||before<0||rank===undefined)return R({detail:'invalid cursor or spoiler scope'},400);
-      const rows=(await env.DB.prepare("SELECT d.id,d.user_id,d.topic,d.series,CASE WHEN CASE d.spoiler_scope WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? THEN d.context ELSE '' END context,d.for_label,d.against_label,d.spoiler_scope,d.created_at,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='FOR') votes_for,(SELECT count(*) FROM reader_debate_votes v WHERE v.debate_id=d.id AND v.side='AGAINST') votes_against,(SELECT count(*) FROM reader_debate_replies r WHERE r.debate_id=d.id AND r.status='PUBLISHED') replies FROM reader_debates d WHERE d.status='PUBLISHED' AND (?=0 OR d.id<?) ORDER BY d.id DESC LIMIT ?").bind(rank,before,before,limit).all()).results;
-      return R({debates:rows},200,'public, max-age=15, s-maxage=30');
+    if(p==='/api/community/debates'&&M==='GET'){
+      const rows=(await env.DB.prepare("SELECT d.id,d.title,d.anime_title,d.created_at,d.updated_at,(SELECT count(*) FROM community_debate_posts p WHERE p.debate_id=d.id AND p.status='visible') post_count,(SELECT count(*) FROM community_debate_votes v WHERE v.debate_id=d.id) vote_count FROM community_debates d WHERE d.status='open' ORDER BY d.updated_at DESC LIMIT 12").all()).results;
+      return R(rows);
     }
-    if(p==='/api/debates'&&M==='POST'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to create a debate'},401);
-      if(await hit(env,req,'debate_create',4,3600))return R({detail:'debate creation limit reached'},429);
+    if(p==='/api/community/debates'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to start a debate'},401);
+      if(await hit(env,req,'community_debate_create',5,3600))return R({detail:'debate creation limit reached'},429);
       const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);
-      const topic=String(d.topic||'').trim(),series=String(d.series||'').trim(),context=String(d.context||'').trim(),forLabel=String(d.for_label||'For').trim(),againstLabel=String(d.against_label||'Against').trim(),spoiler=String(d.spoiler_scope||'NONE');
-      if(topic.length<8||topic.length>180||series.length>100||context.length>1600||!forLabel||forLabel.length>60||!againstLabel||againstLabel.length>60||!['NONE','SEASON','SERIES'].includes(spoiler))return R({detail:'invalid debate fields'},400);
-      const r=await env.DB.prepare("INSERT INTO reader_debates(user_id,topic,series,context,for_label,against_label,spoiler_scope,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'PENDING',?,?)").bind(user.id,topic,series,context,forLabel,againstLabel,spoiler,now(),now()).run();
-      return R({ok:true,id:Number(r.meta.last_row_id),status:'PENDING'},201,'private, no-store');
+      const title=String(d.title||'').trim(),anime=String(d.anime_title||'').trim();
+      if(title.length<8||title.length>180||anime.length>120)return R({detail:'title must be 8–180 characters; anime title max 120'},400);
+      await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debates(creator_id,title,anime_title,status,created_at,updated_at) VALUES(?,?,?,'open',?,?)").bind(user.id,title,anime,now(),now()).run();
+      return R({ok:true,id:Number(r.meta.last_row_id)},201);
     }
-    const debateMatch=p.match(/^\/api\/debates\/(\d+)(?:\/(vote|replies|report))?$/);
-    if(debateMatch){
-      const id=Number(debateMatch[1]),action=debateMatch[2]||'detail',spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),rank={NONE:0,SEASON:1,SERIES:2}[spoiler];
-      if(!Number.isSafeInteger(id)||id<1||rank===undefined)return R({detail:'invalid debate id or spoiler scope'},400);
-      const debate=await env.DB.prepare("SELECT id,user_id,topic,series,context,for_label,against_label,spoiler_scope,created_at FROM reader_debates WHERE id=? AND status='PUBLISHED'").bind(id).first();
-      if(!debate)return R({detail:'debate not found'},404);
-      if(M==='GET'&&action==='detail'){
-        const replies=(await env.DB.prepare("SELECT id,user_id,body,spoiler,created_at FROM reader_debate_replies WHERE debate_id=? AND status='PUBLISHED' ORDER BY id DESC LIMIT 50").bind(id).all()).results;
-        const counts=await env.DB.prepare("SELECT sum(side='FOR') votes_for,sum(side='AGAINST') votes_against FROM reader_debate_votes WHERE debate_id=?").bind(id).first();
-        const reveal=({NONE:0,SEASON:1,SERIES:2}[debate.spoiler_scope]||0)<=rank;
-        return R({...debate,context:reveal?debate.context:'',spoiler_hidden:!reveal,votes_for:Number(counts.votes_for||0),votes_against:Number(counts.votes_against||0),replies:replies.map(x=>({...x,spoiler:!!x.spoiler}))},200,'public, max-age=10');
+    if(m=p.match(/^\/api\/community\/debates\/(\d+)\/posts$/)){
+      const id=Number(m[1]);
+      if(M==='GET'){
+        const rows=(await env.DB.prepare("SELECT p.id,p.side,p.body,p.created_at,p.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_posts p LEFT JOIN quiz_profiles q ON q.user_id=p.user_id WHERE p.debate_id=? AND p.status='visible' ORDER BY p.created_at ASC LIMIT 30").bind(id).all()).results;
+        return R(rows);
       }
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to participate'},401);
-      if(M==='POST'&&action==='vote'){
-        const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
-        const side=String(d.side||'');if(!['FOR','AGAINST'].includes(side))return R({detail:'side must be FOR or AGAINST'},400);
-        if(debate.user_id===user.id)return R({detail:'authors cannot vote on their own debate'},403);
-        await env.DB.prepare('INSERT INTO reader_debate_votes(debate_id,user_id,side,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(debate_id,user_id) DO UPDATE SET side=excluded.side,updated_at=excluded.updated_at').bind(id,user.id,side,now(),now()).run();
-        return R({ok:true,side});
-      }
-      if(M==='POST'&&action==='replies'){
-        if(await hit(env,req,'debate_reply',12,3600))return R({detail:'reply limit reached'},429);
-        const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
-        const text=typeof d.body==='string'?d.body.trim():'',spoiler=d.spoiler?1:0;
-        if(!text||text.length>1200)return R({detail:'reply must be 1–1200 characters'},400);
-        const r=await env.DB.prepare("INSERT INTO reader_debate_replies(debate_id,user_id,body,spoiler,status,created_at) VALUES(?,?,?,?, 'PUBLISHED', ?)").bind(id,user.id,text,spoiler,now()).run();
-        return R({ok:true,id:Number(r.meta.last_row_id)},201);
-      }
-      if(M==='POST'&&action==='report'){
-        const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
-        const reason=String(d.reason||'OTHER'),details=String(d.details||'').trim();
-        if(!['SPAM','HARASSMENT','HATE','SPOILERS','MISINFORMATION','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
-        await env.DB.prepare("INSERT OR IGNORE INTO reader_ugc_reports(reporter_id,content_type,content_id,reason,details,status,created_at) VALUES(?,'DEBATE',?,?,?,'OPEN',?)").bind(user.id,id,reason,details,now()).run();
-        return R({ok:true,received:true});
+      if(M==='POST'){
+        const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to contribute'},401);
+        if(await hit(env,req,'community_debate_post',10,3600))return R({detail:'posting limit reached'},429);
+        const d=await body(req,8192);if(d===null)return R({detail:'too big'},413);
+        const side=String(d.side||''),text=String(d.body||'').trim();
+        if(!['PRO','CON'].includes(side)||text.length<20||text.length>3000)return R({detail:'choose PRO or CON and write 20–3,000 characters'},400);
+        const debate=await env.DB.prepare("SELECT id FROM community_debates WHERE id=? AND status='open'").bind(id).first();if(!debate)return R({detail:'debate is closed or unavailable'},404);
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_posts(debate_id,user_id,side,body,status,created_at,updated_at) VALUES(?,?,?,?,'visible',?,?) ON CONFLICT(debate_id,user_id,side) DO UPDATE SET body=excluded.body,status='visible',updated_at=excluded.updated_at RETURNING id").bind(id,user.id,side,text,now(),now()).first();
+        await env.DB.prepare('UPDATE community_debates SET updated_at=? WHERE id=?').bind(now(),id).run();
+        return R({ok:true,id:Number(r.id)});
       }
     }
-    const replyReport=p.match(/^\/api\/debate-replies\/(\d+)\/report$/);
-    if(replyReport&&M==='POST'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report a reply'},401);
-      const id=Number(replyReport[1]),reply=await env.DB.prepare("SELECT id FROM reader_debate_replies WHERE id=? AND status='PUBLISHED'").bind(id).first();
-      if(!reply)return R({detail:'reply not found'},404);
+    if(m=p.match(/^\/api\/community\/debates\/(\d+)\/vote$/)&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
+      const id=Number(m[1]),d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
+      const side=String(d.side||'');if(!['PRO','CON'].includes(side))return R({detail:'vote for PRO or CON'},400);
+      const open=await env.DB.prepare("SELECT id FROM community_debates WHERE id=? AND status='open'").bind(id).first();if(!open)return R({detail:'debate is closed or unavailable'},404);
+      await env.DB.prepare('INSERT INTO community_debate_votes(debate_id,user_id,side,created_at) VALUES(?,?,?,?) ON CONFLICT(debate_id,user_id) DO UPDATE SET side=excluded.side,created_at=excluded.created_at').bind(id,user.id,side,now()).run();
+      const counts=await env.DB.prepare("SELECT side,count(*) votes FROM community_debate_votes WHERE debate_id=? GROUP BY side").bind(id).all();
+      return R({ok:true,votes:counts.results});
+    }
+    if(m=p.match(/^\/api\/community\/debate-posts\/(\d+)\/replies$/)){
+      const postId=Number(m[1]);
+      if(M==='GET')return R((await env.DB.prepare("SELECT r.id,r.body,r.created_at,r.updated_at,coalesce(q.display_name,'Anime fan') display_name,q.avatar_character_name,q.avatar_character_url FROM community_debate_replies r LEFT JOIN quiz_profiles q ON q.user_id=r.user_id WHERE r.post_id=? AND r.status='visible' ORDER BY r.created_at ASC LIMIT 50").bind(postId).all()).results);
+      if(M==='POST'){
+        const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to reply'},401);
+        if(await hit(env,req,'community_debate_reply',20,3600))return R({detail:'reply limit reached'},429);
+        const d=await body(req,4096);if(d===null)return R({detail:'too big'},413);const text=String(d.body||'').trim();
+        if(text.length<10||text.length>1500)return R({detail:'reply must be 10–1,500 characters'},400);
+        const post=await env.DB.prepare("SELECT p.id FROM community_debate_posts p JOIN community_debates d ON d.id=p.debate_id WHERE p.id=? AND p.status='visible' AND d.status='open'").bind(postId).first();if(!post)return R({detail:'debate post unavailable'},404);
+        await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_debate_replies(post_id,user_id,body,status,created_at,updated_at) VALUES(?,?,?,'visible',?,?)").bind(postId,user.id,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201);
+      }
+    }
+    if(p==='/api/community/reports'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to report content'},401);
+      if(await hit(env,req,'community_report',8,3600))return R({detail:'report limit reached'},429);
       const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
-      const reason=String(d.reason||'OTHER'),details=String(d.details||'').trim();
-      if(!['SPAM','HARASSMENT','HATE','SPOILERS','MISINFORMATION','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
-      await env.DB.prepare("INSERT OR IGNORE INTO reader_ugc_reports(reporter_id,content_type,content_id,reason,details,status,created_at) VALUES(?,'DEBATE_REPLY',?,?,?,'OPEN',?)").bind(user.id,id,reason,details,now()).run();
-      return R({ok:true,received:true});
+      const type=String(d.target_type||''),id=Number(d.target_id),reason=String(d.reason||''),details=String(d.details||'').trim();
+      if(!['DEBATE','DEBATE_POST','TIER_LIST'].includes(type)||!Number.isSafeInteger(id)||id<1||!['SPAM','HARASSMENT','HATE','MISINFORMATION','SPOILERS','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
+      const table=type==='DEBATE'?'community_debates':type==='DEBATE_POST'?'community_debate_posts':type==='DEBATE_REPLY'?'community_debate_replies':'community_tier_lists';
+      const target=await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(id).first();if(!target)return R({detail:'content not found'},404);
+      try{const r=await env.DB.prepare("INSERT INTO community_reports(reporter_id,target_type,target_id,reason,details,status,created_at) VALUES(?,?,?,?,?,'OPEN',?)").bind(user.id,type,id,reason,details,now()).run();return R({ok:true,id:Number(r.meta.last_row_id)},201)}catch(e){if(/UNIQUE constraint/.test(String(e.message)))return R({detail:'you have already reported this content'},409);throw e}
     }
-    if(p==='/api/tier-lists'&&M==='GET'){
-      const limit=Math.min(30,Math.max(1,Number(u.searchParams.get('limit'))||20)),before=Number(u.searchParams.get('before')||0);
-      if(!Number.isSafeInteger(before)||before<0)return R({detail:'invalid cursor'},400);
-      const rows=(await env.DB.prepare("SELECT l.id,l.user_id,l.title,l.description,l.updated_at,(SELECT count(*) FROM reader_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM reader_tier_list_items i WHERE i.list_id=l.id) item_count FROM reader_tier_lists l WHERE l.status='PUBLISHED' AND (?=0 OR l.id<?) ORDER BY l.id DESC LIMIT ?").bind(before,before,limit).all()).results;
-      return R({tier_lists:rows},200,'public, max-age=15, s-maxage=30');
+    if(p==='/api/community/tier-lists'&&M==='GET'){
+      const rows=(await env.DB.prepare("SELECT l.id,coalesce(q.display_name,'Anime fan') creator_name,q.avatar_character_name,q.avatar_character_url,l.title,l.description,l.created_at,l.updated_at,(SELECT count(*) FROM community_tier_list_votes v WHERE v.list_id=l.id) votes,(SELECT count(*) FROM community_tier_list_items i WHERE i.list_id=l.id) item_count FROM community_tier_lists l LEFT JOIN quiz_profiles q ON q.user_id=l.creator_id WHERE l.status='published' AND l.visibility='public' ORDER BY l.updated_at DESC LIMIT 60").all()).results;
+      return R(rows);
     }
-    if(p==='/api/tier-lists'&&M==='POST'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to create a tier list'},401);
-      if(await hit(env,req,'tier_list_create',5,3600))return R({detail:'tier-list creation limit reached'},429);
-      const d=await body(req,12000);if(d===null)return R({detail:'too big'},413);
-      const title=String(d.title||'').trim(),description=String(d.description||'').trim(),items=Array.isArray(d.items)?d.items:[];
-      if(title.length<2||title.length>100||description.length>600||items.length<1||items.length>40)return R({detail:'provide a title and 1–40 items'},400);
-      const seen=new Set(),clean=[];
-      for(const x of items){const mediaId=Number(x?.media_id),name=String(x?.media_title||'').trim(),tier=String(x?.tier||'B');if(!Number.isSafeInteger(mediaId)||mediaId<1||mediaId>2147483647||!name||name.length>180||!['S','A','B','C','D','F'].includes(tier)||seen.has(mediaId))return R({detail:'invalid or duplicate tier-list item'},400);seen.add(mediaId);clean.push({mediaId,name,tier})}
-      const r=await env.DB.prepare("INSERT INTO reader_tier_lists(user_id,title,description,status,created_at,updated_at) VALUES(?,?,?,'PENDING',?,?)").bind(user.id,title,description,now(),now()).run(),id=Number(r.meta.last_row_id);
-      await env.DB.batch(clean.map((x,i)=>env.DB.prepare('INSERT INTO reader_tier_list_items(list_id,media_id,media_title,tier,position) VALUES(?,?,?,?,?)').bind(id,x.mediaId,x.name,x.tier,i)));
-      return R({ok:true,id,status:'PENDING'},201,'private, no-store');
+    if(p==='/api/community/tier-lists'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to publish a tier list'},401);
+      if(await hit(env,req,'community_tier_list_create',5,3600))return R({detail:'tier-list creation limit reached'},429);
+      const d=await body(req,32768);if(d===null)return R({detail:'too big'},413);
+      const title=String(d.title||'').trim(),description=String(d.description||'').trim(),visibility=String(d.visibility||'public'),items=Array.isArray(d.items)?d.items:[];
+      if(title.length<2||title.length>120||description.length>500||!['public','private'].includes(visibility)||items.length<1||items.length>60)return R({detail:'invalid list; add 1–60 items'},400);
+      const tiers=new Set(['S','A','B','C','D','F']),seen=new Set(),clean=[];
+      for(let i=0;i<items.length;i++){const x=items[i],id=Number(x.media_id),name=String(x.title||'').trim(),tier=String(x.tier||'B'),note=String(x.note||'').trim();if(!Number.isSafeInteger(id)||id<1||id>2147483647||!name||name.length>180||!tiers.has(tier)||note.length>300||seen.has(id))return R({detail:'invalid or duplicate tier-list item'},400);seen.add(id);clean.push({id,name,tier,note,position:i})}
+      await ensureQuizProfile(env,user);const r=await env.DB.prepare("INSERT INTO community_tier_lists(creator_id,title,description,visibility,status,created_at,updated_at) VALUES(?,?,?,?,'published',?,?)").bind(user.id,title,description,visibility,now(),now()).run(),listId=Number(r.meta.last_row_id);
+      await env.DB.batch(clean.map(x=>env.DB.prepare('INSERT INTO community_tier_list_items(list_id,media_id,title,tier,position,note) VALUES(?,?,?,?,?,?)').bind(listId,x.id,x.name,x.tier,x.position,x.note)));
+      return R({ok:true,id:listId},201);
     }
-    const tierMatch=p.match(/^\/api\/tier-lists\/(\d+)(?:\/(vote|report))?$/);
-    if(tierMatch){
-      const id=Number(tierMatch[1]),action=tierMatch[2]||'detail';
-      if(!Number.isSafeInteger(id)||id<1)return R({detail:'invalid tier-list id'},400);
-      const list=await env.DB.prepare("SELECT id,user_id,title,description,updated_at FROM reader_tier_lists WHERE id=? AND status='PUBLISHED'").bind(id).first();
-      if(!list)return R({detail:'tier list not found'},404);
-      if(M==='GET'&&action==='detail'){
-        const items=(await env.DB.prepare('SELECT media_id,media_title,tier,position FROM reader_tier_list_items WHERE list_id=? ORDER BY CASE tier WHEN \'S\' THEN 1 WHEN \'A\' THEN 2 WHEN \'B\' THEN 3 WHEN \'C\' THEN 4 WHEN \'D\' THEN 5 ELSE 6 END,position').bind(id).all()).results;
-        const votes=await env.DB.prepare('SELECT count(*) n FROM reader_tier_list_votes WHERE list_id=?').bind(id).first();
-        return R({...list,votes:Number(votes.n||0),items},200,'public, max-age=10');
-      }
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote or report'},401);
-      if(M==='POST'&&action==='vote'){
-        if(list.user_id===user.id)return R({detail:'authors cannot vote on their own list'},403);
-        await env.DB.prepare('INSERT OR IGNORE INTO reader_tier_list_votes(list_id,user_id,created_at) VALUES(?,?,?)').bind(id,user.id,now()).run();
-        return R({ok:true,voted:true});
-      }
-      if(M==='POST'&&action==='report'){
-        const d=await body(req,2048);if(d===null)return R({detail:'too big'},413);
-        const reason=String(d.reason||'OTHER'),details=String(d.details||'').trim();
-        if(!['SPAM','HARASSMENT','HATE','SPOILERS','MISINFORMATION','OTHER'].includes(reason)||details.length>1000)return R({detail:'invalid report'},400);
-        await env.DB.prepare("INSERT OR IGNORE INTO reader_ugc_reports(reporter_id,content_type,content_id,reason,details,status,created_at) VALUES(?,'TIER_LIST',?,?,?,'OPEN',?)").bind(user.id,id,reason,details,now()).run();
-        return R({ok:true,received:true});
-      }
+    if(m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/items$/)&&M==='GET'){
+      const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
+      return R((await env.DB.prepare('SELECT media_id,title,tier,position,note FROM community_tier_list_items WHERE list_id=? ORDER BY position').bind(id).all()).results);
+    }
+    if(m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/vote$/)&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
+      const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
+      await env.DB.prepare('INSERT OR IGNORE INTO community_tier_list_votes(list_id,user_id,value,created_at) VALUES(?,?,1,?)').bind(id,user.id,now()).run();
+      const r=await env.DB.prepare('SELECT count(*) n FROM community_tier_list_votes WHERE list_id=?').bind(id).first();return R({ok:true,votes:Number(r.n)});
     }
     if(p==='/api/detective/daily'&&M==='GET'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to play the daily Detective'},401);
-      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,prompt,clues_json,hints_json,explanation,source_url FROM detective_daily_cases WHERE day_key=? AND status='PUBLISHED'").bind(day).first();
-      if(!c)return R({detail:'today’s Detective case is being prepared'},503);
-      await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_attempts(day_key,user_id) VALUES(?,?)').bind(day,user.id).run();
-      const a=await env.DB.prepare('SELECT hints_used,attempts,solved FROM detective_daily_attempts WHERE day_key=? AND user_id=?').bind(day,user.id).first();
-      return R({day_key:day,title:c.title,prompt:c.prompt,clues:JSON.parse(c.clues_json),hints_available:Math.max(0,JSON.parse(c.hints_json).length-a.hints_used),hints_used:a.hints_used,attempts:a.attempts,solved:!!a.solved,explanation:a.solved?c.explanation:null,source_url:c.source_url},200,'private, no-store');
+      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,clues_json,source_title,source_url FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();
+      if(!c)return R({available:false,day_key:day,detail:'Today’s case has not been published yet.'});
+      return R({available:true,day_key:day,title:c.title,clues:JSON.parse(c.clues_json),source_title:c.source_title,source_url:c.source_url});
     }
-    if((p==='/api/detective/daily/hint'||p==='/api/detective/daily/answer')&&M==='POST'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to use Detective hints or submit an answer'},401);
-      const day=istDayKey(),c=await env.DB.prepare("SELECT hints_json,answer_hash,explanation FROM detective_daily_cases WHERE day_key=? AND status='PUBLISHED'").bind(day).first();
-      if(!c)return R({detail:'today’s Detective case is being prepared'},503);
-      const a=await env.DB.prepare('SELECT hints_used,attempts,solved FROM detective_daily_attempts WHERE day_key=? AND user_id=?').bind(day,user.id).first();
-      if(!a)await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_attempts(day_key,user_id) VALUES(?,?)').bind(day,user.id).run();
-      const current=a||{hints_used:0,attempts:0,solved:0};
-      if(p.endsWith('/hint')){
-        if(current.solved)return R({detail:'case already solved'},409);
-        const hints=JSON.parse(c.hints_json);if(current.hints_used>=Math.min(3,hints.length))return R({detail:'no hints remaining'},429);
-        const hint=hints[current.hints_used];
-        await env.DB.prepare('UPDATE detective_daily_attempts SET hints_used=hints_used+1 WHERE day_key=? AND user_id=?').bind(day,user.id).run();
-        return R({hint,hints_used:current.hints_used+1,hints_remaining:hints.length-current.hints_used-1});
-      }
-      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
-      const answer=typeof d.answer==='string'?d.answer.trim().toLocaleLowerCase('en-US'):'';
-      if(answer.length<1||answer.length>120)return R({detail:'answer must be 1–120 characters'},400);
-      if(current.solved)return R({correct:true,already_solved:true,explanation:c.explanation});
-      if(current.attempts>=10)return R({detail:'daily attempt limit reached'},429);
-      const correct=(await hex(answer))===c.answer_hash;
-      await env.DB.prepare('UPDATE detective_daily_attempts SET attempts=attempts+1,solved=?,solved_at=? WHERE day_key=? AND user_id=?').bind(correct?1:0,correct?now():null,day,user.id).run();
-      return R({correct,attempts_remaining:9-current.attempts,explanation:correct?c.explanation:null});
+    if(p==='/api/detective/hint'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to request hints'},401);
+      const day=istDayKey(),c=await env.DB.prepare("SELECT hints_json FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
+      const hints=JSON.parse(c.hints_json);await ensureQuizProfile(env,user);await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
+      const row=await env.DB.prepare('SELECT hints_used,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({detail:'case already solved'},409);if(row.hints_used>=hints.length)return R({detail:'no more hints available'},409);
+      const index=Number(row.hints_used);await env.DB.prepare('UPDATE detective_daily_scores SET hints_used=hints_used+1,updated_at=? WHERE day_key=? AND user_id=?').bind(now(),day,user.id).run();return R({hint:hints[index],hints_used:index+1,total_hints:hints.length});
     }
-    const mediaId=Number(u.searchParams.get('media_id')),spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),spoilerRank={NONE:0,SEASON:1,SERIES:2},spoilerMax=spoilerRank[spoiler];
-    if(p==='/api/discovery/relationships'&&M==='GET'){
-      if(!Number.isSafeInteger(mediaId)||mediaId<1||spoilerMax===undefined)return R({detail:'valid media_id and spoiler scope required'},400);
-      const rows=(await env.DB.prepare("SELECT id,from_character_id,to_character_id,relation,evidence,source_title,source_url,confidence,spoiler_level,spoiler_scope FROM anime_story_edges WHERE source_media_id=? AND status='PUBLISHED' AND CASE spoiler_level WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? ORDER BY relation,from_character_id").bind(mediaId,spoilerMax).all()).results;
-      return R({relationships:rows},200,'public, max-age=60,s-maxage=120');
+    if(p==='/api/detective/answer'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to submit an answer'},401);
+      if(await hit(env,req,'detective_answer',20,3600))return R({detail:'too many attempts; try again later'},429);
+      const d=await body(req,1024);if(d===null)return R({detail:'too big'},413);const id=Number(d.media_id),day=istDayKey();if(!Number.isSafeInteger(id)||id<1)return R({detail:'submit a valid anime catalogue ID'},400);
+      await ensureQuizProfile(env,user);const c=await env.DB.prepare("SELECT answer_media_id,answer_title,explanation FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();if(!c)return R({detail:'no case published today'},404);
+      await env.DB.prepare('INSERT OR IGNORE INTO detective_daily_scores(day_key,user_id,updated_at) VALUES(?,?,?)').bind(day,user.id,now()).run();
+      const row=await env.DB.prepare('SELECT attempts,hints_used,points,solved_at FROM detective_daily_scores WHERE day_key=? AND user_id=?').bind(day,user.id).first();if(row.solved_at)return R({solved:true,points:Number(row.points),answer:c.answer_title,explanation:c.explanation});
+      if(row.attempts>=20)return R({detail:'daily attempt limit reached'},429);
+      const attempts=Number(row.attempts)+1,correct=id===Number(c.answer_media_id),points=correct?Math.max(10,100-(Number(row.hints_used)*10)-((attempts-1)*5)):0;
+      await env.DB.prepare('UPDATE detective_daily_scores SET attempts=?,points=?,solved_at=?,updated_at=? WHERE day_key=? AND user_id=?').bind(attempts,correct?points:0,correct?now():null,now(),day,user.id).run();
+      if(!correct)return R({solved:false,correct:false,attempts_remaining:20-attempts});
+      return R({solved:true,correct:true,points,answer:c.answer_title,explanation:c.explanation});
     }
-    if(p==='/api/discovery/manga-mappings'&&M==='GET'){
-      const mangaId=Number(u.searchParams.get('manga_id')),animeId=Number(u.searchParams.get('anime_id'));
-      if(!Number.isSafeInteger(mangaId)||mangaId<1||!Number.isSafeInteger(animeId)||animeId<1||spoilerMax===undefined)return R({detail:'valid manga_id, anime_id and spoiler scope required'},400);
-      const rows=(await env.DB.prepare("SELECT id,manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,evidence,source_title,source_url,confidence,spoiler_level FROM manga_episode_mappings WHERE manga_id=? AND anime_id=? AND status='PUBLISHED' AND CASE spoiler_level WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? ORDER BY chapter_start,episode_start").bind(mangaId,animeId,spoilerMax).all()).results;
-      return R({mappings:rows},200,'public, max-age=60,s-maxage=120');
+    if(p==='/api/detective/leaderboard'&&M==='GET'){
+      const day=istDayKey(),rows=(await env.DB.prepare("SELECT p.display_name,p.avatar_character_name,p.avatar_character_url,s.points,s.attempts,s.hints_used,s.solved_at FROM detective_daily_scores s JOIN quiz_profiles p ON p.user_id=s.user_id WHERE s.day_key=? AND s.solved_at IS NOT NULL AND p.leaderboard_opt_in=1 ORDER BY s.points DESC,s.solved_at ASC LIMIT 30").bind(day).all()).results;
+      return R(rows.map((x,i)=>({...x,rank:i+1})));
     }
-    if(p==='/api/discovery/timeline'&&M==='GET'){
-      let franchise=String(u.searchParams.get('franchise_key')||'').trim();const media=Number(u.searchParams.get('media_id')),order=String(u.searchParams.get('order_type')||'WATCH_ORDER').toUpperCase();
-      if(!franchise&&Number.isSafeInteger(media)&&media>0){const found=await env.DB.prepare("SELECT franchise_key FROM anime_timeline_entries WHERE media_id=? AND status='PUBLISHED' LIMIT 1").bind(media).first();franchise=found?.franchise_key||''}
-      if(franchise.length<2||franchise.length>100||!['RELEASE','CHRONOLOGICAL','WATCH_ORDER'].includes(order)||spoilerMax===undefined)return R({detail:'valid franchise_key or mapped media_id, order_type and spoiler scope required'},400);
-      const rows=(await env.DB.prepare("SELECT id,franchise_key,media_id,media_title,order_type,position,notes,source_title,source_url,spoiler_level FROM anime_timeline_entries WHERE franchise_key=? AND order_type=? AND status='PUBLISHED' AND CASE spoiler_level WHEN 'NONE' THEN 0 WHEN 'SEASON' THEN 1 ELSE 2 END<=? ORDER BY position").bind(franchise,order,spoilerMax).all()).results;
-      return R({franchise_key:franchise,order_type:order,entries:rows},200,'public, max-age=60,s-maxage=120');
+    if(p==='/api/anime/relationships'&&M==='GET'){
+      const id=Number(u.searchParams.get('anime_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid anime_id and spoiler level required'},400);
+      const rank={none:0,mild:1,major:2}[spoiler];return R((await env.DB.prepare("SELECT id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,source_title,source_url,spoiler_level,season_number,episode_number,confidence FROM anime_character_relationships WHERE anime_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? ORDER BY confidence DESC,id").bind(id,rank).all()).results);
     }
-    if(p==='/api/graph/workspaces'&&M==='GET'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to access saved graph workspaces'},401);
-      const active=(await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1").bind(user.id,now(),now()).first());
-      if(!active)return R({detail:'Premium access required'},403);
-      const rows=(await env.DB.prepare('SELECT id,title,filters_json,path_json,created_at,updated_at FROM reader_graph_workspaces WHERE user_id=? ORDER BY updated_at DESC LIMIT 50').bind(user.id).all()).results;
-      return R({workspaces:rows.map(x=>({...x,filters:JSON.parse(x.filters_json),path:JSON.parse(x.path_json)}))},200,'private, no-store');
+    if(p==='/api/manga/adaptations'&&M==='GET'){
+      const id=Number(u.searchParams.get('manga_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid manga_id and spoiler level required'},400);
+      const rank={none:0,mild:1,major:2}[spoiler],mappings=(await env.DB.prepare("SELECT id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,source_title,source_url,spoiler_level,confidence FROM manga_episode_mappings WHERE manga_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? ORDER BY chapter_start").bind(id,rank).all()).results,diffs=(await env.DB.prepare("SELECT id,anime_id,chapter_number,episode_number,difference_type,summary,source_title,source_url,spoiler_level FROM manga_scene_differences WHERE manga_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? ORDER BY chapter_number").bind(id,rank).all()).results;
+      return R({mappings,differences:diffs});
     }
-    if(p==='/api/graph/workspaces'&&M==='POST'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to save graph workspaces'},401);
-      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1").bind(user.id,now(),now()).first();
-      if(!active)return R({detail:'Premium access required'},403);
-      const d=await body(req,12000);if(d===null)return R({detail:'too big'},413);
-      const title=String(d.title||'').trim(),filters=d.filters||{},path=d.path||[];
-      if(title.length<2||title.length>100||!filters||typeof filters!=='object'||Array.isArray(filters)||!Array.isArray(path)||path.length>50)return R({detail:'invalid graph workspace'},400);
-      const filtersJson=JSON.stringify(filters),pathJson=JSON.stringify(path);
-      if(filtersJson.length>5000||pathJson.length>5000)return R({detail:'workspace too large'},413);
-      const count=await env.DB.prepare('SELECT count(*) n FROM reader_graph_workspaces WHERE user_id=?').bind(user.id).first();
-      if(Number(count.n)>=100)return R({detail:'workspace limit reached'},429);
-      const r=await env.DB.prepare('INSERT INTO reader_graph_workspaces(user_id,title,filters_json,path_json,created_at,updated_at) VALUES(?,?,?,?,?,?)').bind(user.id,title,filtersJson,pathJson,now(),now()).run();
-      return R({ok:true,id:Number(r.meta.last_row_id)},201,'private, no-store');
+    if(p==='/api/anime/timeline'&&M==='GET'){
+      const id=Number(u.searchParams.get('franchise_id')),spoiler=String(u.searchParams.get('spoiler')||'none');if(!Number.isSafeInteger(id)||id<1||!['none','mild','major'].includes(spoiler))return R({detail:'valid franchise_id and spoiler level required'},400);
+      const rank={none:0,mild:1,major:2}[spoiler],head=await env.DB.prepare('SELECT franchise_id,franchise_title,updated_at FROM anime_franchise_timelines WHERE franchise_id=?').bind(id).first();if(!head)return R({detail:'timeline not found'},404);
+      const items=(await env.DB.prepare("SELECT media_id,media_title,media_type,release_date,watch_order,chronology_note,source_title,source_url,spoiler_level FROM anime_timeline_entries WHERE franchise_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? ORDER BY watch_order").bind(id,rank).all()).results;return R({...head,items});
     }
-    if(p==='/api/graph/workspaces'&&M==='DELETE'){
+    if(p==='/api/anime/graph/paths'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to access saved graph paths'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
+      const id=Number(u.searchParams.get('anime_id'));if(!Number.isSafeInteger(id)||id<1)return R({detail:'valid anime_id required'},400);
+      return R((await env.DB.prepare('SELECT id,title,path_json,created_at,updated_at FROM reader_graph_paths WHERE user_id=? AND anime_id=? ORDER BY updated_at DESC LIMIT 50').bind(user.id,id).all()).results);
+    }
+    if(p==='/api/anime/graph/paths'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to save graph paths'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
+      const d=await body(req,16384);if(d===null)return R({detail:'too big'},413);const anime=Number(d.anime_id),title=String(d.title||'').trim(),nodes=Array.isArray(d.nodes)?d.nodes:[];
+      if(!Number.isSafeInteger(anime)||anime<1||title.length<1||title.length>100||nodes.length<2||nodes.length>30||nodes.some(x=>!Number.isSafeInteger(Number(x))||Number(x)<1))return R({detail:'invalid graph path'},400);
+      const pathNodes=nodes.map(Number);for(let i=1;i<pathNodes.length;i++){const edge=await env.DB.prepare("SELECT 1 FROM anime_character_relationships WHERE anime_id=? AND status='published' AND ((character_a_id=? AND character_b_id=?) OR (character_a_id=? AND character_b_id=?)) LIMIT 1").bind(anime,pathNodes[i-1],pathNodes[i],pathNodes[i],pathNodes[i-1]).first();if(!edge)return R({detail:'every adjacent pair in a saved path must have a published relationship edge'},400)}
+      const r=await env.DB.prepare('INSERT INTO reader_graph_paths(user_id,anime_id,title,path_json,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,anime_id,title) DO UPDATE SET path_json=excluded.path_json,updated_at=excluded.updated_at RETURNING id').bind(user.id,anime,title,JSON.stringify(pathNodes),now(),now()).first();return R({ok:true,id:Number(r.id)});
+    }
+    if(m=p.match(/^\/api\/anime\/graph\/paths\/(\d+)$/)&&M==='DELETE'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
-      const id=Number(u.searchParams.get('id'));if(!Number.isSafeInteger(id)||id<1)return R({detail:'valid workspace id required'},400);
-      const r=await env.DB.prepare('DELETE FROM reader_graph_workspaces WHERE id=? AND user_id=?').bind(id,user.id).run();
-      return R({ok:true,deleted:Number(r.meta.changes||0)});
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
+      const r=await env.DB.prepare('DELETE FROM reader_graph_paths WHERE id=? AND user_id=?').bind(Number(m[1]),user.id).run();return R({ok:true,removed:Number(r.meta.changes||0)});
     }
-    if(p==='/api/creator/submissions'&&(M==='GET'||M==='POST')){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to access Creator tools'},401);
-      const entitlement=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();
-      if(!entitlement)return R({detail:'Creator access is required'},403);
-      if(M==='GET'){
-        const rows=(await env.DB.prepare('SELECT id,kind,title,anime_id,status,studio_draft_id,public_article_id,created_at,updated_at FROM creator_submissions WHERE user_id=? ORDER BY updated_at DESC LIMIT 100').bind(user.id).all()).results;
-        return R({submissions:rows},200,'private, no-store');
-      }
-      if(await hit(env,req,'creator_submission_write',5,3600))return R({detail:'submission limit reached'},429);
-      const d=await body(req,64000);if(d===null)return R({detail:'too big'},413);
-      const title=String(d.title||'').trim(),content=String(d.body||'').trim(),kind=String(d.kind||'News').trim(),animeId=d.anime_id==null||d.anime_id===''?null:Number(d.anime_id);
-      if(!title||title.length>200||!content||content.length>60000||!kind||kind.length>30||(animeId!==null&&(!Number.isSafeInteger(animeId)||animeId<1||animeId>=2e9)))return R({detail:'invalid creator submission fields'},400);
-      const r=await env.DB.prepare("INSERT INTO creator_submissions(user_id,kind,title,body,anime_id,status,created_at,updated_at) VALUES(?,?,?,?,?,'SUBMITTED',?,?)").bind(user.id,kind,title,content,animeId,now(),now()).run();
-      return R({ok:true,id:Number(r.meta.last_row_id),status:'SUBMITTED'},201,'private, no-store');
+    if(p==='/api/anime/graph/compare'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
+      const ids=(u.searchParams.get('anime_ids')||'').split(',').map(Number);if(ids.length<2||ids.length>5||ids.some(x=>!Number.isSafeInteger(x)||x<1)||new Set(ids).size!==ids.length)return R({detail:'compare 2–5 valid anime IDs'},400);
+      const result=[];for(const id of ids){const row=await env.DB.prepare("SELECT count(*) total,count(DISTINCT relation_type) relation_types,coalesce(avg(confidence),0) mean_confidence FROM anime_character_relationships WHERE anime_id=? AND status='published'").bind(id).first();result.push({anime_id:id,relationships:Number(row.total),relation_types:Number(row.relation_types),mean_confidence:Number(row.mean_confidence)})}return R(result);
+    }
+    if(p==='/api/creator/submissions'&&M==='GET'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Creator access required'},403);
+      return R((await env.DB.prepare('SELECT id,title,kind,status,article_id,created_at,updated_at FROM creator_submissions WHERE user_id=? ORDER BY updated_at DESC LIMIT 100').bind(user.id).all()).results);
+    }
+    if(p==='/api/creator/submissions'&&M==='POST'){
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Creator access required'},403);
+      if(await hit(env,req,'creator_submission',5,3600))return R({detail:'submission limit reached'},429);
+      const d=await body(req,LIM.article);if(d===null)return R({detail:'too big'},413);const title=String(d.title||'').trim(),kind=String(d.kind||'Article'),text=String(d.body||'').trim();
+      if(title.length<5||title.length>200||!['News','Article','Review','Analysis','Guide'].includes(kind)||text.length<100||text.length>60000)return R({detail:'invalid creator draft'},400);
+      const pending=await env.DB.prepare("SELECT count(*) n FROM creator_submissions WHERE user_id=? AND status IN ('submitted','in_review')").bind(user.id).first();if(Number(pending.n)>=10)return R({detail:'maximum 10 pending submissions'},409);
+      const r=await env.DB.prepare("INSERT INTO creator_submissions(user_id,title,kind,body,status,created_at,updated_at) VALUES(?,?,?,?,'submitted',?,?)").bind(user.id,title,kind,text,now(),now()).run();return R({ok:true,id:Number(r.meta.last_row_id),status:'submitted'},201);
     }
     if(p==='/api/creator/analytics'&&M==='GET'){
-      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to view Creator analytics'},401);
-      const entitlement=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();
-      if(!entitlement)return R({detail:'Creator access is required'},403);
-      if(await hit(env,req,'creator_analytics_read',20,60))return R({detail:'slow down'},429);
-      const since7=now()-7*86400,since30=now()-30*86400;
-      const totals=await env.DB.prepare("SELECT count(*) total_views,count(DISTINCT visitor_hash) unique_readers_30d,sum(CASE WHEN created_at>=? THEN 1 ELSE 0 END) views_7d,sum(CASE WHEN created_at>=? THEN 1 ELSE 0 END) views_30d FROM page_views WHERE route='article' AND created_at>=? AND content_id IN (SELECT public_article_id FROM creator_submissions WHERE user_id=? AND status='PUBLISHED' AND public_article_id IS NOT NULL)").bind(since7,since30,since30,user.id).first();
-      const comments=await env.DB.prepare("SELECT count(*) n FROM comments WHERE article_id IN (SELECT public_article_id FROM creator_submissions WHERE user_id=? AND status='PUBLISHED' AND public_article_id IS NOT NULL) AND created>=datetime(?,'unixepoch')").bind(user.id,since30).first();
-      const articles=(await env.DB.prepare("SELECT s.id,s.title,s.public_article_id,s.updated_at,(SELECT count(*) FROM page_views v WHERE v.route='article' AND v.content_id=s.public_article_id AND v.created_at>=?) views_30d,(SELECT count(*) FROM comments c WHERE c.article_id=s.public_article_id AND c.created>=datetime(?,'unixepoch')) comments_30d FROM creator_submissions s WHERE s.user_id=? AND s.status='PUBLISHED' AND s.public_article_id IS NOT NULL ORDER BY s.updated_at DESC LIMIT 100").bind(since30,since30,user.id).all()).results;
-      return R({articles_published:articles.length,views_7d:Number(totals.views_7d||0),views_30d:Number(totals.views_30d||0),unique_readers_30d:Number(totals.unique_readers_30d||0),comments_30d:Number(comments.n||0),articles},200,'private, no-store');
+      const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
+      const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement='creator_tools' AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Creator access required'},403);
+      const totals=await env.DB.prepare("SELECT count(*) articles FROM creator_article_owners WHERE user_id=?").bind(user.id).first();
+      const views=await env.DB.prepare("SELECT count(*) total,sum(CASE WHEN created_at>? THEN 1 ELSE 0 END) last_7d,sum(CASE WHEN created_at>? THEN 1 ELSE 0 END) last_30d,count(DISTINCT CASE WHEN created_at>? THEN visitor_hash END) unique_30d FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.user_id=? AND v.route='article'").bind(now()-7*86400,now()-30*86400,now()-30*86400,user.id).first();
+      const top=(await env.DB.prepare("SELECT a.id,a.title,count(v.id) views FROM creator_article_owners o JOIN articles a ON a.id=o.article_id LEFT JOIN page_views v ON v.content_id=a.id AND v.route='article' AND v.created_at>? WHERE o.user_id=? GROUP BY a.id ORDER BY views DESC LIMIT 10").bind(now()-30*86400,user.id).all()).results;
+      return R({articles:Number(totals.articles),views_total:Number(views.total||0),views_7d:Number(views.last_7d||0),views_30d:Number(views.last_30d||0),unique_visitors_30d:Number(views.unique_30d||0),top_articles:top});
     }
     if(p==='/api/entitlements'&&M==='GET'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to check membership'},401);
