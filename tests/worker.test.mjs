@@ -938,8 +938,8 @@ test('spoiler-marked debate posts and replies are omitted until an explicit reve
   [s,d]=await x.call('POST','/api/community/debate-posts/'+post+'/replies',{body:'This reply also contains a major plot reveal.',spoiler:true},quizAuth);assert.equal(s,201);
   [s,d]=await x.call('GET','/api/community/debates/'+id+'/posts');assert.equal(d[0].body,'');
   [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d[0].body,'');
-  [s,d]=await x.call('GET','/api/community/debates/'+id+'/posts?reveal_spoilers=1');assert.match(d[0].body,/major plot reveal/);
-  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies?reveal_spoilers=1');assert.match(d[0].body,/major plot reveal/);
+  [s,d]=await x.call('GET','/api/community/debates/'+id+'/posts?reveal_id='+post+'');assert.match(d[0].body,/major plot reveal/);
+  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies?reveal_id='+post+'');assert.match(d[0].body,/major plot reveal/);
  });
 });
 
