@@ -67,3 +67,11 @@ test('debate replies have report controls as well as spoiler reveal controls', (
   assert.match(source, /data-report="DEBATE_REPLY/);
   assert.match(source, /DEBATE_REPLY/);
 });
+
+test('Premium graph UI supports filtered exploration, saved-path retrieval/deletion and multi-anime comparison', () => {
+  assert.ok(source.includes("liveApi('/anime/graph/paths?anime_id='"));
+  assert.ok(source.includes("liveApi('/anime/graph/paths/'+b.dataset.deletePath,'DELETE'"));
+  assert.ok(source.includes("liveApi('/anime/graph/compare?anime_ids='"));
+  assert.ok(source.includes('2–5 distinct valid AniList anime IDs'));
+  assert.ok(source.includes('mbx-rel-confidence'));
+});
