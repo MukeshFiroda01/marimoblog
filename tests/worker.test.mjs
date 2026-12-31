@@ -934,10 +934,11 @@ test('community debates support arguments, replies, voting and moderation',async
  const x=make();let s,d;
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/community/debates',{title:'Is the original ending better?',anime_title:'Anime X'},quizAuth);assert.equal(s,201);const id=d.id;
-  [s,d]=await x.call('POST','/api/community/debates/'+id+'/posts',{side:'PRO',body:'The original ending has stronger character development and thematic closure.'},quizAuth);assert.equal(s,200);const post=d.id;
+  [s,d]=await x.call('POST','/api/community/debates/'+id+'/posts',{side:'PRO',body:'The original ending has stronger character development and thematic closure.',spoiler:true},quizAuth);assert.equal(s,200);const post=d.id;
   [s,d]=await x.call('POST','/api/community/debates/'+id+'/vote',{side:'PRO'},quizAuth);assert.equal(s,200);
-  [s,d]=await x.call('POST','/api/community/debate-posts/'+post+'/replies',{body:'I agree with the character arc argument and its final decision.'},quizAuth);assert.equal(s,201);const reply=d.id;
-  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'user_id'),false);
+  [s,d]=await x.call('POST','/api/community/debate-posts/'+post+'/replies',{body:'I agree with the character arc argument and its final decision.',spoiler:true},quizAuth);assert.equal(s,201);const reply=d.id;
+  [s,d]=await x.call('GET','/api/community/debates/'+id+'/posts');assert.equal(d.length,1);assert.equal(d[0].spoiler,1);
+  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);assert.equal(d[0].spoiler,1);assert.equal(Object.hasOwn(d[0],'user_id'),false);
   [s,d]=await x.call('POST','/api/community/reports',{target_type:'DEBATE_REPLY',target_id:reply,reason:'SPOILERS'},quizAuth);assert.equal(s,201);
   [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
  });
