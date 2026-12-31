@@ -937,9 +937,9 @@ test('community debates support arguments, replies, voting and moderation',async
   [s,d]=await x.call('POST','/api/community/debates/'+id+'/posts',{side:'PRO',body:'The original ending has stronger character development and thematic closure.'},quizAuth);assert.equal(s,200);const post=d.id;
   [s,d]=await x.call('POST','/api/community/debates/'+id+'/vote',{side:'PRO'},quizAuth);assert.equal(s,200);
   [s,d]=await x.call('POST','/api/community/debate-posts/'+post+'/replies',{body:'I agree with the character arc argument and its final decision.'},quizAuth);assert.equal(s,201);const reply=d.id;
-  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);
+  [s,d]=await x.call('GET','/api/community/debate-posts/'+post+'/replies');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'user_id'),false);
   [s,d]=await x.call('POST','/api/community/reports',{target_type:'DEBATE_REPLY',target_id:reply,reason:'SPOILERS'},quizAuth);assert.equal(s,201);
-  [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);
+  [s,d]=await x.call('GET','/api/community/debates');assert.equal(d.length,1);assert.equal(d[0].post_count,1);assert.equal(d[0].vote_count,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
  });
  [s,d]=await bridge(x,{action:'list_community_reports'});assert.equal(s,200);assert.equal(d.reports.length,1);
  [s]=await bridge(x,{action:'moderate_debate',id:1,status:'locked'});assert.equal(s,200);
@@ -950,7 +950,7 @@ test('public tier lists support ranked items, one vote per reader and moderation
  const x=make();let s,d,id;
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/community/tier-lists',{title:'My starter anime tiers',description:'Personal picks',items:[{media_id:101,title:'Anime A',tier:'S'},{media_id:102,title:'Anime B',tier:'A'}]},quizAuth);assert.equal(s,201);id=d.id;
-  [s,d]=await x.call('GET','/api/community/tier-lists');assert.equal(d.length,1);
+  [s,d]=await x.call('GET','/api/community/tier-lists');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
   [s,d]=await x.call('GET','/api/community/tier-lists/'+id+'/items');assert.equal(d.length,2);assert.equal(d[0].tier,'S');
   [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(s,200);assert.equal(d.votes,1);
   [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(d.votes,1);
@@ -970,7 +970,7 @@ test('daily Detective cases keep answers private, reveal progressive hints and r
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:22},quizAuth);assert.equal(d.correct,false);
   [s,d]=await x.call('POST','/api/detective/hint',{},quizAuth);assert.equal(d.hints_used,2);
   [s,d]=await x.call('POST','/api/detective/answer',{media_id:21},quizAuth);assert.equal(d.solved,true);assert.equal(d.answer,'One Piece');assert.equal(d.points,75);
-  x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
+  [s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,0);x.db.prepare('UPDATE quiz_profiles SET leaderboard_opt_in=1 WHERE user_id=?').run(quizUser.id);[s,d]=await x.call('GET','/api/detective/leaderboard');assert.equal(d.length,1);assert.equal(d[0].rank,1);
  });
 });
 
