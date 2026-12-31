@@ -614,8 +614,8 @@ function quizDay(){
 const QUIZ_DATE=quizDay();
 const QUIZ_DAY_NUMBER=Math.floor(Date.parse(QUIZ_DATE+'T00:00:00Z')/86400000);
 const QUIZ_DAILY_POOL=QUIZ_DAILY_SETS.flat();
-const QUIZ_DAY_IN_CYCLE=((QUIZ_DAY_NUMBER%14)+14)%14;
-const QUIZ_CYCLE_NUMBER=Math.floor(QUIZ_DAY_NUMBER/14);
+const QUIZ_DAY_IN_CYCLE=((QUIZ_DAY_NUMBER%13)+14)%14;
+const QUIZ_CYCLE_NUMBER=Math.floor(QUIZ_DAY_NUMBER/13);
 let quizSeed=0;
 for(const ch of String(QUIZ_CYCLE_NUMBER))quizSeed=(Math.imul(quizSeed,31)+ch.charCodeAt(0))>>>0;
 if(!quizSeed)quizSeed=1;
