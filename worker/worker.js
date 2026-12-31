@@ -219,6 +219,84 @@ async function studioBridge(req,env){
       await env.DB.prepare('INSERT INTO reader_entitlements(user_id,entitlement,status,source,starts_at,expires_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,entitlement) DO UPDATE SET status=excluded.status,source=excluded.source,starts_at=excluded.starts_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(userId,entitlement,status,source,startsAt,expiresAt,now()).run();
       return out({ok:true,user_id:userId,entitlement,status});
     }
+    if(d.action==='publish_detective_case'){
+      const day=String(d.day_key||''),title=String(d.title||'').trim(),clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
+      const answerId=Number(d.answer_media_id),answerTitle=String(d.answer_title||'').trim(),explanation=String(d.explanation||'').trim();
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500)return out({error:'invalid Detective case'},400);
+      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,status,created_at) VALUES(?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,now()).run();
+      return out({ok:true,day_key:day});
+    }
+    if(d.action==='upsert_character_relationships'){
+      if(!Array.isArray(d.items)||d.items.length<1||d.items.length>100)return out({error:'send 1–100 relationship records'},400);
+      const types=new Set(['family','friendship','rivalry','romance','mentorship','alliance','antagonism','other']),spoilers=new Set(['none','mild','major']);
+      const items=[];
+      for(const x of d.items){const anime=Number(x.anime_id),a=Number(x.character_a_id),b=Number(x.character_b_id),an=String(x.character_a_name||'').trim(),bn=String(x.character_b_name||'').trim(),type=String(x.relation_type||''),notes=String(x.notes||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),season=x.season_number==null?null:Number(x.season_number),episode=x.episode_number==null?null:Number(x.episode_number),confidence=Number(x.confidence),status=String(x.status||'pending');
+        let parsed;try{parsed=new URL(url)}catch{return out({error:'relationship source URL must be HTTPS'},400)}
+        if(!Number.isSafeInteger(anime)||anime<1||!Number.isSafeInteger(a)||a<1||!Number.isSafeInteger(b)||b<1||a===b||!an||an.length>120||!bn||bn.length>120||!types.has(type)||notes.length>1200||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!spoilers.has(spoiler)||!Number.isFinite(confidence)||confidence<0||confidence>1||!['pending','published','rejected'].includes(status)||(season!==null&&(!Number.isInteger(season)||season<1||season>100))||(episode!==null&&(!Number.isInteger(episode)||episode<1||episode>10000)))return out({error:'invalid relationship record'},400);
+        items.push({anime,a,b,an,bn,type,notes,source,url,spoiler,season,episode,confidence,status});
+      }
+      const stmts=items.map(x=>env.DB.prepare("INSERT INTO anime_character_relationships(anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,source_title,source_url,spoiler_level,season_number,episode_number,confidence,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(anime_id,character_a_id,character_b_id,relation_type,source_url) DO UPDATE SET character_a_name=excluded.character_a_name,character_b_name=excluded.character_b_name,notes=excluded.notes,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,season_number=excluded.season_number,episode_number=excluded.episode_number,confidence=excluded.confidence,status=excluded.status,updated_at=excluded.updated_at").bind(x.anime,x.a,x.an,x.b,x.bn,x.type,x.notes,x.source,x.url,x.spoiler,x.season,x.episode,x.confidence,x.status,now()));
+      await env.DB.batch(stmts);return out({ok:true,received:items.length});
+    }
+    if(d.action==='upsert_manga_mapping'){
+      const x=d,ids=[Number(x.manga_id),Number(x.anime_id)],cs=[Number(x.chapter_start),Number(x.chapter_end)],es=[Number(x.episode_start),Number(x.episode_end)],type=String(x.mapping_type||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),confidence=Number(x.confidence),status=String(x.status||'pending');
+      let parsed;try{parsed=new URL(url)}catch{return out({error:'mapping source URL must be HTTPS'},400)}
+      if(ids.some(n=>!Number.isSafeInteger(n)||n<1)||cs.some(n=>!Number.isSafeInteger(n)||n<1)||cs[1]<cs[0]||es.some(n=>!Number.isSafeInteger(n)||n<1)||es[1]<es[0]||!['exact','approximate','partial'].includes(type)||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!Number.isFinite(confidence)||confidence<0||confidence>1||!['pending','published','rejected'].includes(status))return out({error:'invalid manga mapping'},400);
+      const r=await env.DB.prepare("INSERT INTO manga_episode_mappings(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,source_title,source_url,spoiler_level,confidence,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,source_url) DO UPDATE SET mapping_type=excluded.mapping_type,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,confidence=excluded.confidence,status=excluded.status,updated_at=excluded.updated_at RETURNING id").bind(ids[0],ids[1],cs[0],cs[1],es[0],es[1],type,source,url,spoiler,confidence,status,now()).first();
+      return out({ok:true,id:Number(r.id)});
+    }
+    if(d.action==='upsert_manga_difference'){
+      const x=d,manga=Number(x.manga_id),anime=Number(x.anime_id),chapter=Number(x.chapter_number),episode=Number(x.episode_number),type=String(x.difference_type||''),summary=String(x.summary||'').trim(),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');
+      let parsed;try{parsed=new URL(url)}catch{return out({error:'difference source URL must be HTTPS'},400)}
+      if([manga,anime,chapter,episode].some(n=>!Number.isSafeInteger(n)||n<1)||!['omitted','added','reordered','changed','expanded','censored'].includes(type)||summary.length<10||summary.length>1200||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid scene difference'},400);
+      const r=await env.DB.prepare("INSERT INTO manga_scene_differences(manga_id,anime_id,chapter_number,episode_number,difference_type,summary,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(manga_id,anime_id,chapter_number,episode_number,difference_type,source_url) DO UPDATE SET summary=excluded.summary,source_title=excluded.source_title,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at RETURNING id").bind(manga,anime,chapter,episode,type,summary,source,url,spoiler,status,now()).first();
+      return out({ok:true,id:Number(r.id)});
+    }
+    if(d.action==='upsert_anime_timeline'){
+      const id=Number(d.franchise_id),title=String(d.franchise_title||'').trim(),items=Array.isArray(d.items)?d.items:[];
+      if(!Number.isSafeInteger(id)||id<1||!title||title.length>160||items.length<1||items.length>100)return out({error:'invalid timeline'},400);
+      await env.DB.prepare('INSERT INTO anime_franchise_timelines(franchise_id,franchise_title,updated_at) VALUES(?,?,?) ON CONFLICT(franchise_id) DO UPDATE SET franchise_title=excluded.franchise_title,updated_at=excluded.updated_at').bind(id,title,now()).run();
+      const statements=[];
+      for(const x of items){const mid=Number(x.media_id),mt=String(x.media_title||'').trim(),type=String(x.media_type||''),date=String(x.release_date||''),order=Number(x.watch_order),note=String(x.chronology_note||''),source=String(x.source_title||'').trim(),url=String(x.source_url||''),spoiler=String(x.spoiler_level||''),status=String(x.status||'pending');let parsed;try{parsed=new URL(url)}catch{return out({error:'timeline source URL must be HTTPS'},400)}
+        if(!Number.isSafeInteger(mid)||mid<1||!mt||mt.length>180||!['ANIME','MANGA','MOVIE','OVA','SPECIAL','OTHER'].includes(type)||date&&!/^\\d{4}(-\\d{2}(-\\d{2})?)?$/.test(date)||!Number.isInteger(order)||order<1||order>500||note.length>800||!source||source.length>180||parsed.protocol!=='https:'||url.length>2048||!['none','mild','major'].includes(spoiler)||!['pending','published','rejected'].includes(status))return out({error:'invalid timeline entry'},400);
+        statements.push(env.DB.prepare('INSERT INTO anime_timeline_entries(franchise_id,media_id,media_title,media_type,release_date,watch_order,chronology_note,source_title,source_url,spoiler_level,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(franchise_id,media_id) DO UPDATE SET media_title=excluded.media_title,media_type=excluded.media_type,release_date=excluded.release_date,watch_order=excluded.watch_order,chronology_note=excluded.chronology_note,source_title=excluded.source_title,source_url=excluded.source_url,spoiler_level=excluded.spoiler_level,status=excluded.status,updated_at=excluded.updated_at').bind(id,mid,mt,type,date,order,note,source,url,spoiler,status,now()));
+      }
+      await env.DB.batch(statements);return out({ok:true,received:items.length});
+    }
+    if(d.action==='list_community_reports'){
+      const rows=(await env.DB.prepare('SELECT * FROM community_reports ORDER BY CASE status WHEN \'OPEN\' THEN 0 WHEN \'REVIEWING\' THEN 1 ELSE 2 END,created_at DESC LIMIT 300').all()).results;return out({reports:rows});
+    }
+    if(d.action==='moderate_community_report'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['REVIEWING','ACTIONED','DISMISSED'].includes(status))return out({error:'invalid moderation action'},400);
+      await env.DB.prepare('UPDATE community_reports SET status=? WHERE id=?').bind(status,id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_debate'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['open','locked','hidden'].includes(status))return out({error:'invalid debate status'},400);
+      await env.DB.prepare('UPDATE community_debates SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_debate_post'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['visible','hidden'].includes(status))return out({error:'invalid post status'},400);
+      await env.DB.prepare('UPDATE community_debate_posts SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='moderate_tier_list'){
+      const id=Number(d.id),status=String(d.status||'');if(!Number.isSafeInteger(id)||id<1||!['draft','published','hidden'].includes(status))return out({error:'invalid tier-list status'},400);
+      await env.DB.prepare('UPDATE community_tier_lists SET status=?,updated_at=? WHERE id=?').bind(status,now(),id).run();return out({ok:true});
+    }
+    if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT id,user_id,title,kind,status,created_at,updated_at FROM creator_submissions ORDER BY created_at DESC LIMIT 300").all()).results});
+    if(d.action==='publish_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const sub=await env.DB.prepare("SELECT * FROM creator_submissions WHERE id=? AND status IN ('submitted','in_review')").bind(id).first();if(!sub)return out({error:'submission not found or already processed'},404);
+      const draftId='creator-submission:'+id;
+      const existing=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+      let articleId;
+      if(existing)articleId=Number(existing.id);else{const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,studio_draft_id) VALUES(?,?,?,?)').bind(sub.kind,sub.title,sub.body,draftId).run();articleId=Number(r.meta.last_row_id)}
+      await env.DB.batch([env.DB.prepare('INSERT INTO creator_article_owners(article_id,user_id,submission_id,linked_at) VALUES(?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET user_id=excluded.user_id,submission_id=excluded.submission_id,linked_at=excluded.linked_at').bind(articleId,sub.user_id,id,now()),env.DB.prepare("UPDATE creator_submissions SET status='published',article_id=?,updated_at=? WHERE id=?").bind(articleId,now(),id)]);
+      await bumpRev(env);return out({ok:true,article_id:articleId},201);
+    }
+    if(d.action==='reject_creator_submission'){
+      const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
+      const r=await env.DB.prepare("UPDATE creator_submissions SET status='rejected',updated_at=? WHERE id=? AND status IN ('submitted','in_review')").bind(now(),id).run();return out({ok:!!r.meta.changes});
+    }
     if(d.action==='overview'){
       const [a,c]=await Promise.all([env.DB.prepare('SELECT count(*) n FROM articles').first(),env.DB.prepare('SELECT count(*) n FROM comments').first()]);
       return out({articles:a.n,comments:c.n});
