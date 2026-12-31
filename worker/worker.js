@@ -10,8 +10,8 @@ function cors(req,env){
 }
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
 const now=()=>Math.floor(Date.now()/1000);
-const validDateKey=s=>{if(typeof s!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s};
-const validReleaseDate=s=>{if(!s)return true;if(/^\\d{4}$/.test(s))return true;if(/^\\d{4}-\\d{2}$/.test(s)){const m=Number(s.slice(5,7));return m>=1&&m<=12}return validDateKey(s)};
+const validDateKey=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s};
+const validReleaseDate=s=>{if(!s)return true;if(/^\d{4}$/.test(s))return true;if(/^\d{4}-\d{2}$/.test(s)){const m=Number(s.slice(5,7));return m>=1&&m<=12}return validDateKey(s)};
 async function body(req,max){ // null = too big; enforce a streamed UTF-8 byte cap
   const declared=Number(req.headers.get('content-length')||0);
   if(Number.isFinite(declared)&&declared>max)return null;
