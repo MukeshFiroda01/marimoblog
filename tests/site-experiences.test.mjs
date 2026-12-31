@@ -64,6 +64,6 @@ test('manga mapping and franchise timeline default to spoiler-free results', () 
 });
 
 test('debate replies have report controls as well as spoiler reveal controls', () => {
-  assert.match(source, /data-report=\\"DEBATE_REPLY/);
+  assert.match(source, /data-report="DEBATE_REPLY/);
   assert.match(source, /DEBATE_REPLY/);
 });
