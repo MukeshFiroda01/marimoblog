@@ -229,6 +229,27 @@ async function studioBridge(req,env){
       else return out({error:'invalid moderation action'},400);
       return out({ok:true,updated:Number(result.meta?.changes||0)});
     }
+    if(d.action==='create_story_edge'){
+      const media=Number(d.source_media_id),from=Number(d.from_character_id),to=Number(d.to_character_id),relation=String(d.relation||''),evidence=String(d.evidence||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),confidence=Number(d.confidence),spoiler=String(d.spoiler_level||'NONE'),scope=String(d.spoiler_scope||'').trim();
+      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
+      if(![media,from,to].every(x=>Number.isSafeInteger(x)&&x>0)||from===to||!['FAMILY','FRIEND','RIVAL','ROMANCE','MENTOR','ALLY','ANTAGONIST','OTHER'].includes(relation)||evidence.length<20||evidence.length>1200||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!Number.isFinite(confidence)||confidence<0||confidence>1||!['NONE','SEASON','SERIES'].includes(spoiler)||scope.length>120)return out({error:'invalid story relationship evidence'},400);
+      const r=await env.DB.prepare("INSERT OR IGNORE INTO anime_story_edges(source_media_id,from_character_id,to_character_id,relation,evidence,source_title,source_url,confidence,spoiler_level,spoiler_scope,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(media,from,to,relation,evidence,sourceTitle,url.href,confidence,spoiler,scope,now()).run();
+      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
+    }
+    if(d.action==='create_manga_mapping'){
+      const manga=Number(d.manga_id),anime=Number(d.anime_id),cs=Number(d.chapter_start),ce=Number(d.chapter_end),es=Number(d.episode_start),ee=Number(d.episode_end),type=String(d.mapping_type||''),evidence=String(d.evidence||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),confidence=Number(d.confidence),spoiler=String(d.spoiler_level||'NONE');
+      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
+      if(![manga,anime,cs,ce,es,ee].every(x=>Number.isSafeInteger(x)&&x>0)||ce<cs||ee<es||!['ADAPTS','PARTIAL','OMITS','CHANGES'].includes(type)||evidence.length<20||evidence.length>1200||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!Number.isFinite(confidence)||confidence<0||confidence>1||!['NONE','SEASON','SERIES'].includes(spoiler))return out({error:'invalid manga-to-anime mapping evidence'},400);
+      const r=await env.DB.prepare("INSERT OR IGNORE INTO manga_episode_mappings(manga_id,anime_id,chapter_start,chapter_end,episode_start,episode_end,mapping_type,evidence,source_title,source_url,confidence,spoiler_level,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(manga,anime,cs,ce,es,ee,type,evidence,sourceTitle,url.href,confidence,spoiler,now()).run();
+      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
+    }
+    if(d.action==='create_timeline_entry'){
+      const franchise=String(d.franchise_key||'').trim(),media=Number(d.media_id),title=String(d.media_title||'').trim(),order=String(d.order_type||''),position=Number(d.position),notes=String(d.notes||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'').trim(),spoiler=String(d.spoiler_level||'NONE');
+      let url;try{url=new URL(sourceUrl)}catch{return out({error:'source_url must be absolute HTTPS'},400)}
+      if(franchise.length<2||franchise.length>100||!Number.isSafeInteger(media)||media<1||!title||title.length>180||!['RELEASE','CHRONOLOGICAL','WATCH_ORDER'].includes(order)||!Number.isSafeInteger(position)||position<1||notes.length>1000||sourceTitle.length<3||sourceTitle.length>180||url.protocol!=='https:'||!['NONE','SEASON','SERIES'].includes(spoiler))return out({error:'invalid timeline entry evidence'},400);
+      const r=await env.DB.prepare("INSERT OR IGNORE INTO anime_timeline_entries(franchise_key,media_id,media_title,order_type,position,notes,source_title,source_url,spoiler_level,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'PENDING',?)").bind(franchise,media,title,order,position,notes,sourceTitle,url.href,spoiler,now()).run();
+      return out({ok:true,id:Number(r.meta.last_row_id||0),status:'PENDING'});
+    }
     if(d.action==='publish_discovery_record'){
       const type=String(d.record_type||''),id=Number(d.id),status=String(d.status||'PUBLISHED');
       if(!Number.isSafeInteger(id)||id<1||!['PUBLISHED','REJECTED'].includes(status))return out({error:'invalid record publication fields'},400);
@@ -652,7 +673,7 @@ export default{async fetch(req,env,ctx){
       if(current.attempts>=10)return R({detail:'daily attempt limit reached'},429);
       const correct=(await hex(answer))===c.answer_hash;
       await env.DB.prepare('UPDATE detective_daily_attempts SET attempts=attempts+1,solved=?,solved_at=? WHERE day_key=? AND user_id=?').bind(correct?1:0,correct?now():null,day,user.id).run();
-      return R({correct,attempts_remaining:9-current.attempts+(correct?1:0),explanation:correct?c.explanation:null});
+      return R({correct,attempts_remaining:9-current.attempts,explanation:correct?c.explanation:null});
     }
     const mediaId=Number(u.searchParams.get('media_id')),spoiler=String(u.searchParams.get('spoiler')||'NONE').toUpperCase(),spoilerRank={NONE:0,SEASON:1,SERIES:2},spoilerMax=spoilerRank[spoiler];
     if(p==='/api/discovery/relationships'&&M==='GET'){
