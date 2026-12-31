@@ -105,9 +105,9 @@ async function graphLive(){
     render();
     detail.onclick=e=>{const b=e.target.closest('[data-path-node]');if(!b)return;const id=Number(b.dataset.pathNode),index=pathSelection.indexOf(id);if(index>=0)pathSelection.splice(index,1);else if(pathSelection.length<30)pathSelection.push(id);render()};
     $('#mbx-path-clear').onclick=()=>{pathSelection=[];render()};
-    $('#mbx-spoiler').onchange=async()=>{try{rel=await liveApi('/anime/relationships?anime_id='+id+'&spoiler='+$('#mbx-spoiler').value);render()}catch(e){$('#mbx-graph-edges').innerHTML=status(e.message)}};
+    $('#mbx-spoiler').onchange=async()=>{try{rel=await liveApi('/anime/relationships?anime_id='+id+'&spoiler='+$('#mbx-spoiler').value);pathSelection=[];render();await loadPaths()}catch(e){$('#mbx-graph-edges').innerHTML=status(e.message)}};
     const saved=$('#mbx-saved-paths'),loadPaths=async()=>{
-      try{const rows=await liveApi('/anime/graph/paths?anime_id='+id);saved.innerHTML='<h5>Saved paths</h5>'+(rows.map(x=>{let nodes=[];try{nodes=JSON.parse(x.path_json)}catch{}return '<div class="mbx-row"><div class="grow"><b>'+esc(x.title)+'</b><small>Character path: '+esc(nodes.map(n=>pointLookup.get(n)?.name||('#'+n)).join(' → '))+'</small></div><button class="mbx-btn" data-delete-path="'+x.id+'">Delete</button></div>'}).join('')||status('No saved paths in this Premium workspace yet.'))}
+      try{const rows=await liveApi('/anime/graph/paths?anime_id='+id+'&spoiler='+$('#mbx-spoiler').value);saved.innerHTML='<h5>Saved paths</h5>'+(rows.map(x=>{let nodes=[];try{nodes=JSON.parse(x.path_json)}catch{}return '<div class="mbx-row"><div class="grow"><b>'+esc(x.title)+'</b><small>Character path: '+esc(nodes.map(n=>pointLookup.get(n)?.name||('#'+n)).join(' → '))+' · '+esc(x.spoiler_level||'none')+' spoilers</small></div><button class="mbx-btn" data-delete-path="'+x.id+'">Delete</button></div>'}).join('')||status('No saved paths in this Premium workspace yet.'))}
       catch(e){saved.innerHTML=status(e.message)}
     };
     $('#mbx-save-path').onclick=async()=>{
