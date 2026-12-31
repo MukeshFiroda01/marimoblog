@@ -23,7 +23,7 @@ This status distinguishes code paths that are implemented from datasets and depl
 ### Private Studio controls (marimoblog-studio PR #92)
 - Community report queue, hide/lock actions and report disposition.
 - Daily Detective case authoring and source-backed relationship, manga mapping, scene-difference and timeline curation.
-- Creator draft review, complete draft preview, editorial checklist, explicit publish/reject and per-submission audience metrics.
+- Creator access grant/revoke and entitlement lookup, Creator draft review, complete draft preview, editorial checklist, explicit publish/reject and per-submission audience metrics.
 
 ## Data not yet populated
 
@@ -39,10 +39,10 @@ Until records are reviewed and published, these pages correctly show empty or un
 
 1. Merge the prerequisite account/social PR stack in dependency order, then PR #93 and PR #95; merge Studio PR #92 after its public API dependency is available.
 2. Apply worker/community-editorial-migration.sql to the existing public D1 database.
-3. Deploy the matching public Worker and private Studio Worker only after CI passes and the migration is reviewed.
+3. Regenerate and commit the Studio dashboard bundle with `npm run build:studio`; deploy the matching public Worker and private Studio Worker only after both CI pipelines pass and the migration is reviewed.
 4. Populate and independently verify initial Detective, character, manga and timeline datasets.
 5. Run authenticated browser tests on desktop/mobile, test real Supabase sessions and verify rate limits, spoiler filters, report handling and entitlement boundaries.
-6. Decide and document a safe operational process for granting/revoking Creator and Premium entitlements; payment checkout remains disabled.
+6. Exercise and audit the Studio Creator grant/revoke process with real test accounts; payment checkout remains disabled.
 7. Run a small beta, review analytics and moderation load, then tune quotas and performance.
 
 ## Rollout constraints
