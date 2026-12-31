@@ -10,7 +10,7 @@ This status distinguishes code paths that are implemented from datasets and depl
 - Server-verified Free/Premium/Creator/Verified membership view.
 
 ### Community and knowledge APIs (consolidated PR #95)
-- Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions. Spoiler-marked bodies are withheld server-side until each item is explicitly revealed.
+- Debates: public topics, one PRO and one CON argument per reader, replies, one vote per reader, reporting and moderation actions. Spoiler-marked bodies are withheld server-side until each item is explicitly revealed. Hidden debates/posts and their nested replies cannot be fetched directly; author edits cannot restore moderator-hidden arguments.
 - Tier lists: public ranked AniList entries, one vote per reader, reporting and moderation.
 - Daily Detective: IST-day case publication, progressive hints, private answer validation, attempt limits, scoring and opt-in leaderboard. Editorial source links are withheld until a correct solve.
 - Character relationships: source URL/title, confidence, relation type, episode scope and spoiler severity; only reviewed published records are public.
