@@ -1,0 +1,54 @@
+# Community and Anime Editorial Workflows — Rollout
+
+This change adds the public Worker APIs and D1 tables for community debates, tier lists, Daily Detective, curated anime knowledge, Premium graph workspaces and Creator submissions.
+
+## What is included
+
+- Debates: public topics, one PRO and one CON contribution per reader, replies, one-person/one-vote ballots, reader reports and private moderation actions.
+- Tier lists: public/private lists, ranked AniList IDs, one vote per reader, reports and private moderation.
+- Detective: one IST-day case, progressive hints, server-side answer checking, attempt caps and a daily leaderboard.
+- Knowledge data: sourced character relationships, manga chapter/episode ranges, scene differences and franchise watch orders. All records have an editorial status and spoiler level; only published rows are public.
+- Premium: authenticated graph path storage and relationship comparisons are entitlement-gated in the Worker.
+- Creator: Creator-only submissions and audience metrics. A submission is published only by an explicit signed Studio bridge action after human editorial review.
+
+## D1 migration
+
+For an existing public D1 database, apply worker/community-editorial-migration.sql once in Cloudflare Dashboard → Workers & Pages → D1 → marimoblog → Console.
+
+The script is additive and repeatable. It creates new tables and indexes; it does not drop or rewrite existing reader, article, comment or watchlist data.
+
+For a fresh database, worker/schema.sql includes the same tables.
+
+## Worker rollout
+
+Deploy the Worker code from this repository's worker/worker.js only after:
+1. The D1 migration is applied.
+2. The existing DB, STUDIO_BRIDGE_SECRET, and Supabase Auth configuration are present.
+3. Studio is updated with the matching private proxy routes (see the companion marimoblog-studio PR).
+4. The new API tests pass.
+
+Do not copy the older cloudflare-public/worker.js snapshot from the Studio repository over this Worker; it is a separate older deployment copy.
+
+## Curating knowledge without inventing facts
+
+Use the private Studio Anime Knowledge Editor to submit records:
+- Character relationships require both canonical character IDs, relationship type, source title/URL, confidence, spoiler level and optional season/episode.
+- Manga mappings require chapter and episode ranges, mapping type (exact, approximate, or partial), source and confidence. An approximate range is never presented as an exact equivalence.
+- Scene differences require chapter/episode coordinates, difference type and source.
+- Timeline entries have both release date and curated watch-order position. Release order is not treated as story chronology.
+
+Keep records pending until the source has been checked. Only promote verified records to published. Spoiler filters are applied server-side.
+
+## Moderation and Creator workflow
+
+The private Studio moderation screen can mark reports as reviewing, actioned or dismissed. Debate posts/replies and tier lists can be hidden or debates locked through signed bridge actions.
+
+Creator submissions remain private in submitted/in_review state. The Studio review screen shows Creator identity, status and article views. Publishing requires an explicit confirmation and creates a public article idempotently. Rejection is also explicit. No automatic publication, payment or entitlement grants are activated.
+
+## Limits and privacy
+
+- Debate and tier-list creation, posting, replies, voting, reports and Detective attempts are rate-limited.
+- Private graph paths are scoped to the authenticated owner and require active Premium or Creator entitlement.
+- Creator analytics only aggregate views for articles linked to that Creator's approved submissions.
+- Public readers cannot read the Detective answer before solving.
+- No production migration or deployment is performed by this PR.
