@@ -210,6 +210,12 @@ async function studioBridge(req,env){
   let d;try{d=JSON.parse(raw)}catch{return new Response(JSON.stringify({error:'invalid json'}),{status:400})}
   const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   try{
+    if(d.action==='get_user_entitlements'){
+      const userId=typeof d.user_id==='string'?d.user_id.trim():'';
+      if(!userId||userId.length>80)return out({error:'invalid user ID'},400);
+      const rows=(await env.DB.prepare('SELECT entitlement,status,source,starts_at,expires_at,updated_at FROM reader_entitlements WHERE user_id=? ORDER BY entitlement').bind(userId).all()).results;
+      return out({user_id:userId,entitlements:rows});
+    }
     if(d.action==='set_entitlement'){
       const userId=typeof d.user_id==='string'?d.user_id.trim():'';
       const entitlement=String(d.entitlement||''),status=String(d.status||''),source=String(d.source||'manual');
