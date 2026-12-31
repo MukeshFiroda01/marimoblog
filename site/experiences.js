@@ -65,7 +65,27 @@ async function graphLive(){
 }
 async function mangaDiffLive(){
   view.innerHTML=frame('Manga ↔ Anime Tracker','Source-backed chapter ranges and scene differences','<form id="mbx-manga-search" class="mbx-form"><input name="q" required maxlength="100" placeholder="Search manga title"><button class="mbx-btn">Search</button></form><div id="mbx-manga-results" class="mbx-list"></div>');
-  const out=$('#mbx-manga-results');$('#mbx-manga-search').onsubmit=async e=>{e.preventDefault();out.innerHTML=status('Searching…');try{const d=await query('query($q:String){Page(perPage:8){media(search:$q,type:MANGA,sort:SEARCH_MATCH){id title{romaji english} coverImage{medium} chapters volumes}}}',{q:e.target.q.value.trim()});out.innerHTML=cards(d.Page.media);out.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{const m=d.Page.media.find(x=>x.id===+b.dataset.id);try{const a=await liveApi('/manga/adaptations?manga_id='+m.id+'&spoiler=major');out.insertAdjacentHTML('beforeend','<div class="mbx-card"><h3>'+esc(title(m))+'</h3><p>Manga: '+(m.chapters??'unknown')+' chapters · '+(m.volumes??'unknown')+' volumes</p><h4>Chapter ↔ episode mappings</h4>'+(a.mappings.map(x=>'<p>Ch. '+x.chapter_start+'–'+x.chapter_end+' ↔ Ep. '+x.episode_start+'–'+x.episode_end+' ('+esc(x.mapping_type)+', confidence '+Math.round(x.confidence*100)+'%) · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed mappings yet.</p>')+'<h4>Scene differences</h4>'+(a.differences.map(x=>'<p>Ch. '+x.chapter_number+' / Ep. '+x.episode_number+' · '+esc(x.difference_type)+': '+esc(x.summary)+' · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed differences yet.</p>')+'<p class="mbx-muted">Ranges marked approximate are not exact equivalences. Spoiler scope is shown on every reviewed record.</p></div>')}catch(x){out.insertAdjacentHTML('beforeend',status(x.message))}})}catch(x){out.innerHTML=status(x.message)}}};
+  const out=$('#mbx-manga-results');
+  $('#mbx-manga-search').onsubmit=async e=>{
+    e.preventDefault();out.innerHTML=status('Searching…');
+    try{
+      const d=await query('query($q:String){Page(perPage:8){media(search:$q,type:MANGA,sort:SEARCH_MATCH){id title{romaji english} coverImage{medium} chapters volumes}}}',{q:e.target.q.value.trim()});
+      out.innerHTML=cards(d.Page.media);
+      out.querySelectorAll('[data-id]').forEach(b=>{
+        b.onclick=async()=>{
+          const m=d.Page.media.find(x=>x.id===+b.dataset.id);
+          try{
+            const data=await liveApi('/manga/adaptations?manga_id='+m.id+'&spoiler=major');
+            const html='<div class="mbx-card"><h3>'+esc(title(m))+'</h3><p>Manga: '+(m.chapters??'unknown')+' chapters · '+(m.volumes??'unknown')+' volumes</p><h4>Chapter ↔ episode mappings</h4>'+
+              (data.mappings.map(x=>'<p>Ch. '+x.chapter_start+'–'+x.chapter_end+' ↔ Ep. '+x.episode_start+'–'+x.episode_end+' ('+esc(x.mapping_type)+', confidence '+Math.round(x.confidence*100)+'%) · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed mappings yet.</p>')+
+              '<h4>Scene differences</h4>'+(data.differences.map(x=>'<p>Ch. '+x.chapter_number+' / Ep. '+x.episode_number+' · '+esc(x.difference_type)+': '+esc(x.summary)+' · <a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_title)+'</a></p>').join('')||'<p>No reviewed differences yet.</p>')+
+              '<p class="mbx-muted">Approximate ranges are not exact equivalences. Spoiler scope is shown on each reviewed record.</p></div>';
+            out.insertAdjacentHTML('beforeend',html);
+          }catch(x){out.insertAdjacentHTML('beforeend',status(x.message))}
+        };
+      });
+    }catch(x){out.innerHTML=status(x.message)}
+  };
 }
 async function timelineLive(){
   view.innerHTML=frame('Anime Timeline Explorer','Curated in-universe watch order with separate release dates',search('Search an anime or franchise'));
