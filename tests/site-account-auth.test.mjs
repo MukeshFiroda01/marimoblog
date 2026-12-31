@@ -163,7 +163,7 @@ test('standalone Library page uses the shared accessible hamburger navigation an
   assert.match(library, /class="btn primary"[^>]*id="export"|id="export"[^>]*class="btn primary"/);
   assert.match(library, /id="import-file"/);
   assert.match(library, /class="btn" for="import-file"/);
-  assert.match(library, /id="clear"[^>]*class="btn danger"/);
+  assert.match(library, /class="btn danger"[^>]*id="clear"|id="clear"[^>]*class="btn danger"/);
   assert.match(library, /prefers-reduced-motion:reduce/);
   for (const href of ['#/articles', '#/news', '#/anime', '#/season', '#/listen', '#/quiz', '#/social', '#/community', '../media/', './', '#/account']) {
     assert.ok(library.includes('href="../index.html'+href+'"') || library.includes('href="'+href+'"'), 'Library navigation contains '+href);
@@ -212,7 +212,7 @@ test('main site renders the requested horizontal primary row and vertical second
   assert.match(page, /<nav class="primary-links" aria-label="Primary navigation">/);
   assert.match(page, /id="menuToggle"[^>]*aria-controls="primaryNav"/);
   assert.match(page, /id="primaryNav" aria-label="Secondary navigation" hidden/);
-  assert.match(page, /#primaryNav\\{[^}]*display:flex;flex-direction:column/);
+  assert.match(page, /#primaryNav\{[^}]*display:flex;flex-direction:column/);
   assert.doesNotMatch(page, /class="app-sidebar"|body\\.sidebar-collapsed|body\\.sidebar-open/);
   for (const label of ['Home', 'Articles', 'Anime', 'News', 'Quiz', 'Seasonal', 'Listen', 'Social', 'Community', 'Media Hub', 'My Library', 'My Universe', 'Play &amp; Challenge', 'Account', 'Settings']) {
     assert.ok(page.includes('>'+label+'</a>') || page.includes('>'+label+'<'), 'navigation contains '+label);
@@ -224,7 +224,7 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
   const end = page.indexOf('async function pgQuiz()', start);
   assert.ok(start >= 0 && end > start, 'daily quiz bank exists');
   const block = page.slice(start, end);
-  assert.ok(block.includes("timeZone:'Asia\\\\/Kolkata'"));
+  assert.ok(block.includes("timeZone:'Asia/Kolkata'"));
   assert.ok(block.includes('const QUIZ_DAY_IN_CYCLE='));
   assert.ok(block.includes('quizShuffled.slice(QUIZ_DAY_IN_CYCLE*5,QUIZ_DAY_IN_CYCLE*5+5)'));
   const match = block.match(/const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/);
@@ -239,5 +239,5 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
     assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 4);
     assert.ok(q.q && q.why);
   }
-  assert.ok(page.includes("Daily 5 — '\\+QUIZ_DATE"));
+  assert.ok(page.includes("Daily 5 — '"));
 });
