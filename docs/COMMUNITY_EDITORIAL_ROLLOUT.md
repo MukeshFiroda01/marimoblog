@@ -32,6 +32,9 @@ Do not copy the older cloudflare-public/worker.js snapshot from the Studio repos
 ## Curating knowledge without inventing facts
 
 Use the private Studio Anime Knowledge Editor to submit records:
+- Start with **Bulk relationship discovery**. It imports structured Wikidata (CC0) relationship claims, resolves AniList character IDs and shared anime IDs, and deduplicates reciprocal edges in batches. The importer covers explicitly modeled family/partner/significant-person properties; it does not invent friendship, rivalry, mentorship or other unrecorded relationships.
+- Imported candidates are always `pending`, carry a Wikidata claim/source URL, conservative `major` spoiler level and moderate confidence, and must be checked against the linked claim/reference before publication. No imported record is auto-published.
+- Re-run is idempotent; the database upserts matching source records rather than creating a second copy.
 - Character relationships require both canonical character IDs, relationship type, source title/URL, confidence, spoiler level and optional season/episode.
 - Manga mappings require chapter and episode ranges, mapping type (exact, approximate, or partial), source and confidence. An approximate range is never presented as an exact equivalence.
 - Scene differences require chapter/episode coordinates, difference type and source.
