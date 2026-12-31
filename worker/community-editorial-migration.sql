@@ -109,6 +109,8 @@ CREATE TABLE IF NOT EXISTS anime_character_relationships (
   relation_type TEXT NOT NULL CHECK(relation_type IN ('family','friendship','rivalry','romance','mentorship','alliance','antagonism','other')),
   notes TEXT NOT NULL DEFAULT '' CHECK(length(notes)<=1200),
   evidence_note TEXT NOT NULL DEFAULT '' CHECK(length(evidence_note)<=1000),
+  source_license TEXT NOT NULL DEFAULT 'unknown' CHECK(source_license IN ('unknown','CC0-1.0','ODbL-1.0')),
+  source_credit TEXT NOT NULL DEFAULT '' CHECK(length(source_credit)<=300),
   source_title TEXT NOT NULL CHECK(length(source_title) BETWEEN 1 AND 180),
   source_url TEXT NOT NULL CHECK(length(source_url) BETWEEN 12 AND 2048),
   spoiler_level TEXT NOT NULL CHECK(spoiler_level IN ('none','mild','major')),
