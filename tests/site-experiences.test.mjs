@@ -45,11 +45,11 @@ test('membership and creator views use the authenticated entitlement API', () =>
 test('public discovery reads do not force authentication; write and private routes still require it', () => {
   assert.match(source, /needsAuth=method!=='GET'/);
   assert.match(source, /window\.watchSession\(\)/);
-  assert.match(source, /api\/community\/debates/);
-  assert.match(source, /api\/detective\/daily/);
-  assert.match(source, /api\/anime\/relationships/);
-  assert.match(source, /api\/manga\/adaptations/);
-  assert.match(source, /api\/creator\/submissions/);
+  assert.match(source, /liveApi\('\\/community\\/debates/);
+  assert.match(source, /liveApi\('\\/detective\\/daily/);
+  assert.match(source, /liveApi\('\\/anime\\/relationships/);
+  assert.match(source, /liveApi\('\\/manga\\/adaptations/);
+  assert.match(source, /liveApi\('\\/creator\\/submissions/);
 });
 
 test('community debate arguments and replies expose spoilers only after an explicit reveal', () => {
