@@ -468,3 +468,20 @@ CREATE TABLE IF NOT EXISTS reader_graph_workspaces (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS reader_graph_workspaces_user ON reader_graph_workspaces(user_id,updated_at DESC);
+
+-- Creator submissions remain private until the existing Studio editorial pipeline publishes them.
+CREATE TABLE IF NOT EXISTS creator_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'News' CHECK(length(kind) BETWEEN 1 AND 30),
+  title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 60000),
+  anime_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'SUBMITTED' CHECK(status IN ('SUBMITTED','IN_REVIEW','APPROVED','REJECTED','PUBLISHED')),
+  studio_draft_id TEXT,
+  public_article_id INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS creator_submissions_user ON creator_submissions(user_id,updated_at DESC);
+CREATE INDEX IF NOT EXISTS creator_submissions_public_article ON creator_submissions(public_article_id,status);
