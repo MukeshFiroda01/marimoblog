@@ -221,9 +221,10 @@ async function studioBridge(req,env){
     }
     if(d.action==='publish_detective_case'){
       const day=String(d.day_key||''),title=String(d.title||'').trim(),clues=Array.isArray(d.clues)?d.clues:[],hints=Array.isArray(d.hints)?d.hints:[];
-      const answerId=Number(d.answer_media_id),answerTitle=String(d.answer_title||'').trim(),explanation=String(d.explanation||'').trim();
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500)return out({error:'invalid Detective case'},400);
-      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,status,created_at) VALUES(?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,now()).run();
+      const answerId=Number(d.answer_media_id),answerTitle=String(d.answer_title||'').trim(),explanation=String(d.explanation||'').trim(),sourceTitle=String(d.source_title||'').trim(),sourceUrl=String(d.source_url||'');
+      let source;try{source=new URL(sourceUrl)}catch{return out({error:'Detective source URL must be HTTPS'},400)}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!title||title.length>120||clues.length<2||clues.length>8||clues.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||hints.length<1||hints.length>5||hints.some(x=>typeof x!=='string'||!x.trim()||x.length>500)||!Number.isSafeInteger(answerId)||answerId<1||!answerTitle||answerTitle.length>180||explanation.length<10||explanation.length>1500||!sourceTitle||sourceTitle.length>180||source.protocol!=='https:'||sourceUrl.length>2048)return out({error:'invalid Detective case'},400);
+      await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,source_title,source_url,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,source_title=excluded.source_title,source_url=excluded.source_url,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,sourceTitle,sourceUrl,now()).run();
       return out({ok:true,day_key:day});
     }
     if(d.action==='upsert_character_relationships'){
@@ -657,9 +658,9 @@ export default{async fetch(req,env,ctx){
       const r=await env.DB.prepare('SELECT count(*) n FROM community_tier_list_votes WHERE list_id=?').bind(id).first();return R({ok:true,votes:Number(r.n)});
     }
     if(p==='/api/detective/daily'&&M==='GET'){
-      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,clues_json FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();
+      const day=istDayKey(),c=await env.DB.prepare("SELECT day_key,title,clues_json,source_title,source_url FROM detective_daily_cases WHERE day_key=? AND status='published'").bind(day).first();
       if(!c)return R({available:false,day_key:day,detail:'Today’s case has not been published yet.'});
-      return R({available:true,day_key:day,title:c.title,clues:JSON.parse(c.clues_json)});
+      return R({available:true,day_key:day,title:c.title,clues:JSON.parse(c.clues_json),source_title:c.source_title,source_url:c.source_url});
     }
     if(p==='/api/detective/hint'&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to request hints'},401);
