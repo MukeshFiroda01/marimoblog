@@ -588,7 +588,7 @@ export default{async fetch(req,env,ctx){
       const debate=await env.DB.prepare("SELECT id,user_id,topic,series,context,for_label,against_label,spoiler_scope,created_at FROM reader_debates WHERE id=? AND status='PUBLISHED'").bind(id).first();
       if(!debate)return R({detail:'debate not found'},404);
       if(M==='GET'&&action==='detail'){
-        const replies=(await env.DB.prepare("SELECT id,user_id,body,spoiler,created_at FROM reader_debate_replies WHERE debate_id=? AND status='PUBLISHED' ORDER BY id DESC LIMIT 50").bind(id).all()).results;
+        const replies=(await env.DB.prepare("SELECT id,user_id,CASE WHEN spoiler=1 AND ?=0 THEN '' ELSE body END body,spoiler,created_at FROM reader_debate_replies WHERE debate_id=? AND status='PUBLISHED' ORDER BY id DESC LIMIT 50").bind(u.searchParams.get('reveal_replies')==='1'?1:0,id).all()).results;
         const counts=await env.DB.prepare("SELECT sum(side='FOR') votes_for,sum(side='AGAINST') votes_against FROM reader_debate_votes WHERE debate_id=?").bind(id).first();
         const reveal=({NONE:0,SEASON:1,SERIES:2}[debate.spoiler_scope]||0)<=rank;
         return R({...debate,context:reveal?debate.context:'',spoiler_hidden:!reveal,votes_for:Number(counts.votes_for||0),votes_against:Number(counts.votes_against||0),replies:replies.map(x=>({...x,spoiler:!!x.spoiler}))},200,'public, max-age=10');
