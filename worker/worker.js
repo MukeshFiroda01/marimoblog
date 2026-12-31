@@ -301,16 +301,27 @@ async function studioBridge(req,env){
       return row?out(row):out({error:'submission not found'},404);
     }
     if(d.action==='list_creator_submissions')return out({submissions:(await env.DB.prepare("SELECT s.id,s.user_id,s.title,s.kind,s.status,s.article_id,s.created_at,s.updated_at,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article') views_total,(SELECT count(*) FROM page_views v JOIN creator_article_owners o ON o.article_id=v.content_id WHERE o.submission_id=s.id AND v.route='article' AND v.created_at>?) views_7d FROM creator_submissions s ORDER BY s.created_at DESC LIMIT 300").bind(now()-7*86400).all()).results});
-    if(d.action==='publish_creator_submission'){
+    if(d.action==='mark_creator_submission_in_review'){
       const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
-      const checks=d.review_checks||{};if(!['factuality','sources','originality','rights','safety'].every(k=>checks[k]===true))return out({error:'all editorial review checks must be confirmed before publication'},400);
-      const sub=await env.DB.prepare('SELECT * FROM creator_submissions WHERE id=?').bind(id).first();if(!sub)return out({error:'submission not found'},404);if(sub.status==='published'&&sub.article_id)return out({ok:true,article_id:Number(sub.article_id),already_published:true});if(!['submitted','in_review'].includes(sub.status))return out({error:'submission is not publishable'},409);
-      const draftId='creator-submission:'+id;
-      const existing=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
-      let articleId;
-      if(existing)articleId=Number(existing.id);else{const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,studio_draft_id) VALUES(?,?,?,?)').bind(sub.kind,sub.title,sub.body,draftId).run();articleId=Number(r.meta.last_row_id)}
-      await env.DB.batch([env.DB.prepare('INSERT INTO creator_article_owners(article_id,user_id,submission_id,linked_at) VALUES(?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET user_id=excluded.user_id,submission_id=excluded.submission_id,linked_at=excluded.linked_at').bind(articleId,sub.user_id,id,now()),env.DB.prepare("UPDATE creator_submissions SET status='published',article_id=?,updated_at=? WHERE id=?").bind(articleId,now(),id)]);
-      await bumpRev(env);return out({ok:true,article_id:articleId},201);
+      const r=await env.DB.prepare("UPDATE creator_submissions SET status='in_review',updated_at=? WHERE id=? AND status='submitted'").bind(now(),id).run();
+      return out({ok:true,updated:Number(r.meta?.changes||0)});
+    }
+    if(d.action==='complete_creator_publication'){
+      const id=Number(d.submission_id),articleId=Number(d.article_id);
+      if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(articleId)||articleId<1)return out({error:'invalid creator publication identifiers'},400);
+      const submission=await env.DB.prepare('SELECT user_id,status,article_id FROM creator_submissions WHERE id=?').bind(id).first();
+      if(!submission)return out({error:'submission not found'},404);
+      if(submission.status==='published'&&Number(submission.article_id)===articleId)return out({ok:true,already_published:true,article_id:articleId});
+      if(!['submitted','in_review'].includes(submission.status))return out({error:'submission is not eligible for publication'},409);
+      const article=await env.DB.prepare('SELECT id FROM articles WHERE id=?').bind(articleId).first();if(!article)return out({error:'public article not found'},404);
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO creator_article_owners(article_id,user_id,submission_id,linked_at) VALUES(?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET user_id=excluded.user_id,submission_id=excluded.submission_id,linked_at=excluded.linked_at').bind(articleId,submission.user_id,id,now()),
+        env.DB.prepare("UPDATE creator_submissions SET status='published',article_id=?,updated_at=? WHERE id=?").bind(articleId,now(),id)
+      ]);
+      await bumpRev(env);return out({ok:true,article_id:articleId});
+    }
+    if(d.action==='publish_creator_submission'){
+      return out({error:'Creator submissions must be imported into private Studio drafts and published through the reviewed editorial pipeline.'},409);
     }
     if(d.action==='reject_creator_submission'){
       const id=Number(d.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'invalid submission id'},400);
