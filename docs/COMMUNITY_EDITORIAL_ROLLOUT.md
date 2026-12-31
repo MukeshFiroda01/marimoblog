@@ -7,7 +7,7 @@ This change adds the public Worker APIs and D1 tables for community debates, tie
 - Debates: public topics, one PRO and one CON contribution per reader, replies, one-person/one-vote ballots, reader reports and private moderation actions.
 - Tier lists: public/private lists, ranked AniList IDs, one vote per reader, reports and private moderation.
 - Detective: one IST-day case, progressive hints, server-side answer checking, attempt caps and a daily leaderboard.
-- Knowledge data: sourced character relationships, manga chapter/episode ranges, scene differences and franchise watch orders. All records have an editorial status and spoiler level; only published rows are public.
+- Knowledge data: sourced character relationships, manga chapter/episode ranges, scene differences and franchise watch orders. Every record stores a source title/URL and an editorial evidence note (a short paraphrase identifying the relevant passage, chapter or episode); records cannot be published without at least 20 characters of evidence. All records have an editorial status and spoiler level; only published rows are public.
 - Premium: authenticated graph path storage and relationship comparisons are entitlement-gated in the Worker.
 - Creator: Creator-only submissions and audience metrics. Studio imports each submission into a private draft; publication then uses the existing source-claim, editorial-review and idempotent publication-lock pipeline. The public Worker only links the final article to its Creator after successful publication.
 
