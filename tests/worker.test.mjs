@@ -974,6 +974,9 @@ test('public tier lists support ranked items, one vote per reader and moderation
  await withQuizAuth(quizUser,async()=>{
   [s,d]=await x.call('POST','/api/community/tier-lists',{title:'My starter anime tiers',description:'Personal picks',items:[{media_id:101,title:'Anime A',tier:'S'},{media_id:102,title:'Anime B',tier:'A'}]},quizAuth);assert.equal(s,201);id=d.id;
   [s,d]=await x.call('GET','/api/community/tier-lists');assert.equal(d.length,1);assert.equal(Object.hasOwn(d[0],'creator_id'),false);
+  [s,d]=await x.call('GET','/api/community/tier-lists/'+id);assert.equal(s,200);assert.equal(d.title,'My starter anime tiers');assert.equal(d.votes,0);
+  [s,d]=await x.call('POST','/api/community/tier-lists',{title:'Private list',visibility:'private',items:[{media_id:103,title:'Private anime',tier:'B'}]},quizAuth);assert.equal(s,201);const privateId=d.id;
+  [s,d]=await x.call('GET','/api/community/tier-lists/'+privateId);assert.equal(s,404,'private lists must not be exposed by share URLs');
   [s,d]=await x.call('GET','/api/community/tier-lists/'+id+'/items');assert.equal(d.length,2);assert.equal(d[0].tier,'S');
   [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(s,200);assert.equal(d.votes,1);
   [s,d]=await x.call('POST','/api/community/tier-lists/'+id+'/vote',{},quizAuth);assert.equal(d.votes,1);
