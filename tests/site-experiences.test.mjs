@@ -10,7 +10,7 @@ const [source, page] = await Promise.all([
 test('anime discovery experiences are wired into the site without a new runtime dependency', () => {
   assert.match(page, /experiences\.js/);
   assert.match(source, /const routes=\{explore:hub/);
-  for (const route of ['detective','graph','timeline','manga-diff','debate','tierlists','challenge']) {
+  for (const route of ['detective','graph','timeline','manga-diff','debate','tierlists','challenge','membership','creator']) {
     assert.match(source, new RegExp('(?:^|[,\\s])' + route + ':'));
   }
   assert.doesNotMatch(source, /<script[^>]+src=["']https?:/i);
@@ -34,4 +34,10 @@ test('community drafts disclose browser-local storage rather than claiming publi
 
 test('premium surfaces do not pretend to unlock membership without server verification', () => {
   assert.match(source, /paid entitlements are not activated/i);
+});
+
+test('membership and creator views use the authenticated entitlement API', () => {
+  assert.match(source, /api\('\/entitlements'\)/);
+  assert.match(source, /if\(!e\?\.creator\)/);
+  assert.match(source, /Verification is independent of paid membership/);
 });
