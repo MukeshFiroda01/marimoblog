@@ -8,7 +8,7 @@ const [source, page] = await Promise.all([
 ]);
 
 test('all discovery experiences are wired into the site without another runtime dependency', () => {
-  assert.match(page, /experiences\\.js/);
+  assert.match(page, /experiences\.js/);
   for (const route of [
     'routes.debate=debateLive',
     'routes.tierlists=tierListsLive',
