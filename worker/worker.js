@@ -235,6 +235,22 @@ async function studioBridge(req,env){
       await env.DB.prepare("INSERT INTO detective_daily_cases(day_key,title,clues_json,hints_json,answer_media_id,answer_title,explanation,source_title,source_url,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'published',?) ON CONFLICT(day_key) DO UPDATE SET title=excluded.title,clues_json=excluded.clues_json,hints_json=excluded.hints_json,answer_media_id=excluded.answer_media_id,answer_title=excluded.answer_title,explanation=excluded.explanation,source_title=excluded.source_title,source_url=excluded.source_url,status='published',created_at=excluded.created_at").bind(day,title,JSON.stringify(clues),JSON.stringify(hints),answerId,answerTitle,explanation,sourceTitle,sourceUrl,now()).run();
       return out({ok:true,day_key:day});
     }
+    if(d.action==='list_character_relationship_candidates'){
+      const status=String(d.status||'pending'),source=String(d.source_license||'').trim(),limit=Number(d.limit??50),offset=Number(d.offset??0);
+      if(!['pending','published','rejected'].includes(status)||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>100000||source.length>30)return R({error:'Invalid relationship review query'},400);
+      const where=source?"status=? AND source_license=?":"status=?";
+      const args=source?[status,source]:[status];
+      const rows=(await env.DB.prepare("SELECT id,anime_id,character_a_id,character_a_name,character_b_id,character_b_name,relation_type,notes,evidence_note,source_title,source_url,source_license,source_credit,spoiler_level,season_number,episode_number,confidence,status,updated_at FROM anime_character_relationships WHERE "+where+" ORDER BY confidence DESC,updated_at DESC,id DESC LIMIT ? OFFSET ?").bind(...args,limit,offset).all()).results;
+      const total=Number((await env.DB.prepare("SELECT COUNT(*) AS total FROM anime_character_relationships WHERE "+where).bind(...args).first())?.total||0);
+      return R({rows,total,limit,offset});
+    }
+    if(d.action==='moderate_character_relationship_candidates'){
+      const ids=Array.isArray(d.ids)?[...new Set(d.ids.map(Number))]:[],status=String(d.status||'');
+      if(!ids.length||ids.length>100||ids.some(id=>!Number.isSafeInteger(id)||id<1)||!['published','rejected'].includes(status))return R({error:'Provide 1–100 valid IDs and status published or rejected'},400);
+      const placeholders=ids.map(()=>'?').join(',');
+      const result=await env.DB.prepare("UPDATE anime_character_relationships SET status=?,updated_at=? WHERE status='pending' AND id IN ("+placeholders+")").bind(status,now(),...ids).run();
+      return R({ok:true,requested:ids.length,updated:Number(result.meta?.changes||0),status});
+    }
     if(d.action==='upsert_character_relationships'){
       if(!Array.isArray(d.items)||d.items.length<1||d.items.length>100)return out({error:'send 1–100 relationship records'},400);
       const types=new Set(['family','friendship','rivalry','romance','mentorship','alliance','antagonism','other']),spoilers=new Set(['none','mild','major']),licenses=new Set(['unknown','CC0-1.0','ODbL-1.0']);
