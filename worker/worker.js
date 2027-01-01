@@ -645,7 +645,7 @@ export default{async fetch(req,env,ctx){
         return R({ok:true,id:Number(r.id)});
       }
     }
-    if(m=p.match(/^\/api\/community\/debates\/(\d+)\/vote$/)&&M==='POST'){
+    if((m=p.match(/^\/api\/community\/debates\/(\d+)\/vote$/))&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
       const id=Number(m[1]),d=await body(req,1024);if(d===null)return R({detail:'too big'},413);
       const side=String(d.side||'');if(!['PRO','CON'].includes(side))return R({detail:'vote for PRO or CON'},400);
@@ -700,7 +700,7 @@ export default{async fetch(req,env,ctx){
       const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
       return R((await env.DB.prepare('SELECT media_id,title,tier,position,note FROM community_tier_list_items WHERE list_id=? ORDER BY position').bind(id).all()).results);
     }
-    if(m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/vote$/)&&M==='POST'){
+    if((m=p.match(/^\/api\/community\/tier-lists\/(\d+)\/vote$/))&&M==='POST'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in to vote'},401);
       const id=Number(m[1]),list=await env.DB.prepare("SELECT id FROM community_tier_lists WHERE id=? AND status='published' AND visibility='public'").bind(id).first();if(!list)return R({detail:'list not found'},404);
       await env.DB.prepare('INSERT OR IGNORE INTO community_tier_list_votes(list_id,user_id,value,created_at) VALUES(?,?,1,?)').bind(id,user.id,now()).run();
@@ -777,7 +777,7 @@ export default{async fetch(req,env,ctx){
       const pathNodes=nodes.map(Number);for(let i=1;i<pathNodes.length;i++){const edge=await env.DB.prepare("SELECT 1 FROM anime_character_relationships WHERE anime_id=? AND status='published' AND CASE spoiler_level WHEN 'none' THEN 0 WHEN 'mild' THEN 1 ELSE 2 END<=? AND ((character_a_id=? AND character_b_id=?) OR (character_a_id=? AND character_b_id=?)) LIMIT 1").bind(anime,{none:0,mild:1,major:2}[spoiler],pathNodes[i-1],pathNodes[i],pathNodes[i],pathNodes[i-1]).first();if(!edge)return R({detail:'every adjacent pair in a saved path must have a published relationship edge'},400)}
       const r=await env.DB.prepare('INSERT INTO reader_graph_paths(user_id,anime_id,title,path_json,spoiler_level,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,anime_id,title) DO UPDATE SET path_json=excluded.path_json,spoiler_level=excluded.spoiler_level,updated_at=excluded.updated_at RETURNING id').bind(user.id,anime,title,JSON.stringify(pathNodes),spoiler,now(),now()).first();return R({ok:true,id:Number(r.id)});
     }
-    if(m=p.match(/^\/api\/anime\/graph\/paths\/(\d+)$/)&&M==='DELETE'){
+    if((m=p.match(/^\/api\/anime\/graph\/paths\/(\d+)$/))&&M==='DELETE'){
       const user=await quizAuthUser(req);if(!user)return R({detail:'sign in required'},401);
       const active=await env.DB.prepare("SELECT 1 FROM reader_entitlements WHERE user_id=? AND entitlement IN ('premium','creator_tools') AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)").bind(user.id,now(),now()).first();if(!active)return R({detail:'Premium access required'},403);
       const r=await env.DB.prepare('DELETE FROM reader_graph_paths WHERE id=? AND user_id=?').bind(Number(m[1]),user.id).run();return R({ok:true,removed:Number(r.meta.changes||0)});
