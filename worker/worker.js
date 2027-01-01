@@ -130,7 +130,7 @@ async function upsertArticle(env,d,out) {
   for(let attempt=0;attempt<20;attempt++) {
     const stamp=now();
     await env.DB.prepare('UPDATE article_publish_mutex SET token=?,draft_id=?,lease_until=? WHERE id=1 AND lease_until<=?')
-      .bind(token,draftId,stamp+180,stamp).run();
+      .bind(token,draftId,stamp+600,stamp).run();
     const owner=await env.DB.prepare('SELECT token,draft_id FROM article_publish_mutex WHERE id=1').first();
     if(owner?.token===token){acquired=true;break;}
     if(!draftId||owner?.draft_id!==draftId)return out({error:'Another article publication is being checked. Retry shortly.'},409);
@@ -144,7 +144,13 @@ async function upsertArticle(env,d,out) {
       !(draftId&&article.studio_draft_id===draftId)&&!(requestedId&&Number(article.id)===requestedId))
       .map(article=>({...article,titleScore:articleTitleSimilarity(title,article.title)}))
       .filter(article=>article.titleScore>=0.35);
+    const renewLease=async()=>{
+      const stamp=now();
+      const renewed=await env.DB.prepare('UPDATE article_publish_mutex SET lease_until=? WHERE id=1 AND token=? AND lease_until>?').bind(stamp+600,token,stamp).run();
+      if(!renewed.meta?.changes)throw new Error('article publication lease lost');
+    };
     for(let offset=0;offset<candidates.length;offset+=50) {
+      await renewLease();
       const batch=candidates.slice(offset,offset+50),marks=batch.map(()=>'?').join(',');
       const bodyRows=(await env.DB.prepare('SELECT id,body FROM articles WHERE id IN ('+marks+')').bind(...batch.map(x=>Number(x.id))).all()).results||[];
       const bodies=new Map(bodyRows.map(x=>[Number(x.id),x.body]));
@@ -158,6 +164,7 @@ async function upsertArticle(env,d,out) {
       }
     }
 
+    await renewLease();
     if(draftId){
       const linked=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
       if(linked){
@@ -174,7 +181,7 @@ async function upsertArticle(env,d,out) {
           await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
         }catch(error){
           const message=String(error?.message||error);
-          if(!/UNIQUE constraint failed:\\s*articles\\.studio_draft_id/i.test(message))throw error;
+          if(!/UNIQUE constraint failed:\s*articles\.studio_draft_id/i.test(message))throw error;
           if(draftId){
             const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
             if(raced){
