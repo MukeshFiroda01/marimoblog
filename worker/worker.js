@@ -85,13 +85,13 @@ const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256
 // A short global lease serializes scans; same-draft retries wait and remain idempotent.
 function articleTokens(value) {
   return String(value || '').normalize('NFKC').toLocaleLowerCase()
-    .replace(/<script[\\s\\S]*?<\\/script>/gi,' ')
-    .replace(/<style[\\s\\S]*?<\\/style>/gi,' ')
+    .replace(/<script[\s\S]*?<\/script>/gi,' ')
+    .replace(/<style[\s\S]*?<\/style>/gi,' ')
     .replace(/<[^>]*>/g,' ')
-    .replace(/https?:\\/\\/\\S+/g,' ')
+    .replace(/https?:\/\/\S+/g,' ')
     .replace(/&(?:nbsp|amp|quot|#39);/gi,' ')
-    .replace(/[^\\p{L}\\p{N}]+/gu,' ')
-    .trim().split(/\\s+/).filter(x=>x.length>1);
+    .replace(/[^\p{L}\p{N}]+/gu,' ')
+    .trim().split(/\s+/).filter(x=>x.length>1);
 }
 function articleSetSimilarity(a,b) {
   if(!a.size&&!b.size)return 1;
