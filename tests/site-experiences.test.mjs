@@ -98,3 +98,16 @@ test('membership is checked through the server-authorized entitlement API', () =
   assert.ok(source.includes("liveApi('/entitlements')"));
   assert.ok(source.includes('No checkout or payment activation is enabled'));
 });
+
+test('character relationship graph uses verified relationship edges and AniList character portraits', () => {
+  assert.ok(source.includes('image{medium}'), 'AniList character images should be requested with cast metadata');
+  assert.ok(source.includes('class="mbx-relation-edge"'), 'reviewed relationship edges must be visually distinct');
+  assert.ok(source.includes('class="mbx-cast-edge"'), 'cast membership must use a separate visual edge');
+  assert.ok(source.includes('<image class="mbx-character-image"'), 'character portraits should render inside graph nodes');
+  assert.ok(source.includes('new URL(p.image)'), 'portrait URLs must be parsed before use');
+  assert.ok(source.includes('/\\.anilist\\.co$/'), 'portrait hosts must be restricted to AniList');
+  assert.ok(source.includes('mbx-character-clip-'), 'portraits should be clipped to circular nodes');
+  assert.ok(source.includes('mbx-graph-legend'), 'the graph must explain relationship versus cast lines');
+  assert.ok(source.includes('<desc>Solid labelled lines show reviewed story relationships.'), 'the SVG needs an accessible description');
+  assert.ok(source.includes('slice(0,18)'), 'the visible graph must stay bounded for readability');
+});
