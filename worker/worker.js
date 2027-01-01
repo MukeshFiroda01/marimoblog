@@ -150,7 +150,7 @@ async function upsertArticle(env,d,out) {
     let cursor=Number(maxRow?.max_id||0);
     while(cursor>0) {
       await renewLease();
-      const page=(await env.DB.prepare('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 500').bind(cursor).all()).results||[];
+      const page=(await env.DB.prepare('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 5000').bind(cursor).all()).results||[];
       if(!page.length)break;
       cursor=Number(page[page.length-1].id)-1;
       const candidates=page.filter(article=>
