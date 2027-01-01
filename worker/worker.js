@@ -80,6 +80,120 @@ async function fingerprint(env){
 const intOrNull=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>0&&n<2e9?n:NaN};
 const enc=new TextEncoder();
 const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?enc.encode(value):value))].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+// Duplicate prevention runs at the public write boundary, not only in Studio.
+// A short global lease serializes scans; same-draft retries wait and remain idempotent.
+function articleTokens(value) {
+  return String(value || '').normalize('NFKC').toLocaleLowerCase()
+    .replace(/<script[\\s\\S]*?<\\/script>/gi,' ')
+    .replace(/<style[\\s\\S]*?<\\/style>/gi,' ')
+    .replace(/<[^>]*>/g,' ')
+    .replace(/https?:\\/\\/\\S+/g,' ')
+    .replace(/&(?:nbsp|amp|quot|#39);/gi,' ')
+    .replace(/[^\\p{L}\\p{N}]+/gu,' ')
+    .trim().split(/\\s+/).filter(x=>x.length>1);
+}
+function articleSetSimilarity(a,b) {
+  if(!a.size&&!b.size)return 1;
+  if(!a.size||!b.size)return 0;
+  let intersection=0;for(const x of a)if(b.has(x))intersection++;
+  return intersection/(a.size+b.size-intersection);
+}
+function articleShingles(tokens,size=4) {
+  if(tokens.length<=size)return new Set(tokens);
+  const out=new Set();for(let i=0;i<=tokens.length-size;i++)out.add(tokens.slice(i,i+size).join(' '));
+  return out;
+}
+function articleBodySimilarity(left,right) {
+  const a=articleTokens(left),b=articleTokens(right);
+  if(!a.length||!b.length)return 0;
+  return 0.35*articleSetSimilarity(new Set(a),new Set(b))+
+    0.65*articleSetSimilarity(articleShingles(a),articleShingles(b));
+}
+function articleTitleSimilarity(left,right) {
+  return articleSetSimilarity(new Set(articleTokens(left)),new Set(articleTokens(right)));
+}
+async function upsertArticle(env,d,out) {
+  const title=String(d.title||'').trim().slice(0,200),bodyText=String(d.body||'').trim(),kind=String(d.kind||'News').trim().slice(0,30)||'News',aid=intOrNull(d.anime_id);
+  if(!title||!bodyText||bodyText.length>LIM.article||aid!==aid)return out({error:'invalid article fields'},400);
+  const draftId=String(d.draft_id||'');
+  if(draftId&&!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(draftId))return out({error:'invalid draft_id'},400);
+  const requestedId=d.id==null||d.id===''?null:Number(d.id);
+  if(requestedId!==null&&(!Number.isInteger(requestedId)||requestedId<1))return out({error:'invalid article id'},400);
+
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_publish_mutex (
+    id INTEGER PRIMARY KEY CHECK(id=1), token TEXT NOT NULL, draft_id TEXT NOT NULL DEFAULT '', lease_until INTEGER NOT NULL
+  )`).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO article_publish_mutex(id,token,draft_id,lease_until) VALUES(1,'','',0)").run();
+  const token=crypto.randomUUID();
+  let acquired=false;
+  for(let attempt=0;attempt<20;attempt++) {
+    const stamp=now();
+    await env.DB.prepare('UPDATE article_publish_mutex SET token=?,draft_id=?,lease_until=? WHERE id=1 AND lease_until<=?')
+      .bind(token,draftId,stamp+180,stamp).run();
+    const owner=await env.DB.prepare('SELECT token,draft_id FROM article_publish_mutex WHERE id=1').first();
+    if(owner?.token===token){acquired=true;break;}
+    if(!draftId||owner?.draft_id!==draftId)return out({error:'Another article publication is being checked. Retry shortly.'},409);
+    await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  if(!acquired)return out({error:'This draft is already being published. Retry shortly.'},409);
+
+  try {
+    const existingRows=(await env.DB.prepare('SELECT id,title,body,studio_draft_id FROM articles ORDER BY id DESC').all()).results||[];
+    for(const article of existingRows) {
+      if((draftId&&article.studio_draft_id===draftId)||(requestedId&&Number(article.id)===requestedId))continue;
+      const titleScore=articleTitleSimilarity(title,article.title);
+      if(titleScore<0.35)continue;
+      const bodyScore=articleBodySimilarity(bodyText,article.body);
+      if((titleScore>=0.94&&bodyScore>=0.45)||(titleScore>=0.78&&bodyScore>=0.76)||(bodyScore>=0.92&&titleScore>=0.35)) {
+        return out({error:'duplicate_article',message:'This article is too similar to an existing published article. Rewrite it around genuinely new information or a different reader question.',
+          existing_article:{id:Number(article.id),title:String(article.title||'').slice(0,200),
+            title_similarity:Number(titleScore.toFixed(3)),body_similarity:Number(bodyScore.toFixed(3))}},409);
+      }
+    }
+
+    if(draftId){
+      const linked=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+      if(linked){
+        if(requestedId&&Number(linked.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
+        await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=? WHERE id=?').bind(kind,title,bodyText,aid,linked.id).run();
+        await bumpRev(env);return out({id:Number(linked.id)});
+      }
+    }
+    if(requestedId){
+      const exists=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(requestedId).first();
+      if(exists){
+        if(draftId&&exists.studio_draft_id&&exists.studio_draft_id!==draftId)return out({error:'article is already linked to another Studio draft'},409);
+        try{
+          await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
+        }catch(error){
+          const message=String(error?.message||error);
+          if(!/UNIQUE constraint failed:\\s*articles\\.studio_draft_id/i.test(message))throw error;
+          if(draftId){
+            const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
+            if(raced){
+              if(Number(raced.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
+              return out({id:requestedId});
+            }
+          }
+          throw error;
+        }
+        await bumpRev(env);return out({id:requestedId});
+      }
+    }
+    if(draftId){
+      const saved=await env.DB.prepare(`INSERT INTO articles(kind,title,body,anime_id,studio_draft_id) VALUES(?,?,?,?,?)
+        ON CONFLICT(studio_draft_id) DO UPDATE SET kind=excluded.kind,title=excluded.title,body=excluded.body,anime_id=excluded.anime_id
+        RETURNING id`).bind(kind,title,bodyText,aid,draftId).first();
+      await bumpRev(env);return out({id:Number(saved.id)},201);
+    }
+    const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,anime_id) VALUES(?,?,?,?)').bind(kind,title,bodyText,aid).run();
+    await bumpRev(env);return out({id:r.meta.last_row_id},201);
+  } finally {
+    await env.DB.prepare("UPDATE article_publish_mutex SET token='',draft_id='',lease_until=0 WHERE id=1 AND token=?").bind(token).run();
+  }
+}
+
 const hmacHex=async(secret,value)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('')};
 async function limitedText(req,max){
   const length=Number(req.headers.get('content-length')||0);if(length>max)return null;
@@ -153,52 +267,7 @@ async function studioBridge(req,env){
         top_referrers:topReferrers.results.map(row=>({...row,views:Math.round(row.views*sampleMultiplier)})),
         analytics_sample_rate:0.05,analytics_is_estimate:true});
     }
-    if(d.action==='upsert_article'){
-      const title=String(d.title||'').trim().slice(0,200),bodyText=String(d.body||'').trim(),kind=String(d.kind||'News').trim().slice(0,30)||'News',aid=intOrNull(d.anime_id);
-      if(!title||!bodyText||bodyText.length>LIM.article||aid!==aid)return out({error:'invalid article fields'},400);
-      const draftId=String(d.draft_id||'');
-      if(draftId&&!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(draftId))return out({error:'invalid draft_id'},400);
-      const requestedId=d.id==null||d.id===''?null:Number(d.id);
-      if(requestedId!==null&&(!Number.isInteger(requestedId)||requestedId<1))return out({error:'invalid article id'},400);
-      if(draftId){
-        const linked=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
-        if(linked){
-          if(requestedId&&Number(linked.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
-          await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=? WHERE id=?').bind(kind,title,bodyText,aid,linked.id).run();
-          await bumpRev(env);return out({id:Number(linked.id)});
-        }
-      }
-      if(requestedId){
-        const exists=await env.DB.prepare('SELECT id,studio_draft_id FROM articles WHERE id=?').bind(requestedId).first();
-        if(exists){
-          if(draftId&&exists.studio_draft_id&&exists.studio_draft_id!==draftId)return out({error:'article is already linked to another Studio draft'},409);
-          try{
-            await env.DB.prepare('UPDATE articles SET kind=?,title=?,body=?,anime_id=?,studio_draft_id=COALESCE(studio_draft_id,?) WHERE id=?').bind(kind,title,bodyText,aid,draftId||null,requestedId).run();
-          }catch(error){
-            // Only handle the unique draft-key race. Do not mask unrelated D1
-            // failures as a successful retry merely because a mapping exists.
-            const message=String(error?.message||error);
-            if(!/UNIQUE constraint failed:\s*articles\.studio_draft_id/i.test(message))throw error;
-            if(draftId){
-              const raced=await env.DB.prepare('SELECT id FROM articles WHERE studio_draft_id=?').bind(draftId).first();
-              if(raced){
-                if(Number(raced.id)!==requestedId)return out({error:'draft already maps to a different article'},409);
-                return out({id:requestedId});
-              }
-            }
-            throw error;
-          }
-          await bumpRev(env);return out({id:requestedId});
-        }
-      }
-      if(draftId){
-        const saved=await env.DB.prepare(`INSERT INTO articles(kind,title,body,anime_id,studio_draft_id) VALUES(?,?,?,?,?)
-          ON CONFLICT(studio_draft_id) DO UPDATE SET kind=excluded.kind,title=excluded.title,body=excluded.body,anime_id=excluded.anime_id
-          RETURNING id`).bind(kind,title,bodyText,aid,draftId).first();
-        await bumpRev(env);return out({id:Number(saved.id)},201);
-      }
-      const r=await env.DB.prepare('INSERT INTO articles(kind,title,body,anime_id) VALUES(?,?,?,?)').bind(kind,title,bodyText,aid).run();await bumpRev(env);return out({id:r.meta.last_row_id},201);
-    }
+    if(d.action==='upsert_article')return await upsertArticle(env,d,out);
     if(d.action==='delete_article'){
       const id=Number(d.id);if(!Number.isInteger(id)||id<1)return out({error:'invalid id'},400);
       await env.DB.batch([env.DB.prepare('DELETE FROM comments WHERE article_id=?').bind(id),env.DB.prepare('DELETE FROM articles WHERE id=?').bind(id)]);await bumpRev(env);return out({ok:1});
