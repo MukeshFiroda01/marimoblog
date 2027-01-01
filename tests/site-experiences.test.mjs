@@ -71,7 +71,7 @@ test('franchise timeline shows curated in-universe order separately from release
   assert.ok(source.includes("liveApi('/anime/timeline?franchise_id='"));
   assert.ok(source.includes('in-universe order'));
   assert.ok(source.includes('release '));
-  assert.ok(source.includes('Evidence: '+esc(x.evidence_note||'')));
+  assert.ok(source.includes("Evidence: '+esc(x.evidence_note||'')"));
 });
 
 test('Premium graph workspace supports saved paths, deletion and 2–5 anime comparisons', () => {
