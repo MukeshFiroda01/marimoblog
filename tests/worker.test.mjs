@@ -103,6 +103,69 @@ test('Studio publication is idempotent across retries even when the first respon
   const [,article]=await x.call('GET','/api/articles/'+id);assert.equal(article.title,'Retry attempt');assert.equal(article.body,'Updated body.');
 });
 
+test('Studio publication rejects exact and near-duplicate articles but allows distinct content',async()=>{
+  const x=make();
+  const title='What the new anime announcement means for viewers';
+  const body=[
+    'The studio has announced a new animated series, giving viewers a first look at the project and its creative direction.',
+    'The announcement confirms the production is moving forward, but it does not establish a release date, episode count, or streaming platform.',
+    'For audiences, the most useful details are the confirmed staff information, the material the studio has actually released, and the questions that remain unanswered.',
+    'A careful report separates the confirmed announcement from speculation. It also explains why the development matters without presenting guesses as facts.',
+    'Readers should watch for the next official update before treating unconfirmed cast, schedule, or distribution details as settled information.'
+  ].join('\n\n');
+  const firstDraft='a1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  let [status,first]=await bridge(x,{action:'upsert_article',draft_id:firstDraft,kind:'News',title,body});
+  assert.equal(status,201);
+  const secondDraft='b1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  [status,first]=await bridge(x,{action:'upsert_article',draft_id:secondDraft,kind:'News',title,body:body+'\n\nThe next official update will matter to viewers following the project.'});
+  assert.equal(status,409);
+  assert.equal(first.error,'duplicate_article');
+  assert.equal(first.existing_article.id,2);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,2);
+
+  const distinct='c1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  [status,first]=await bridge(x,{action:'upsert_article',draft_id:distinct,kind:'Guide',
+    title:'A beginner guide to choosing a drawing tablet',
+    body:'A practical guide to choosing a drawing tablet for digital illustration. Compare pressure sensitivity, driver support, screen size, software compatibility, comfort, replacement nib availability, and long-term support before buying.'});
+  assert.equal(status,201);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,3);
+});
+
+test('duplicate scan pages through large archives without loading all article titles at once',async()=>{
+  const x=make();
+  const insert=x.db.prepare('INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)');
+  for(let i=0;i<5100;i++)insert.run('News','Archive fixture '+i,'Unrelated archive content '+i+' with distinct details.',null,nowS());
+  const original=x.env.DB.prepare.bind(x.env.DB),pageQueries=[];
+  x.env.DB.prepare=(sql)=>{
+    if(sql.includes('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 5000'))pageQueries.push(sql);
+    return original(sql);
+  };
+  const [status,result]=await bridge(x,{action:'upsert_article',draft_id:'f1e7c5a1-6b3f-4f2a-9c8d-123456789abc',
+    kind:'News',title:'A new report on an unrelated animation project',
+    body:'An unrelated report about a separate animation project, its confirmed creative team, and the production information disclosed by its studio.'});
+  assert.equal(status,201,JSON.stringify(result));
+  assert.ok(pageQueries.length>=2,'the scan should paginate through more than 5,000 existing articles');
+  assert.ok(pageQueries.every(sql=>/LIMIT 5000/.test(sql)),'every title page must remain bounded to 500 rows');
+});
+
+test('publication mutex prevents two different drafts from concurrently publishing the same article',async()=>{
+  const x=make({},2);
+  const body='A studio has confirmed a new animated series. The official announcement identifies the project, but leaves the release date and streaming platform unconfirmed. Readers should distinguish confirmed details from speculation and wait for primary-source updates.';
+  const a='d1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const b='e1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
+  const results=await Promise.all([
+    bridge(x,{action:'upsert_article',draft_id:a,kind:'News',title:'New animated series announced by studio',body}),
+    bridge(x,{action:'upsert_article',draft_id:b,kind:'News',title:'New animated series announced by studio',body})
+  ]);
+  assert.equal(results.filter(r=>r[0]===201).length,1);
+  assert.equal(results.filter(r=>r[0]===409).length,1);
+  const retryDraft=results[0][0]===409?a:b;
+  const [status,result]=await bridge(x,{action:'upsert_article',draft_id:retryDraft,kind:'News',title:'New animated series announced by studio',body});
+  assert.equal(status,409);
+  assert.equal(result.error,'duplicate_article');
+  assert.equal(x.db.prepare('SELECT count(*) n FROM articles').get().n,2);
+});
+
 test('Studio can revise an existing public article without allowing another draft to claim it',async()=>{
   const x=make(),draft='a4e7c5a1-6b3f-4f2a-9c8d-123456789abc';
   let [s,j]=await bridge(x,{action:'upsert_article',draft_id:draft,id:1,kind:'Analysis',title:'Revised existing',body:'Revised body.'});assert.equal(s,200);assert.equal(j.id,1);

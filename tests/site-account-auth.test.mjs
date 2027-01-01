@@ -227,7 +227,7 @@ test('daily anime quiz assigns disjoint five-question sets across the 13-day cyc
   assert.ok(block.includes("timeZone:'Asia/Kolkata'"));
   assert.ok(block.includes('const QUIZ_DAY_IN_CYCLE='));
   assert.ok(block.includes('quizShuffled.slice(QUIZ_DAY_IN_CYCLE*5,QUIZ_DAY_IN_CYCLE*5+5)'));
-  const match = block.match(/const QUIZ_DAILY_SETS=(\\[[\\s\\S]*?\\]);\\nfunction quizDay/);
+  const match = block.match(/const QUIZ_DAILY_SETS=(\[[\s\S]*?\]);\nfunction quizDay/);
   assert.ok(match, 'daily question bank is parseable');
   const sets = JSON.parse(match[1]);
   assert.equal(sets.length, 13);
