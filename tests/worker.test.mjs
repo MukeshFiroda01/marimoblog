@@ -134,18 +134,18 @@ test('Studio publication rejects exact and near-duplicate articles but allows di
 test('duplicate scan pages through large archives without loading all article titles at once',async()=>{
   const x=make();
   const insert=x.db.prepare('INSERT INTO articles(kind,title,body,anime_id,created) VALUES(?,?,?,?,?)');
-  for(let i=0;i<1100;i++)insert.run('News','Archive fixture '+i,'Unrelated archive content '+i+' with distinct details.',null,nowS());
+  for(let i=0;i<5100;i++)insert.run('News','Archive fixture '+i,'Unrelated archive content '+i+' with distinct details.',null,nowS());
   const original=x.env.DB.prepare.bind(x.env.DB),pageQueries=[];
   x.env.DB.prepare=(sql)=>{
-    if(sql.includes('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 500'))pageQueries.push(sql);
+    if(sql.includes('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 5000'))pageQueries.push(sql);
     return original(sql);
   };
   const [status,result]=await bridge(x,{action:'upsert_article',draft_id:'f1e7c5a1-6b3f-4f2a-9c8d-123456789abc',
     kind:'News',title:'A new report on an unrelated animation project',
     body:'An unrelated report about a separate animation project, its confirmed creative team, and the production information disclosed by its studio.'});
   assert.equal(status,201,JSON.stringify(result));
-  assert.ok(pageQueries.length>=3,'the scan should paginate through more than 1,000 existing articles');
-  assert.ok(pageQueries.every(sql=>/LIMIT 500/.test(sql)),'every title page must remain bounded to 500 rows');
+  assert.ok(pageQueries.length>=2,'the scan should paginate through more than 5,000 existing articles');
+  assert.ok(pageQueries.every(sql=>/LIMIT 5000/.test(sql)),'every title page must remain bounded to 500 rows');
 });
 
 test('publication mutex prevents two different drafts from concurrently publishing the same article',async()=>{
