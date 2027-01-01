@@ -112,12 +112,12 @@ test('Studio publication rejects exact and near-duplicate articles but allows di
     'For audiences, the most useful details are the confirmed staff information, the material the studio has actually released, and the questions that remain unanswered.',
     'A careful report separates the confirmed announcement from speculation. It also explains why the development matters without presenting guesses as facts.',
     'Readers should watch for the next official update before treating unconfirmed cast, schedule, or distribution details as settled information.'
-  ].join('\\n\\n');
+  ].join('\n\n');
   const firstDraft='a1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
   let [status,first]=await bridge(x,{action:'upsert_article',draft_id:firstDraft,kind:'News',title,body});
   assert.equal(status,201);
   const secondDraft='b1e7c5a1-6b3f-4f2a-9c8d-123456789abc';
-  [status,first]=await bridge(x,{action:'upsert_article',draft_id:secondDraft,kind:'News',title,body:body+'\\n\\nThe next official update will matter to viewers following the project.'});
+  [status,first]=await bridge(x,{action:'upsert_article',draft_id:secondDraft,kind:'News',title,body:body+'\n\nThe next official update will matter to viewers following the project.'});
   assert.equal(status,409);
   assert.equal(first.error,'duplicate_article');
   assert.equal(first.existing_article.id,2);
