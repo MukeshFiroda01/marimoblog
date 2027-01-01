@@ -139,29 +139,39 @@ async function upsertArticle(env,d,out) {
   if(!acquired)return out({error:'This draft is already being published. Retry shortly.'},409);
 
   try {
-    const titleRows=(await env.DB.prepare('SELECT id,title,studio_draft_id FROM articles ORDER BY id DESC').all()).results||[];
-    const candidates=titleRows.filter(article=>
-      !(draftId&&article.studio_draft_id===draftId)&&!(requestedId&&Number(article.id)===requestedId))
-      .map(article=>({...article,titleScore:articleTitleSimilarity(title,article.title)}))
-      .filter(article=>article.titleScore>=0.35);
     const renewLease=async()=>{
       const stamp=now();
       const renewed=await env.DB.prepare('UPDATE article_publish_mutex SET lease_until=? WHERE id=1 AND token=? AND lease_until>?').bind(stamp+600,token,stamp).run();
       if(!renewed.meta?.changes)throw new Error('article publication lease lost');
     };
-    for(let offset=0;offset<candidates.length;offset+=50) {
+    // Page through the archive instead of materializing every title in Worker memory.
+    // The mutex freezes concurrent publication writes while this descending ID scan runs.
+    const maxRow=await env.DB.prepare('SELECT COALESCE(MAX(id),0) AS max_id FROM articles').first();
+    let cursor=Number(maxRow?.max_id||0);
+    while(cursor>0) {
       await renewLease();
-      const batch=candidates.slice(offset,offset+50),marks=batch.map(()=>'?').join(',');
-      const bodyRows=(await env.DB.prepare('SELECT id,body FROM articles WHERE id IN ('+marks+')').bind(...batch.map(x=>Number(x.id))).all()).results||[];
-      const bodies=new Map(bodyRows.map(x=>[Number(x.id),x.body]));
-      for(const article of batch) {
-        const bodyScore=articleBodySimilarity(bodyText,bodies.get(Number(article.id))||'');
-        if((article.titleScore>=0.94&&bodyScore>=0.45)||(article.titleScore>=0.78&&bodyScore>=0.76)||(bodyScore>=0.92&&article.titleScore>=0.35)) {
-          return out({error:'duplicate_article',message:'This article is too similar to an existing published article. Rewrite it around genuinely new information or a different reader question.',
-            existing_article:{id:Number(article.id),title:String(article.title||'').slice(0,200),
-              title_similarity:Number(article.titleScore.toFixed(3)),body_similarity:Number(bodyScore.toFixed(3))}},409);
+      const page=(await env.DB.prepare('SELECT id,title,studio_draft_id FROM articles WHERE id<=? ORDER BY id DESC LIMIT 500').bind(cursor).all()).results||[];
+      if(!page.length)break;
+      cursor=Number(page[page.length-1].id)-1;
+      const candidates=page.filter(article=>
+        !(draftId&&article.studio_draft_id===draftId)&&!(requestedId&&Number(article.id)===requestedId))
+        .map(article=>({...article,titleScore:articleTitleSimilarity(title,article.title)}))
+        .filter(article=>article.titleScore>=0.35);
+      for(let offset=0;offset<candidates.length;offset+=50) {
+        await renewLease();
+        const batch=candidates.slice(offset,offset+50),marks=batch.map(()=>'?').join(',');
+        const bodyRows=(await env.DB.prepare('SELECT id,body FROM articles WHERE id IN ('+marks+')').bind(...batch.map(x=>Number(x.id))).all()).results||[];
+        const bodies=new Map(bodyRows.map(x=>[Number(x.id),x.body]));
+        for(const article of batch) {
+          const bodyScore=articleBodySimilarity(bodyText,bodies.get(Number(article.id))||'');
+          if((article.titleScore>=0.94&&bodyScore>=0.45)||(article.titleScore>=0.78&&bodyScore>=0.76)||(bodyScore>=0.92&&article.titleScore>=0.35)) {
+            return out({error:'duplicate_article',message:'This article is too similar to an existing published article. Rewrite it around genuinely new information or a different reader question.',
+              existing_article:{id:Number(article.id),title:String(article.title||'').slice(0,200),
+                title_similarity:Number(article.titleScore.toFixed(3)),body_similarity:Number(bodyScore.toFixed(3))}},409);
+          }
         }
       }
+      if(page.length<500)break;
     }
 
     await renewLease();
